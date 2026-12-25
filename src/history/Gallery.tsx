@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Notice } from "../App";
+import { changePicture } from "../settings/pictures";
 import { Dialog } from "../ui";
 import * as api from "./api";
 import { Picture } from "./Picture";
@@ -44,6 +45,17 @@ export function Gallery(props: {
       onError(`Couldn't copy the screenshot. ${error}`);
     }
     close();
+  }
+
+  async function usePicture(shot: Shot) {
+    close();
+    try {
+      await changePicture(shot.pack, new Blob([await api.readScreenshot(shot.pack, shot.name)]));
+      const of = shot.packName ?? "the pack";
+      onNotice({ text: `This screenshot is now the picture of ${of}` });
+    } catch (error) {
+      onError(error);
+    }
   }
 
   async function remove(shot: Shot) {
@@ -118,6 +130,7 @@ export function Gallery(props: {
                 {open.name.endsWith(".png") && (
                   <button onClick={() => void copy(open)}>Copy</button>
                 )}
+                <button onClick={() => void usePicture(open)}>Use as pack picture</button>
                 <button className="primary" onClick={close}>
                   Close
                 </button>

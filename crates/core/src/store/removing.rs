@@ -129,6 +129,19 @@ impl Store {
         Ok(removal)
     }
 
+    /// The mods that were added because another one needs them, and that nothing
+    /// needs any more.
+    pub fn unneeded_mods(&self, id: &str) -> Result<Vec<String>> {
+        let folder = self.folder(id)?;
+        let pack = read_pack(&folder)?;
+        let (candidates, staying) = (0..pack.files.len()).partition(|i| {
+            let file = &pack.files[*i];
+            file.automatic && Kind::of(file) == Some(Kind::Mod)
+        });
+        let gone = unneeded(&pack, &folder.join("files"), staying, candidates)?;
+        Ok(gone.iter().map(|i| pack.files[*i].path.clone()).collect())
+    }
+
     /// Removes files, after making backups of these worlds. If a backup fails,
     /// nothing is removed. If one of the files was on trial, that is over, and what
     /// was switched on for it is switched off again.

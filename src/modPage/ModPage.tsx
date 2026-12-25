@@ -3,6 +3,7 @@ import type { Notice } from "../App";
 import { loaderNames, type Pack, type PackFile } from "../api";
 import { isOn, type Kind, kinds } from "../contentApi";
 import { downloads, useJob, waitingFor } from "../downloads/downloads";
+import { Results } from "../FindMods";
 import { Heart } from "../favourites/Heart";
 import { Glyph } from "../icons";
 import { Dialog, Icon, RowProgress, Status } from "../ui";
@@ -29,7 +30,7 @@ export interface Viewing {
   add?: boolean;
 }
 
-export type Tab = "about" | "pictures" | "dependencies" | "versions";
+export type Tab = "about" | "pictures" | "dependencies" | "addons" | "versions";
 
 /** Everything Modrinth has about one mod, resource pack or shader, for one pack. */
 export function ModPage(props: {
@@ -154,6 +155,8 @@ export function ModPage(props: {
   const tabs: [Tab, string][] = [
     ["about", "Description"],
     ["dependencies", "Dependencies"],
+    // Not for helper mods, which half of all mods need.
+    ...(kind === "mod" && file && !file.automatic ? [["addons", "Add-ons"] as [Tab, string]] : []),
     ["versions", "Versions and changes"],
     // Last, because it is only known later whether there are any.
     ...(pictures.length ? [["pictures", `Pictures (${pictures.length})`] as [Tab, string]] : []),
@@ -256,6 +259,14 @@ export function ModPage(props: {
         />
       ) : tab === "dependencies" ? (
         <Dependencies {...props} project={project} kind={kind} title={title} onOpen={visit} />
+      ) : tab === "addons" && file ? (
+        <Results
+          {...props}
+          kind="mod"
+          addonTo={{ project, title }}
+          onOpen={(page) => go(page)}
+          onMaker={(maker) => go({ maker })}
+        />
       ) : tab === "pictures" ? (
         <Gallery pictures={pictures} />
       ) : (

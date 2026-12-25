@@ -7,6 +7,8 @@ export interface PackInfo {
   last_played: number | null;
   created: number | null;
   worlds: number;
+  /** Shown before the other packs. */
+  pinned: boolean;
 }
 
 export interface Waiting {
@@ -21,6 +23,8 @@ export const library = () => invoke<Record<string, PackInfo>>("library");
 export const playTimes = () => invoke<Record<string, number>>("play_times");
 export const setGroup = (id: string, group: string | null) =>
   invoke<void>("set_group", { id, group });
+export const pinPack = (id: string, pinned: boolean) =>
+  invoke<void>("pin_pack", { id, pinned });
 export const copyPack = (
   id: string,
   name: string,

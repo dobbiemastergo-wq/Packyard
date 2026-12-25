@@ -39,6 +39,8 @@ export const keepMod = (id: string, project: string) => invoke<void>("keep_mod",
 /** `along` also removes what doesn't work without the files. */
 export const checkRemoval = (id: string, paths: string[], along: boolean) =>
   invoke<Removal>("check_removal", { id, paths, along });
+/** The paths of the mods that were added for another mod, and that nothing needs now. */
+export const unneededMods = (id: string) => invoke<string[]>("unneeded_mods", { id });
 /** Makes a backup of these worlds first. */
 export const removeFiles = (
   id: string,

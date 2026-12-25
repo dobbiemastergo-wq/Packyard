@@ -18,6 +18,7 @@ const about = (group: string | null, last_played: number | null, created: number
   last_played,
   created,
   worlds: 0,
+  pinned: false,
 });
 const info = { a: about(null, 5, 1), b: about("Friends", null, 3), c: about(null, 9, 2) };
 const none = { a: about(null, 5, 1), b: about(null, null, 3), c: about(null, 9, 2) };
@@ -44,4 +45,11 @@ it("finds packs by every word", () => {
   expect(find("fabric 1.21").map((p) => p.id)).toEqual(["b", "a"]);
   expect(find("friends").map((p) => p.id)).toEqual(["b"]);
   expect(find("nothing")).toEqual([]);
+});
+
+it("puts pinned packs first, also those in a group", () => {
+  const pinned = { ...info, b: { ...info.b, pinned: true } };
+  const groups = arrange(packs, pinned, "", "name");
+  expect(groups.map((g) => g.name)).toEqual(["Pinned", ""]);
+  expect(groups[0].packs.map((p) => p.id)).toEqual(["b"]);
 });

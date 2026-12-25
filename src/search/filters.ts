@@ -7,6 +7,8 @@ export type Sort = "downloads" | "follows" | "newest" | "updated";
 export interface Filter {
   categories: string[][];
   sort: Sort | null;
+  /** A project that every result needs. */
+  addon_to?: string;
 }
 
 export const sorts: Record<Sort | "", string> = {

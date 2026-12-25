@@ -115,6 +115,8 @@ export function Library(props: {
       pack={pack}
       info={info[pack.id]}
       groups={[...new Set(names)].sort()}
+      canPin={packs.length > 1}
+      onPinned={() => void refresh()}
       onCopied={props.onCopied}
       onGrouped={() => void refresh()}
       onDeleted={() => props.onDeleted(pack)}
@@ -230,7 +232,7 @@ export function Library(props: {
           )}
           {packs.length > 1 &&
             groups.map((group) => (
-              <section className="pack-group" key={group.name}>
+              <section className="pack-group" key={group.pinned ? "pinned packs" : `group ${group.name}`}>
                 {(group.name || groups.length > 1) && (
                   <h3>
                     {group.name || "Other packs"} <span>{group.packs.length}</span>

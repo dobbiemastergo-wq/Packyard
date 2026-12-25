@@ -342,3 +342,25 @@ async fn assumes_the_worst_about_older_and_copied_packs() {
     write_pack(&folder, &now).unwrap();
     assert_eq!(worlds(), 1);
 }
+
+#[tokio::test]
+async fn finds_the_helper_mods_that_nothing_needs_any_more() {
+    let w = World::new().await;
+    w.titles(&["a", "b", "lib", "deeper"]).await;
+    w.publish("deeper", json!([])).await;
+    w.publish("lib", json!([needs("deeper")])).await;
+    w.publish("a", json!([needs("lib")])).await;
+    w.publish("b", json!([needs("lib")])).await;
+    let pack = w.pack().await;
+    w.add(&pack, "a").await.unwrap();
+    w.add(&pack, "b").await.unwrap();
+    let unneeded = || w.store.unneeded_mods(&pack.id).unwrap();
+    assert!(unneeded().is_empty());
+
+    w.store.remove_file(&pack.id, "mods/a.jar").unwrap();
+    assert!(unneeded().is_empty());
+    w.store.remove_file(&pack.id, "mods/b.jar").unwrap();
+    let mut found = unneeded();
+    found.sort_unstable();
+    assert_eq!(found, ["mods/deeper.jar", "mods/lib.jar"]);
+}

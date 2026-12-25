@@ -1,7 +1,12 @@
 //! What the library shows about packs besides the packs themselves, and copying
 //! a pack.
 
-use std::{collections::BTreeMap, fs, path::PathBuf, time::SystemTime};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::PathBuf,
+    time::SystemTime,
+};
 
 use serde::Serialize;
 use uuid::Uuid;
@@ -20,6 +25,7 @@ use super::{
 use crate::{Error, Pack, Progress, Result, extras::WORLDS};
 
 const GROUPS: &str = "groups.json";
+const PINNED: &str = "pinned-packs.json";
 const MAX_GROUP: usize = 40;
 
 /// Times are in seconds since 1970.
@@ -29,12 +35,15 @@ pub struct PackInfo {
     pub last_played: Option<u64>,
     pub created: Option<u64>,
     pub worlds: usize,
+    /// Shown before the other packs.
+    pub pinned: bool,
 }
 
 impl Store {
     /// By the id of each pack.
     pub fn library(&self) -> Result<BTreeMap<String, PackInfo>> {
         let mut groups = self.groups();
+        let pinned = self.pinned();
         let mut all = BTreeMap::new();
         for pack in self.list()?.packs {
             let folder = self.folder(&pack.id)?;
@@ -46,6 +55,7 @@ impl Store {
                 last_played: log.is_file().then(|| changed(&log)),
                 created: created.and_then(since).map(|time| time.as_secs()),
                 worlds: folders_in(&folder.join("files").join(WORLDS))?.len(),
+                pinned: pinned.contains(&pack.id),
             };
             all.insert(pack.id, info);
         }
@@ -70,6 +80,17 @@ impl Store {
             groups.insert(id.to_owned(), group);
         }
         write(&self.groups_file(), &serde_json::to_vec_pretty(&groups)?)
+    }
+
+    /// Keeps a pack at the top of the library, or lets it go back among the others.
+    pub fn pin_pack(&self, id: &str, pinned: bool) -> Result<()> {
+        self.folder(id)?;
+        let mut all = self.pinned();
+        all.retain(|pack| pack != id && self.folder(pack).is_ok());
+        if pinned {
+            all.insert(id.to_owned());
+        }
+        write(&self.beside.join(PINNED), &serde_json::to_vec_pretty(&all)?)
     }
 
     /// Makes a second pack with the same mods and settings, and with copies of the
@@ -114,6 +135,11 @@ impl Store {
         // The copy is fine without it.
         let _ = self.set_group(&pack.id, self.groups().get(id).map(String::as_str));
         Ok(pack)
+    }
+
+    fn pinned(&self) -> BTreeSet<String> {
+        let file = self.beside.join(PINNED);
+        read(&file).ok().flatten().unwrap_or_default()
     }
 
     /// Next to the folder of all packs, because everything in there is a pack.

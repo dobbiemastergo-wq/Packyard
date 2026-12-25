@@ -39,6 +39,12 @@ pub async fn check_removal(
     store.check_removal(&id, &paths, along)
 }
 
+#[tauri::command]
+pub async fn unneeded_mods(app: App<'_>, id: String) -> Result<Vec<String>> {
+    let store = app.store.lock().await.clone();
+    store.unneeded_mods(&id)
+}
+
 /// Makes a backup of these worlds first.
 #[tauri::command]
 pub async fn remove_files(

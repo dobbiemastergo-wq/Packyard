@@ -25,6 +25,7 @@ const shapes = {
   copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
   bin: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
   folder: <path d="M4 6h6l2 3h8v10H4z" />,
+  pin: <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6" />,
   lift: <path d="M12 19V6M6 11.5 12 5.5l6 6" />,
   lower: <path d="M12 5v13M6 12.5l6 6 6-6" />,
   unfold: <path d="m6.5 9.5 5.5 5.5 5.5-5.5" />,

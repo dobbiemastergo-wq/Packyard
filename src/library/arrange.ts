@@ -30,7 +30,10 @@ function compare(sort: Sort, info: Info, times: Times) {
   };
 }
 
-/** The packs to show, by group. Packs without a group come last, without a name. */
+/**
+ * The packs to show, by group. Pinned packs come first, whatever their group. Packs
+ * without a group come last, without a name.
+ */
 export function arrange(packs: Pack[], info: Info, text: string, sort: Sort, times: Times = {}) {
   const words = text.toLowerCase().split(/\s+/);
   const found = packs.filter((pack) => {
@@ -39,11 +42,14 @@ export function arrange(packs: Pack[], info: Info, text: string, sort: Sort, tim
     return words.every((word) => all.toLowerCase().includes(word));
   });
   const groups = new Map<string, Pack[]>();
-  for (const pack of found.sort(compare(sort, info, times))) {
+  const sorted = found.sort(compare(sort, info, times));
+  const pinned = sorted.filter((pack) => info[pack.id]?.pinned);
+  for (const pack of sorted.filter((pack) => !info[pack.id]?.pinned)) {
     const group = info[pack.id]?.group ?? "";
     groups.set(group, [...(groups.get(group) ?? []), pack]);
   }
-  return [...groups]
-    .map(([name, packs]) => ({ name, packs }))
+  const others = [...groups]
+    .map(([name, packs]) => ({ name, packs, pinned: false }))
     .sort((a, b) => Number(!a.name) - Number(!b.name) || a.name.localeCompare(b.name));
+  return pinned.length ? [{ name: "Pinned", packs: pinned, pinned: true }, ...others] : others;
 }

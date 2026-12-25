@@ -11,6 +11,9 @@ interface Props {
   info: api.PackInfo | undefined;
   /** Every group there is. */
   groups: string[];
+  /** There are other packs to put this one above. */
+  canPin: boolean;
+  onPinned: () => void;
   onCopied: (pack: Pack) => void;
   onGrouped: () => void;
   onDeleted: () => void;
@@ -36,6 +39,20 @@ export function PackMenu(props: Props) {
         <Glyph name="more" />
       </button>
       <div className="pack-menu" id={menu} popover="auto">
+        {props.canPin && (
+          <button
+            popoverTarget={menu}
+            popoverTargetAction="hide"
+            onClick={() =>
+              void api
+                .pinPack(pack.id, !props.info?.pinned)
+                .then(props.onPinned, props.onError)
+            }
+          >
+            <Glyph name="pin" />
+            {props.info?.pinned ? "Unpin" : "Pin to the top"}
+          </button>
+        )}
         <button {...choice("copy")}>
           <Glyph name="copy" />
           Make a copy

@@ -16,6 +16,11 @@ pub async fn set_group(app: App<'_>, id: String, group: Option<String>) -> Resul
 }
 
 #[tauri::command]
+pub async fn pin_pack(app: App<'_>, id: String, pinned: bool) -> Result<()> {
+    app.store.lock().await.pin_pack(&id, pinned)
+}
+
+#[tauri::command]
 pub async fn copy_pack(
     app: App<'_>,
     id: String,

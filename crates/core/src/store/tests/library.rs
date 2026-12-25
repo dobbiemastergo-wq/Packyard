@@ -177,3 +177,15 @@ async fn filters_and_sorts_a_search() {
     let packs = w.api.search_modpacks_with("", None, &filter, 0);
     packs.await.unwrap();
 }
+
+#[tokio::test]
+async fn pins_packs_and_lets_them_go() {
+    let w = World::new().await;
+    let pack = w.pack().await;
+    let pinned = || w.store.library().unwrap()[&pack.id].pinned;
+    assert!(!pinned());
+    w.store.pin_pack(&pack.id, true).unwrap();
+    assert!(pinned());
+    w.store.pin_pack(&pack.id, false).unwrap();
+    assert!(!pinned());
+}

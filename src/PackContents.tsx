@@ -8,6 +8,7 @@ import * as arranging from "./contents/arrange";
 import { EditGroup } from "./contents/EditGroup";
 import { Schematics } from "./contents/Schematics";
 import { useContents } from "./contents/useContents";
+import { unneededMods } from "./trying/api";
 import { downloads, useJob } from "./downloads/downloads";
 import { Heart } from "./favourites/Heart";
 import { size } from "./history/words";
@@ -189,6 +190,17 @@ export function PackContents(props: Props) {
     localStorage.setItem(FOLDED, JSON.stringify(next));
   }
 
+  async function removeUnneeded() {
+    try {
+      const paths = await unneededMods(pack.id);
+      const files = newest.current.files.filter((f) => paths.includes(f.path));
+      if (files.length) props.onRemoveMany(files);
+      else onNotice({ text: "Every helper mod is still needed" });
+    } catch (error) {
+      onError(error);
+    }
+  }
+
   async function copyList() {
     try {
       await navigator.clipboard.writeText(arranging.asText(pack, contents));
@@ -337,6 +349,16 @@ export function PackContents(props: Props) {
             <button popoverTarget={menu} popoverTargetAction="hide" onClick={props.onFindBroken}>
               <Glyph name="search" />
               Find the broken mod
+            </button>
+          )}
+          {pack.files.some((f) => f.automatic && content.kindOf(f) === "mod") && (
+            <button
+              popoverTarget={menu}
+              popoverTargetAction="hide"
+              onClick={() => void removeUnneeded()}
+            >
+              <Glyph name="bin" />
+              Remove unneeded helper mods
             </button>
           )}
           <button

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Notice } from "./App";
 import * as api from "./api";
 import "./content.css";
@@ -47,16 +47,23 @@ export function FindMods(props: Props) {
   );
 }
 
-function Results(props: Props & { kind: content.Kind }) {
+/** A search on Modrinth, also for the add-ons of one mod. */
+export function Results(
+  props: Props & { kind: content.Kind; addonTo?: { project: string; title: string } },
+) {
   const { pack, kind, onError } = props;
   const [text, setText] = useState("");
   const [page, setPage] = useState<api.SearchPage | null>(null);
   const [searching, setSearching] = useState(true);
   const filtering = useFilter(kind);
-  const { filter } = filtering;
+  const addonTo = props.addonTo?.project;
+  const filter = useMemo(
+    () => ({ ...filtering.filter, addon_to: addonTo }),
+    [filtering.filter, addonTo],
+  );
   const { adding, start, question } = useAddContent(props);
   const { minecraft, loader } = pack;
-  const { many } = content.kinds[kind];
+  const many = props.addonTo ? `add-ons for ${props.addonTo.title}` : content.kinds[kind].many;
 
   // Search shortly after typing stops, and ignore answers that arrive too late.
   useEffect(() => {
@@ -99,7 +106,7 @@ function Results(props: Props & { kind: content.Kind }) {
           <input
             type="search"
             aria-label={`Search ${many}`}
-            placeholder={`Search ${kind === "mod" ? `${api.loaderNames[loader]} mods` : many} for ${minecraft} on Modrinth`}
+            placeholder={`Search ${!props.addonTo && kind === "mod" ? `${api.loaderNames[loader]} mods` : many} for ${minecraft} on Modrinth`}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
