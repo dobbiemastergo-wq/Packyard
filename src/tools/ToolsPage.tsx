@@ -1,17 +1,22 @@
 import { useState } from "react";
+import { BannerPage } from "./BannerPage";
 import { Circles } from "./Circles";
+import { CommandsPage } from "./CommandsPage";
 import { Enchant } from "./Enchant";
 import { Art } from "./Picture";
 import { Portals } from "./PortalPage";
 import { SeedMap } from "./SeedMap";
 import "./tools.css";
 
-type Tool = "seed" | "circles" | "portals" | "enchant";
+type Tool = "seed" | "circles" | "portals" | "enchant" | "banner" | "commands";
 
 const groups: { title: string; tools: { tool: Tool; art: string; name: string; about: string }[] }[] = [
   {
     title: "Building",
-    tools: [{ tool: "circles", art: "circles", name: "Circles and domes", about: "Where each block goes, layer by layer." }],
+    tools: [
+      { tool: "circles", art: "circles", name: "Circles and domes", about: "Where each block goes, layer by layer." },
+      { tool: "banner", art: "banner", name: "Banner designer", about: "Design a banner and get the steps to make it." },
+    ],
   },
   {
     title: "Survival",
@@ -19,6 +24,10 @@ const groups: { title: string; tools: { tool: Tool; art: string; name: string; a
       { tool: "portals", art: "portals", name: "Nether portals", about: "Where to build so two portals link." },
       { tool: "enchant", art: "enchant", name: "Enchantment planner", about: "The cheapest order to use the anvil." },
     ],
+  },
+  {
+    title: "Make your own",
+    tools: [{ tool: "commands", art: "commands", name: "Commands", about: "Build a /give or /summon without typing it." }],
   },
 ];
 
@@ -30,6 +39,8 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
   if (open === "circles") return <Circles onBack={back} />;
   if (open === "portals") return <Portals onBack={back} />;
   if (open === "enchant") return <Enchant onBack={back} />;
+  if (open === "banner") return <BannerPage onBack={back} onError={props.onError} />;
+  if (open === "commands") return <CommandsPage onBack={back} onError={props.onError} />;
   return (
     <main>
       <h1>Tools</h1>
