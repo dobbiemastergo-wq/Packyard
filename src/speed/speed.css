@@ -1,0 +1,12 @@
+dialog:has(.speed) { width: min(600px, 92vw); }
+.speed { display: grid; gap: 14px; }
+.speed p { margin: 0; }
+.speed .numbers { display: flex; align-items: baseline; gap: 10px; }
+.speed .numbers strong { font-size: var(--large); }
+.speed small { color: var(--muted); }
+.speed table { width: 100%; border-collapse: collapse; }
+.speed th { font-weight: normal; color: var(--muted); }
+.speed th, .speed td { padding: 6px 0; text-align: right; }
+.speed th:first-child, .speed td:first-child { text-align: left; }
+.speed tbody tr { border-top: 1px solid var(--edge); }
+.speed .scroll { max-height: 40vh; overflow-y: auto; }
