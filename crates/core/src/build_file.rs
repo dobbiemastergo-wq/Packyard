@@ -22,6 +22,8 @@ pub struct Build {
     pub size: [usize; 3],
     /// Block names without `minecraft:`. The first is air.
     pub palette: Vec<String>,
+    /// The same with what sets them apart, such as `oak_stairs[facing=east]`.
+    pub states: Vec<String>,
     /// Places in the palette, by layer, then row, then column. Empty when the
     /// build is too big to draw.
     pub blocks: Vec<u16>,
@@ -70,6 +72,14 @@ impl State {
             .filter_map(|pair| pair.split_once('='))
             .map(|(k, v)| (k.to_owned(), v.to_owned()));
         Self::new(name, properties.collect())
+    }
+
+    fn text(&self) -> String {
+        if self.properties.is_empty() {
+            return self.name.clone();
+        }
+        let all = self.properties.iter().map(|(k, v)| format!("{k}={v}"));
+        format!("{}[{}]", self.name, all.collect::<Vec<_>>().join(","))
     }
 
     fn is(&self, property: &str, value: &str) -> bool {
@@ -436,6 +446,7 @@ fn finish(name: String, grid: Grid) -> Build {
     Build {
         name,
         size: grid.size,
+        states: grid.palette.iter().map(State::text).collect(),
         palette: grid.palette.into_iter().map(|s| s.name).collect(),
         blocks: if shown { grid.cells } else { Vec::new() },
         materials,

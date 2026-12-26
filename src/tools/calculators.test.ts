@@ -91,7 +91,7 @@ test("says what to carry", () => {
 });
 
 test("draws only the blocks that can be seen", () => {
-  const solid = { name: "", size: [3, 3, 3] as [number, number, number], palette: ["air", "stone"], blocks: Array(27).fill(1), materials: [] };
+  const solid = { name: "", size: [3, 3, 3] as [number, number, number], palette: ["air", "stone"], states: ["air", "stone"], blocks: Array(27).fill(1), materials: [] };
   expect(visible(solid, 3)).toHaveLength(26);
   expect(visible(solid, 1)).toHaveLength(9);
   expect(blockColour("minecraft:red_wool")).not.toBe(blockColour("redstone_block"));

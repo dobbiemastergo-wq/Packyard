@@ -12,6 +12,8 @@ export interface Build {
   size: [number, number, number];
   /** The first is air. */
   palette: string[];
+  /** The same with what sets them apart, such as `oak_stairs[facing=east]`. */
+  states: string[];
   /** By layer, then row, then column. Empty when the build is too big to draw. */
   blocks: number[];
   materials: Material[];
@@ -41,7 +43,12 @@ export function amount(count: number, stack: number): string {
 }
 
 /** The blocks of the lowest `layers` that can be seen, as [x, y, z, place in the palette]. */
-export function visible(build: Build, layers: number): [number, number, number, number][] {
+export function visible(
+  build: Build,
+  layers: number,
+  /** Whether a place in the palette hides what is behind it. */
+  hides = (block: number) => !seeThrough(build.palette[block]),
+): [number, number, number, number][] {
   const [wide, , long] = build.size;
   const high = Math.min(layers, build.size[1]);
   const at = (x: number, y: number, z: number) =>
@@ -54,7 +61,7 @@ export function visible(build: Build, layers: number): [number, number, number, 
         const block = at(x, y, z);
         if (!block) continue;
         // Only one with air next to it, or a block that can be seen through.
-        const open = (next: number) => !next || seeThrough(build.palette[next]);
+        const open = (next: number) => !next || !hides(next);
         if (open(at(x - 1, y, z)) || open(at(x + 1, y, z)) || open(at(x, y - 1, z)) || open(at(x, y + 1, z)) || open(at(x, y, z - 1)) || open(at(x, y, z + 1)))
           found.push([x, y, z, block]);
       }
