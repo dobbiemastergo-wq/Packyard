@@ -60,6 +60,7 @@ export interface PlayTime {
 export interface PlayBackups {
   before: boolean;
   after: boolean;
+  keep: number;
 }
 
 export const listWorlds = (id: string) => invoke<World[]>("list_worlds", { id });

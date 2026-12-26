@@ -20,7 +20,7 @@ use walkdir::WalkDir;
 
 use super::{
     Store, TEMP_PREFIX,
-    backups::{BACKUPS, INFO, KEEP, WORLDS, copy, folders_in},
+    backups::{BACKUPS, INFO, WORLDS, copy, folders_in},
     culprit::is_searching,
     discard, read_pack,
 };
@@ -203,7 +203,14 @@ impl Store {
         let fresh = temp.0.join(world);
         copy(source, &fresh)?;
 
-        replace(&pack, world, &fresh, "Before going back to a backup", false)
+        replace(
+            &pack,
+            world,
+            &fresh,
+            "Before going back to a backup",
+            false,
+            self.kept_backups(),
+        )
     }
 
     /// Makes a changed copy of a world, and puts that in its place. The world as it
@@ -223,7 +230,7 @@ impl Store {
         make(&source, &fresh)?;
         // The game may have been started in the meantime.
         self.ready(id)?;
-        replace(&pack, world, &fresh, reason, for_good)
+        replace(&pack, world, &fresh, reason, for_good, self.kept_backups())
     }
 
     /// Copies a world to another pack, under another name if that pack already has
@@ -335,7 +342,14 @@ pub(super) fn free_name(saves: &Path, name: &str) -> String {
 }
 
 /// Puts a finished world in the pack. The one that is there becomes a backup.
-fn replace(pack: &Path, world: &str, fresh: &Path, reason: &str, for_good: bool) -> Result<()> {
+fn replace(
+    pack: &Path,
+    world: &str,
+    fresh: &Path,
+    reason: &str,
+    for_good: bool,
+    keep: usize,
+) -> Result<()> {
     let saves = pack.join("files").join(WORLDS);
     fs::create_dir_all(&saves)?;
     let target = saves.join(world);
@@ -351,7 +365,7 @@ fn replace(pack: &Path, world: &str, fresh: &Path, reason: &str, for_good: bool)
         }
         return Err(error.into());
     }
-    clean_up(pack, world);
+    clean_up(pack, world, keep);
     Ok(())
 }
 
@@ -381,13 +395,13 @@ fn set_aside(pack: &Path, world: &str, reason: &str, for_good: bool) -> Result<P
 
 /// Deletes the oldest automatic backups of a world that is still in the pack. Those
 /// from playing are counted apart, because they would soon push out the others.
-pub(super) fn clean_up(pack: &Path, world: &str) {
+pub(super) fn clean_up(pack: &Path, world: &str, keep: usize) {
     let all = all_backups(pack).unwrap_or_default();
     for played in [false, true] {
         let automatic = all
             .iter()
             .filter(|(b, w, _)| !b.by_hand && !b.of_pack && b.played == played && w == world);
-        for (old, ..) in automatic.skip(KEEP) {
+        for (old, ..) in automatic.skip(keep) {
             let _ = fs::remove_dir_all(pack.join(WORLD_BACKUPS).join(&old.id));
         }
     }

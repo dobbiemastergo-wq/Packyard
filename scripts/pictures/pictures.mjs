@@ -319,7 +319,7 @@ const answers = {
   other_packs: [],
   packs_folder: { folder: "D:\\Games\\Packyard packs", usual: false, away: false },
   explains_crashes: true,
-  play_backups: { before: true, after: true },
+  play_backups: { before: true, after: true, keep: 5 },
   back_up_played: null,
   opens_pack_files: true,
   search_modpacks: { hits: [], offset: 0, total_hits: 0 },

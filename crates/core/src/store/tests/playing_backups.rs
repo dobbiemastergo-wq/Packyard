@@ -103,6 +103,32 @@ async fn keeps_the_last_five_from_playing_apart_from_the_others() {
 }
 
 #[tokio::test]
+async fn keeps_as_many_as_the_player_chose() {
+    let w = World::new().await;
+    let pack = w.pack().await;
+    w.build(&pack, "Home", "0");
+    let choose = |keep| {
+        let choices = PlayBackups {
+            keep,
+            ..PlayBackups::default()
+        };
+        w.store.save_play_backups(choices).unwrap();
+    };
+    let played = |times: std::ops::Range<usize>| {
+        for i in times {
+            w.write(&pack, "saves/Home/region/r.0.0.mca", "x".repeat(i + 10));
+            w.played(&pack, PlayMoment::After);
+        }
+        w.played(&pack, PlayMoment::After).len()
+    };
+    choose(10);
+    assert_eq!(played(0..12), 10);
+    // Fewer counts from the next backup, and there are never fewer than three.
+    choose(1);
+    assert_eq!(played(12..13), 3);
+}
+
+#[tokio::test]
 async fn leaves_it_to_the_player_when_to_back_up() {
     let w = World::new().await;
     let pack = w.pack().await;
@@ -111,7 +137,11 @@ async fn leaves_it_to_the_player_when_to_back_up() {
     assert_eq!(w.store.play_backups().unwrap(), both);
     assert!(both.before && both.after);
     let only = |before, after| {
-        let choices = PlayBackups { before, after };
+        let choices = PlayBackups {
+            before,
+            after,
+            ..both
+        };
         w.store.save_play_backups(choices).unwrap();
     };
     only(false, true);

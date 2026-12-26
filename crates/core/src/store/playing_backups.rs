@@ -34,6 +34,8 @@ const LEAVE_FREE: u64 = 2 * 1024 * 1024 * 1024;
 pub struct PlayBackups {
     pub before: bool,
     pub after: bool,
+    /// How many automatic backups stay. The player's own are never deleted.
+    pub keep: u32,
 }
 
 impl Default for PlayBackups {
@@ -41,6 +43,7 @@ impl Default for PlayBackups {
         Self {
             before: true,
             after: true,
+            keep: 5,
         }
     }
 }
@@ -74,6 +77,12 @@ impl Changed {
 impl Store {
     pub fn play_backups(&self) -> Result<PlayBackups> {
         Ok(read(&self.beside.join(CHOICES))?.unwrap_or_default())
+    }
+
+    /// The number to clean up with. Never so few that going back to one backup
+    /// could delete it.
+    pub(super) fn kept_backups(&self) -> usize {
+        self.play_backups().unwrap_or_default().keep.clamp(3, 50) as usize
     }
 
     pub fn save_play_backups(&self, choices: PlayBackups) -> Result<()> {
@@ -130,7 +139,7 @@ impl Store {
             }
             Info::of_play(&pack, reason)?.write(&temp.0)?;
             fs::rename(&temp.0, new_backup(&pack))?;
-            clean_up(&pack, &one.world);
+            clean_up(&pack, &one.world, self.kept_backups());
         }
         Ok(())
     }

@@ -503,7 +503,7 @@ function Backups({ pack, updates }: { pack: Pack; updates: Updating }) {
       </div>
       <p>
         Each one has the mods, settings and worlds. Your own backups stay, and so do those
-        with a name. Of the automatic ones, the last five are kept.
+        with a name. Settings, General says how many automatic ones are kept.
       </p>
       {backups.length > 0 && (
         <ul className="list update-list">
