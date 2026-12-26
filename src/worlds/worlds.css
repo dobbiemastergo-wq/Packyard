@@ -48,6 +48,7 @@
 .carried li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
 .carried span { color: var(--muted); }
 .smaller .choices { grid-template-columns: 1fr; margin: 6px 0 14px; }
+.area-place { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 
 .with-friends dialog { width: min(600px, 94vw); }
 .with-friends fieldset { margin: 18px 0 14px; }

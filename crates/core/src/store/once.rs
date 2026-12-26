@@ -19,6 +19,7 @@ use walkdir::WalkDir;
 use super::{
     Store, TEMP_PREFIX,
     backups::{BACKUPS, folders_in},
+    worlds::WORLD_BACKUPS,
 };
 use crate::{Result, file_id::identify, halt, kind::OFF, mrpack::SHARED_FOLDERS};
 
@@ -101,11 +102,17 @@ fn replace(file: &Path, same: &Path) -> io::Result<()> {
 }
 
 /// Whether this is a file that is kept only once.
-pub(crate) fn is_packed(path: &Path) -> bool {
+pub(super) fn is_packed(path: &Path) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let name = name.to_lowercase();
     let name = name.strip_suffix(OFF).unwrap_or(&name);
     name.ends_with(".jar") || name.ends_with(".zip")
+}
+
+/// Whether another backup can have this same file. In backups of worlds that is
+/// everything, see [`super::playing_backups`].
+pub(crate) fn can_be_shared(path: &Path) -> bool {
+    is_packed(path) || path.iter().any(|part| part == WORLD_BACKUPS)
 }
 
 fn backed_up(pack: &Path) -> Vec<PathBuf> {
