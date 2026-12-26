@@ -35,3 +35,10 @@ test("builds a block from its model, turned as the state says", () => {
   expect(shapeOf("step[facing=south]", all)!.faces[1].side).toBe("east");
   expect(shapeOf("unknown", all)).toBeUndefined();
 });
+
+test("draws chests and beds, which the game has no model of", () => {
+  const none: Models = { textures: {}, models: {}, states: { chest: { variants: { "": { model: "x" } } } } };
+  const chest = shapeOf("chest[facing=east]", none)!;
+  const front = chest.faces.find((f) => f.texture === "entity/chest/normal@42,33,14,10")!;
+  expect(front.side).toBe("east");
+});

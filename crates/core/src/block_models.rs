@@ -46,6 +46,16 @@ pub fn block_models(folder: &Path, blocks: &[String]) -> Result<BlockModels> {
         "block/lava_still".to_owned(),
     ];
     for block in blocks {
+        // Chests and beds have no model either, but one picture for all sides.
+        match block.as_str() {
+            "chest" => pictures.push("entity/chest/normal".to_owned()),
+            "trapped_chest" => pictures.push("entity/chest/trapped".to_owned()),
+            "ender_chest" => pictures.push("entity/chest/ender".to_owned()),
+            _ => {}
+        }
+        if let Some(colour) = block.strip_suffix("_bed") {
+            pictures.push(format!("entity/bed/{colour}"));
+        }
         let path = format!("{ASSETS}/blockstates/{block}.json");
         if let Some(state) = read(&mut zip, &path).and_then(|d| serde_json::from_slice(&d).ok()) {
             named(&state, &mut wanted);

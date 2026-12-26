@@ -141,10 +141,83 @@ export function box(from: Vec, to: Vec, texture: string): Shape {
   return { faces: faces.map((f) => (full ? { ...f, cull: f.side } : f)), full };
 }
 
+/** How far something is turned to look a way, from how its model is made. */
+const turned = (from: Side, to: string) => {
+  const round = ["north", "east", "south", "west"];
+  return ((round.indexOf(to) - round.indexOf(from) + 4) % 4) * 90;
+};
+
+/**
+ * A side of a box with a cut-out of a picture: `rect` is left, top, wide and high
+ * in pixels, and `at` the pixel of it that each corner gets.
+ */
+function cut(side: Side, from: Vec, to: Vec, sheet: string, rect: number[], at: [number, number][]): Face {
+  return {
+    corners: corners(side, from, to),
+    uv: at.map(([u, v]) => [u / 16, v / 16]),
+    texture: `${sheet}@${rect.join()}`,
+    side,
+    tinted: false,
+  };
+}
+
+/** Faces made looking one way, turned to look another, and measured in blocks. */
+function place(faces: Face[], angle: number): Face[] {
+  const around = (p: Vec) => turn(p, "y", -angle, [8, 8, 8]);
+  return faces.map((f) => ({
+    ...f,
+    corners: f.corners.map((p) => blocks(around(p))),
+    side: facing(around(sides[f.side].map((v) => v + 8) as Vec).map((v) => v - 8) as Vec),
+  }));
+}
+
+const upright = (w: number, h: number): [number, number][] => [[0, 0], [0, h], [w, h], [w, 0]];
+const upsideDown = (w: number, h: number): [number, number][] => [[w, h], [w, 0], [0, 0], [0, h]];
+
+/** Chests are drawn from one large picture, which the game has upside down. */
+function chest(name: string, way: string): Shape {
+  const sheet = `entity/chest/${name === "trapped_chest" ? "trapped" : name === "ender_chest" ? "ender" : "normal"}`;
+  const part = (from: Vec, to: Vec, top: number, high: number) => [
+    cut("up", from, to, sheet, [28, top, 14, 14], upright(14, 14)),
+    cut("down", from, to, sheet, [14, top, 14, 14], upright(14, 14)),
+    ...(["west", "north", "east", "south"] as Side[]).map((side, i) =>
+      cut(side, from, to, sheet, [i * 14, top + 14, 14, high], upsideDown(14, high)),
+    ),
+  ];
+  const latch = (Object.keys(sides) as Side[]).map((side) => cut(side, [7, 7, 15], [9, 11, 16], sheet, [1, 1, 2, 4], upright(2, 4)));
+  const faces = [...part([1, 0, 1], [15, 10, 15], 19, 10), ...part([1, 10, 1], [15, 14, 15], 0, 4), ...latch];
+  return { faces: place(faces, turned("south", way)), full: false };
+}
+
+/** Half a bed, with its head to the north until it is turned. */
+function bed(name: string, properties: Record<string, string>, wood: string): Shape {
+  const sheet = `entity/bed/${name.replace(/_bed$/, "")}`;
+  const head = properties.part === "head";
+  const top = head ? 0 : 22;
+  const from: Vec = [0, 3, 0];
+  const to: Vec = [16, 9, 16];
+  const faces = [
+    cut("up", from, to, sheet, [6, top + 6, 16, 16], upright(16, 16)),
+    cut("west", from, to, sheet, [0, top + 6, 6, 16], [[6, 0], [0, 0], [0, 16], [6, 16]]),
+    cut("east", from, to, sheet, [22, top + 6, 6, 16], [[0, 16], [6, 16], [6, 0], [0, 0]]),
+    head
+      ? cut("north", from, to, sheet, [6, top, 16, 6], upsideDown(16, 6))
+      : cut("south", from, to, sheet, [22, top, 16, 6], upsideDown(16, 6)),
+  ];
+  const z = head ? 0 : 13;
+  const planks = [
+    ...box([0, 3, 0], [16, 9, 16], wood).faces.filter((f) => f.side === "down"),
+    ...box([0, 0, z], [3, 3, z + 3], wood).faces,
+    ...box([13, 0, z], [16, 3, z + 3], wood).faces,
+  ].map((f) => ({ ...f, corners: f.corners.map((c) => c.map((v) => v * 16) as Vec) }));
+  return { faces: place([...faces, ...planks], turned("north", properties.facing ?? "north")), full: false };
+}
+
 /** What the game draws as a creature rather than a block, more or less. */
-function stand(name: string, texture: string): Shape {
+function stand(name: string, properties: Record<string, string>, texture: string): Shape {
+  if (/^(trapped_|ender_)?chest$/.test(name)) return chest(name, properties.facing ?? "north");
   if (name.endsWith("chest")) return box([1, 0, 1], [15, 14, 15], texture);
-  if (name.endsWith("_bed")) return box([0, 3, 0], [16, 9, 16], texture);
+  if (name.endsWith("_bed")) return bed(name, properties, texture);
   if (name.endsWith("sign")) return box([0, 6, 7], [16, 14, 9], texture);
   if (name.endsWith("banner")) return box([2, 0, 7], [14, 16, 9], texture);
   if (name.endsWith("_head") || name.endsWith("_skull")) return box([4, 0, 4], [12, 8, 12], texture);
@@ -202,5 +275,5 @@ export function shapeOf(state: string, all: Models): Shape | undefined {
       }
     }
   }
-  return faces.length ? { faces, full } : stand(name, particle);
+  return faces.length ? { faces, full } : stand(name, properties, particle);
 }

@@ -47,7 +47,9 @@ function picture(bytes: number[]): Promise<HTMLImageElement | undefined> {
 
 export async function loadLook(build: Build, models: Models): Promise<Look> {
   const shapes = build.states.map((state, i) => (i ? shapeOf(state, models) : undefined));
-  const used = [...new Set(shapes.flatMap((s) => s?.faces.map((f) => f.texture) ?? []))].filter((t) => models.textures[t]);
+  // Some are a cut-out of a larger picture, as `name@left,top,wide,high`.
+  const file = (name: string) => name.split("@")[0];
+  const used = [...new Set(shapes.flatMap((s) => s?.faces.map((f) => f.texture) ?? []))].filter((t) => models.textures[file(t)]);
   const across = Math.ceil(Math.sqrt(used.length + 1));
   const sheet = document.createElement("canvas");
   sheet.width = sheet.height = THREE.MathUtils.ceilPowerOfTwo(across * TILE);
@@ -56,15 +58,23 @@ export async function loadLook(build: Build, models: Models): Promise<Look> {
   context.fillStyle = "white";
   context.fillRect(0, 0, TILE, TILE);
   const look: Look = { shapes, sheet, columns: across, places: new Map(), holes: new Set(), glassy: new Set() };
-  const images = await Promise.all(used.map((name) => picture(models.textures[name])));
+  const images = await Promise.all(used.map((name) => picture(models.textures[file(name)])));
   images.forEach((image, i) => {
     if (!image) return;
     const at = i + 1;
     const [x, y] = [(at % across) * TILE, Math.floor(at / across) * TILE];
-    // Moving pictures are a strip of them. The first will do.
-    context.drawImage(image, 0, 0, image.width, image.width, x, y, TILE, TILE);
+    const rect = used[i].split("@")[1]?.split(",").map(Number);
+    if (rect) {
+      // Measured on a picture of 64, which a resource pack can make larger.
+      const size = image.width / 64;
+      const [left, top, wide, high] = rect;
+      context.drawImage(image, left * size, top * size, wide * size, high * size, x, y, wide, high);
+    } else {
+      // Moving pictures are a strip of them. The first will do.
+      context.drawImage(image, 0, 0, image.width, image.width, x, y, TILE, TILE);
+    }
     look.places.set(used[i], at);
-    const data = context.getImageData(x, y, TILE, TILE).data;
+    const data = context.getImageData(x, y, rect?.[2] ?? TILE, rect?.[3] ?? TILE).data;
     for (let a = 3; a < data.length; a += 4) {
       if (data[a] < 250) look.holes.add(used[i]);
       if (data[a] > 10 && data[a] < 245) look.glassy.add(used[i]);
