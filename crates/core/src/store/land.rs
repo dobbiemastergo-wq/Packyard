@@ -384,7 +384,13 @@ impl Entry {
     }
 
     /// Returns nothing if it is damaged, or packed in a way this doesn't know.
-    fn content(&self, file: &[u8], path: &Path, spot: Spot, bytes: &mut u64) -> Option<Vec<u8>> {
+    pub fn content(
+        &self,
+        file: &[u8],
+        path: &Path,
+        spot: Spot,
+        bytes: &mut u64,
+    ) -> Option<Vec<u8>> {
         let data = self.data(file)?;
         let (length, rest) = data.split_first_chunk::<4>()?;
         let (kind, rest) = rest.split_first()?;

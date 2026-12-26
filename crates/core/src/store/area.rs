@@ -150,7 +150,7 @@ fn standing(player: &Nbt) -> Option<Standing> {
 }
 
 /// Every dimension that has land, with its folder inside the world.
-fn dimensions(world: &Path) -> BTreeMap<String, PathBuf> {
+pub(super) fn dimensions(world: &Path) -> BTreeMap<String, PathBuf> {
     let files = region_files(world).into_iter();
     files
         .filter(|file| file.part == Part::Land)

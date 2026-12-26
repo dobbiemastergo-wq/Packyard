@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Place, Point, View } from "./api";
+import type { Own, Place, Point, View } from "./api";
 import { CELLS, paint, Tiles } from "./tiles";
 import { scaleFor } from "./words";
 
@@ -20,6 +20,10 @@ export interface Size {
 
 interface Props {
   view: View;
+  /** A world of the player's, which shows as it really is where it was explored. */
+  world: Own;
+  /** Its chunks, to draw a line around. */
+  explored: Point[];
   camera: Camera;
   onCamera: (camera: Camera) => void;
   onSize: (size: Size) => void;
@@ -34,9 +38,22 @@ interface Props {
   children: ReactNode;
 }
 
+/** The sides of chunks that have no neighbour: where each starts, and whether it lies flat. */
+export function edgesOf(chunks: Point[]): [Point, boolean][] {
+  const has = new Set(chunks.map(([x, z]) => `${x} ${z}`));
+  const edges: [Point, boolean][] = [];
+  for (const [x, z] of chunks) {
+    if (!has.has(`${x} ${z - 1}`)) edges.push([[x, z], true]);
+    if (!has.has(`${x} ${z + 1}`)) edges.push([[x, z + 1], true]);
+    if (!has.has(`${x - 1} ${z}`)) edges.push([[x, z], false]);
+    if (!has.has(`${x + 1} ${z}`)) edges.push([[x + 1, z], false]);
+  }
+  return edges;
+}
+
 /** The map itself: drag to move it, and use the wheel to zoom. */
 export function SeedMapCanvas(props: Props) {
-  const { view, camera, colours, only, slime } = props;
+  const { view, world, explored, camera, colours, only, slime } = props;
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
@@ -68,6 +85,8 @@ export function SeedMapCanvas(props: Props) {
     // eslint-disable-next-line
   }, []);
 
+  const edges = useMemo(() => edgesOf(explored), [explored]);
+
   /** The tiles on screen, the ones in the middle first. */
   const visible = () => {
     const [left, top] = toWorld(0, 0);
@@ -80,7 +99,7 @@ export function SeedMapCanvas(props: Props) {
   };
 
   useEffect(() => {
-    if (size.width) tiles.want(view, scale, visible());
+    if (size.width) tiles.want(view, world, scale, visible());
   });
 
   useLayoutEffect(() => {
@@ -91,7 +110,7 @@ export function SeedMapCanvas(props: Props) {
     context.scale(ratio, ratio);
     context.imageSmoothingEnabled = false;
     for (const [x, z] of visible()) {
-      const tile = tiles.get(view, scale, x, z);
+      const tile = tiles.get(view, world, scale, x, z);
       if (!tile) continue;
       const [left, top] = toScreen([x * span, z * span]);
       const [right, bottom] = toScreen([(x + 1) * span, (z + 1) * span]);
@@ -112,7 +131,25 @@ export function SeedMapCanvas(props: Props) {
       context.fillRect(left, top, side, side);
       context.strokeRect(left, top, side, side);
     }
-  }, [view, camera, size, colours, only, slime, drawn]);
+    drawEdge(context);
+  }, [view, camera, size, colours, only, slime, explored, drawn]);
+
+  /** A dashed line where the chunks of the world end. */
+  function drawEdge(context: CanvasRenderingContext2D) {
+    const side = 16 / camera.zoom;
+    context.beginPath();
+    for (const [[x, z], flat] of edges) {
+      const [left, top] = toScreen([x * 16, z * 16]);
+      if (left < -side || top < -side || left > size.width + side || top > size.height + side) continue;
+      context.moveTo(left, top);
+      context.lineTo(left + (flat ? side : 0), top + (flat ? 0 : side));
+    }
+    context.setLineDash([6, 4]);
+    context.lineWidth = 1.5;
+    context.strokeStyle = "white";
+    context.stroke();
+    context.setLineDash([]);
+  }
 
   function zoom(by: number, px: number, py: number) {
     const to = Math.min(Math.max(camera.zoom * by, CLOSEST), FURTHEST);
@@ -142,7 +179,7 @@ export function SeedMapCanvas(props: Props) {
 
   function point(px: number, py: number) {
     const [x, z] = toWorld(px, py);
-    const tile = tiles.get(view, scale, Math.floor(x / span), Math.floor(z / span));
+    const tile = tiles.get(view, world, scale, Math.floor(x / span), Math.floor(z / span));
     const cell = (at: number) => Math.floor((at - Math.floor(at / span) * span) / scale);
     props.onPoint([x, z], tile?.ids[cell(z) * CELLS + cell(x)]);
   }

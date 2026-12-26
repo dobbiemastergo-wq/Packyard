@@ -5,9 +5,11 @@ import {
   type MapInfo,
   nearestBiome,
   nearestStructure,
+  type Own,
   type Place,
   type Places,
   type Point,
+  seedExplored,
   seedFromText,
   seedInfo,
   seedPlaces,
@@ -28,7 +30,7 @@ const dimensions: [Dimension, string][] = [
 const versions = ["26.4", "26.3", "26.2", "26.1", "1.21.11", "1.21.8", "1.21.4", "1.21.1", "1.20.6", "1.19.4", "1.18.2", "1.16.5", "1.12.2"];
 /** Structures show while the squares they are tried in are at least this wide, in pixels. */
 const WIDE_ENOUGH = 40;
-const START: Camera = { x: 0, z: 0, zoom: 6 };
+const START: Camera = { x: 0, z: 0, zoom: 3 };
 
 const remembered = (key: string, otherwise: string[]): string[] => {
   try {
@@ -123,8 +125,9 @@ export function SeedMap(props: { onBack: () => void; onError: (error: unknown) =
       </div>
       {view ? (
         <Explorer
-          key={`${view.minecraft} ${view.seed}`}
+          key={`${view.minecraft} ${view.seed} ${world?.folder ?? ""}`}
           view={view}
+          world={world ? [world.pack_id, world.folder] : null}
           player={world?.player ?? null}
           onDimension={setDimension}
           onError={props.onError}
@@ -138,6 +141,7 @@ export function SeedMap(props: { onBack: () => void; onError: (error: unknown) =
 
 function Explorer(props: {
   view: View;
+  world: Own;
   player: SeedWorld["player"];
   onDimension: (dimension: Dimension) => void;
   onError: (error: unknown) => void;
@@ -159,11 +163,23 @@ function Explorer(props: {
   const [onlyAt, setOnlyAt] = useState<Point | null>();
   const [pointed, setPointed] = useState<{ at: Point; biome?: number }>();
   const [filter, setFilter] = useState("");
+  const [explored, setExplored] = useState<Point[]>([]);
+  const [own] = useState(props.world);
   const [sought, setSought] = useState("");
 
   useEffect(() => {
     seedInfo(view.minecraft).then(setInfo, props.onError);
   }, [view.minecraft]);
+
+  useEffect(() => {
+    setExplored([]);
+    if (!own) return;
+    let old = false;
+    seedExplored(own, view.dimension).then((all) => !old && setExplored(all), props.onError);
+    return () => {
+      old = true;
+    };
+  }, [own, view.dimension]);
 
   useEffect(() => {
     setPicked(undefined);
@@ -289,6 +305,8 @@ function Explorer(props: {
     <div className="seed-layout">
       <SeedMapCanvas
         view={view}
+        world={own}
+        explored={explored}
         camera={camera}
         onCamera={setCamera}
         onSize={setSize}
@@ -357,7 +375,11 @@ function Explorer(props: {
           </div>
         )}
         <div className="float note">
-          {tooFar ? "Zoom in to see all structures." : "Worked out from the seed. Mods that change the world aren't shown."}
+          {tooFar
+            ? "Zoom in to see all structures."
+            : explored.length
+              ? "Inside the dashed line: your world as it is. Outside it: worked out from the seed."
+              : "Worked out from the seed. Mods that change the world aren't shown."}
         </div>
         {picked && (
           <div className="popup">

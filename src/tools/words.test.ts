@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { edgesOf } from "./SeedMapCanvas";
 import { biomeColour, biomeName, scaleFor, wayTo } from "./words";
 
 test("says which way something is", () => {
@@ -16,4 +17,9 @@ test("names and colours biomes", () => {
 
 test("asks for smaller cells when zoomed in", () => {
   expect([0.5, 4, 8, 40, 256].map(scaleFor)).toEqual([4, 4, 16, 64, 256]);
+});
+
+test("draws a line around chunks, not between them", () => {
+  expect(edgesOf([[0, 0]])).toHaveLength(4);
+  expect(edgesOf([[0, 0], [1, 0]])).toHaveLength(6);
 });

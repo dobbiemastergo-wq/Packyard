@@ -1,4 +1,4 @@
-import { seedTile, type View } from "./api";
+import { type Own, seedTile, type View } from "./api";
 
 export const CELLS = 128;
 const AT_ONCE = 4;
@@ -16,22 +16,22 @@ export interface Tile {
 export class Tiles {
   private kept = new Map<string, Tile>();
   private busy = new Set<string>();
-  private waiting: [string, View, number, number, number][] = [];
+  private waiting: [string, View, Own, number, number, number][] = [];
 
   constructor(private redraw: () => void) {}
 
-  private key(view: View, scale: number, x: number, z: number) {
-    return `${view.minecraft} ${view.large} ${view.seed} ${view.dimension} ${scale} ${x} ${z}`;
+  private key(view: View, world: Own, scale: number, x: number, z: number) {
+    return `${world?.join("/") ?? ""} ${view.minecraft} ${view.large} ${view.seed} ${view.dimension} ${scale} ${x} ${z}`;
   }
 
-  get(view: View, scale: number, x: number, z: number): Tile | undefined {
-    return this.kept.get(this.key(view, scale, x, z));
+  get(view: View, world: Own, scale: number, x: number, z: number): Tile | undefined {
+    return this.kept.get(this.key(view, world, scale, x, z));
   }
 
   /** What is needed now, the most wanted first. Anything asked for before is dropped. */
-  want(view: View, scale: number, places: [number, number][]) {
+  want(view: View, world: Own, scale: number, places: [number, number][]) {
     this.waiting = places
-      .map(([x, z]) => [this.key(view, scale, x, z), view, scale, x, z] as [string, View, number, number, number])
+      .map(([x, z]) => [this.key(view, world, scale, x, z), view, world, scale, x, z] as (typeof this.waiting)[number])
       .filter(([key]) => !this.kept.has(key) && !this.busy.has(key));
     this.next();
   }
@@ -40,9 +40,9 @@ export class Tiles {
     while (this.busy.size < AT_ONCE) {
       const job = this.waiting.shift();
       if (!job) return;
-      const [key, view, scale, x, z] = job;
+      const [key, view, world, scale, x, z] = job;
       this.busy.add(key);
-      seedTile(view, scale, x, z)
+      seedTile(view, world, scale, x, z)
         .then((data) => {
           this.kept.set(key, { ids: new Uint8Array(data) });
           if (this.kept.size > KEPT) this.kept.delete(this.kept.keys().next().value!);
