@@ -109,7 +109,7 @@ impl Version {
     pub fn of(minecraft: &str) -> Option<Self> {
         let mut numbers = minecraft.split('.').map(|n| n.parse::<u32>().ok());
         let (first, second) = (numbers.next()??, numbers.next()??);
-        let patch = numbers.next().map_or(Some(0), |n| n)?;
+        let patch = numbers.next().unwrap_or(Some(0))?;
         if numbers.next().is_some() {
             return None;
         }

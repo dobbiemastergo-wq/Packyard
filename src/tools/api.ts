@@ -1,0 +1,54 @@
+import { invoke } from "@tauri-apps/api/core";
+
+export type Dimension = "overworld" | "nether" | "end";
+export type Point = [number, number];
+
+/** Which world the map shows. */
+export interface View {
+  minecraft: string;
+  large: boolean;
+  seed: string;
+  dimension: Dimension;
+}
+
+export interface SeedWorld {
+  pack_id: string;
+  pack_name: string;
+  folder: string;
+  name: string;
+  minecraft: string;
+  seed: string;
+  large: boolean;
+  player: { x: number; z: number; dimension: Dimension } | null;
+}
+
+export interface MapInfo {
+  biomes: { id: number; key: string; dimension: Dimension }[];
+  structures: { kind: string; dimension: Dimension; spacing: number }[];
+}
+
+export interface Place {
+  kind: string;
+  x: number;
+  z: number;
+}
+
+export interface Places {
+  places: Place[];
+  /** Chunks where slimes appear. */
+  slime: Point[];
+}
+
+export const seedWorlds = () => invoke<SeedWorld[]>("seed_worlds");
+/** Null if worlds of this version can't be worked out. */
+export const seedInfo = (minecraft: string) => invoke<MapInfo | null>("seed_info", { minecraft });
+export const seedFromText = (text: string) => invoke<string | null>("seed_from_text", { text });
+export const seedTile = (view: View, scale: number, x: number, z: number) =>
+  invoke<ArrayBuffer>("seed_tile", { view, scale, x, z });
+export const seedPlaces = (view: View, kinds: string[], x: Point, z: Point) =>
+  invoke<Places>("seed_places", { view, kinds, x, z });
+export const seedSpawn = (view: View) => invoke<Point>("seed_spawn", { view });
+export const nearestStructure = (view: View, kind: string, from: Point) =>
+  invoke<Point | null>("seed_nearest_structure", { view, kind, from });
+export const nearestBiome = (view: View, biome: number, from: Point) =>
+  invoke<Point | null>("seed_nearest_biome", { view, biome, from });
