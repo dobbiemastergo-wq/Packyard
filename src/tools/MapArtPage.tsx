@@ -1,3 +1,4 @@
+import { dataUrl } from "./dataUrl";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { amount, blockName } from "./builds";
@@ -50,10 +51,9 @@ export function MapArtPage(props: { onBack: () => void; onError: (error: unknown
   const open = (file: File | undefined) => {
     if (!file) return;
     const element = new Image();
-    const url = URL.createObjectURL(file);
-    element.onload = () => (URL.revokeObjectURL(url), setImage({ element, name: file.name.replace(/\.[^.]*$/, "") }));
-    element.onerror = () => (URL.revokeObjectURL(url), props.onError("That file isn't a picture"));
-    element.src = url;
+    element.onload = () => setImage({ element, name: file.name.replace(/\.[^.]*$/, "") });
+    element.onerror = () => props.onError("That file isn't a picture");
+    dataUrl(file).then((url) => (element.src = url), props.onError);
   };
   const save = () => {
     if (!placed || !image) return;
