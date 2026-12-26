@@ -155,7 +155,8 @@ export function MapArtPage(props: { onBack: () => void; onError: (error: unknown
             </table>
             <p className="seed-hint">
               {placed.size[0]} wide, {placed.size[1]} high, {placed.size[2]} long, with a row of {blockName("cobblestone").toLowerCase()} to the north.
-              The top of the picture points north.
+              The top of the picture points north. To fill the {across * down === 1 ? "map" : "maps"} exactly, put the
+              north-west corner of the schematic at an X of 64 and a Z of 63, or any number of 128s from there.
             </p>
             <button className={saved ? undefined : "primary"} onClick={save}>
               {saved ? "Saved" : "Save as a schematic"}
