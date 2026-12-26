@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { blocks as palette, mainColours, matching } from "./palette";
 import { makeArt, needed, place } from "./mapArt";
 import { choose, mapBlocks, mapColours } from "./mapBlocks";
 import { blockColour } from "./blockColours";
@@ -130,4 +131,12 @@ test("turns a picture into blocks", () => {
   expect(place(stepped, blocks, "carpet").size).toEqual([1, 4, 3]);
   const clear = makeArt({ width: 1, height: 1, data: [0, 0, 0, 0] }, blocks, "flat", true);
   expect(clear.blocks[0]).toBe(-1);
+});
+
+test("finds blocks that look like a colour", () => {
+  expect(matching("#e9ecec", "farm", 1)[0].block).toBe("white_wool");
+  expect(matching("#62ede4", "survival", 3).some((m) => m.block === "diamond_block")).toBe(false);
+  expect(matching("#62ede4", "rare", 1)[0].block).toBe("diamond_block");
+  expect(mainColours([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 9, 9, 9, 0], 5)).toEqual(["#ff0000", "#0000ff"]);
+  expect(palette.every(([, colour]) => /^#[0-9a-f]{6}$/.test(colour))).toBe(true);
 });
