@@ -1,8 +1,8 @@
 //! Finding, adding, switching and choosing the files in a pack.
 
 use modwright_core::{
-    AddOutcome, Applied, DependencyMap, Error, Filter, Found, Kind, Loader, Pack, ProjectPage,
-    Result, SearchPage, ShaderMod, Store, Switched, Update, VersionChoice, Wanted,
+    AddOutcome, Applied, DependencyMap, Error, Filter, Found, Kind, Loader, NewsItem, Pack,
+    ProjectPage, Result, SearchPage, ShaderMod, Store, Switched, Update, VersionChoice, Wanted,
 };
 use tauri::{AppHandle, Url, ipc::Channel};
 use tauri_plugin_opener::OpenerExt;
@@ -164,6 +164,11 @@ pub async fn apply_version(
 #[tauri::command]
 pub async fn pin_file(app: App<'_>, id: String, path: String, pinned: bool) -> Result<Pack> {
     app.store.lock().await.pin(&id, &path, pinned)
+}
+
+#[tauri::command]
+pub async fn news(app: App<'_>) -> Result<Vec<NewsItem>> {
+    app.api.news().await
 }
 
 /// Opens a link from a description in the browser. Those are written by anyone, so

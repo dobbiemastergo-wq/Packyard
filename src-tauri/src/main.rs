@@ -305,6 +305,7 @@ fn main() {
             moving::check_move,
             moving::move_pack,
             moving::move_copy,
+            content::news,
             skins::list_skins,
             skins::save_skin,
             skins::delete_skin,

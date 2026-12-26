@@ -463,3 +463,4 @@ input.colour-hue {
 .list li > button.remove { width: 36px; min-width: 0; min-height: 36px; padding: 0; background: none; color: var(--muted); }
 .list li > button.remove:hover:not(:disabled) { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.new-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--mark); vertical-align: middle; }
