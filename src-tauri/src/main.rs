@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app_update;
+mod block_textures;
 mod builds;
 mod by_hand;
 mod content;
@@ -386,6 +387,7 @@ fn main() {
             storage::all_screenshots,
             builds::choose_build,
             builds::save_build,
+            block_textures::block_textures,
             seed_map::seed_worlds,
             seed_map::seed_info,
             seed_map::seed_from_text,

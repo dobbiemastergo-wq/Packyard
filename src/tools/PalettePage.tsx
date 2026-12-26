@@ -1,9 +1,11 @@
-import { useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useRef, useState } from "react";
 import { ColourPicker } from "../ColourPicker";
 import { blockName } from "./builds";
 import { dataUrl } from "./dataUrl";
 import { presets, type Preset } from "./mapBlocks";
-import { mainColours, matching } from "./palette";
+import { blocks, mainColours, matching } from "./palette";
+import { loadTextures, type Textures } from "./textures";
 import { ToolHead } from "./ToolHead";
 
 export function PalettePage(props: { onBack: () => void; onError: (error: unknown) => void }) {
@@ -11,6 +13,15 @@ export function PalettePage(props: { onBack: () => void; onError: (error: unknow
   const [fromPicture, setFromPicture] = useState<string[]>([]);
   const [preset, setPreset] = useState<Preset>("survival");
   const picker = useRef<HTMLInputElement>(null);
+  const [textures, setTextures] = useState<Textures>();
+
+  useEffect(() => {
+    invoke<Record<string, number[]>>("block_textures", { blocks: blocks.map(([block]) => block) })
+      .then(loadTextures)
+      .then(setTextures, props.onError);
+    // Only once.
+    // eslint-disable-next-line
+  }, []);
 
   const open = (file: File | undefined) => {
     if (!file) return;
@@ -45,12 +56,19 @@ export function PalettePage(props: { onBack: () => void; onError: (error: unknow
           ))}
         </div>
       </div>
+      {textures && !Object.keys(textures.urls).length && (
+        <p className="seed-hint">Play Minecraft once and the blocks show as they look in the game.</p>
+      )}
       {shown.map((each) => (
         <section className="tool-panel palette-row" key={each}>
           <i style={{ background: each }} aria-label="The colour" />
-          {matching(each, preset, 8).map((m) => (
+          {matching(each, preset, 8, textures?.looks).map((m) => (
             <div key={m.block}>
-              <i style={{ background: m.look }} />
+              {textures?.urls[m.block] ? (
+                <img src={textures.urls[m.block]} alt="" />
+              ) : (
+                <i style={{ background: m.look }} />
+              )}
               {blockName(m.block)}
             </div>
           ))}

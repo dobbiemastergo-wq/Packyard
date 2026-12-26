@@ -46,7 +46,7 @@ export function rgb(colour: string): [number, number, number] {
 }
 
 /** The blocks that look most like a colour. */
-export function matching(colour: string, preset: Preset, count: number) {
+export function matching(colour: string, preset: Preset, count: number, looks: Record<string, string> = {}) {
   const [r, g, b] = rgb(colour);
   const far = (other: string) => {
     const [x, y, z] = rgb(other);
@@ -55,7 +55,7 @@ export function matching(colour: string, preset: Preset, count: number) {
   };
   return blocks
     .filter(([, , tier]) => order.indexOf(tier) <= order.indexOf(preset))
-    .map(([block, look]) => ({ block, look, far: far(look) }))
+    .map(([block, guess]) => ({ block, look: looks[block] ?? guess, far: far(looks[block] ?? guess) }))
     .sort((a, c) => a.far - c.far)
     .slice(0, count);
 }
