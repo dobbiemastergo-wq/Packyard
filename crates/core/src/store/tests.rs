@@ -142,7 +142,7 @@ impl World {
 
     async fn pack(&self) -> Pack {
         self.store
-            .create(&self.api, " My pack ", "1.21.1", Loader::Fabric)
+            .create(&self.api, " My pack ", "1.21.1", Loader::Fabric, None)
             .await
             .unwrap()
     }
@@ -674,7 +674,10 @@ async fn live_make_share_and_import_a_pack() {
             .contains(&"1.21.1".to_owned())
     );
     for (loader, wanted) in [(Loader::Fabric, "Mod Menu"), (Loader::NeoForge, "Jade")] {
-        let pack = store.create(&api, "Live", "1.21.1", loader).await.unwrap();
+        let pack = store
+            .create(&api, "Live", "1.21.1", loader, None)
+            .await
+            .unwrap();
         let page = api
             .search(Kind::Mod, wanted, "1.21.1", loader, 0)
             .await

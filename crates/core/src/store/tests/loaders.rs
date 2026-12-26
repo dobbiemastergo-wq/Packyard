@@ -73,7 +73,7 @@ impl World {
     }
 
     pub(super) async fn pack_for(&self, loader: Loader) -> Pack {
-        let created = self.store.create(&self.api, "P", "1.21.1", loader);
+        let created = self.store.create(&self.api, "P", "1.21.1", loader, None);
         created.await.unwrap()
     }
 
@@ -98,7 +98,10 @@ async fn makes_and_plays_a_quilt_pack() {
         .await;
     let pack = w.pack_for(Loader::Quilt).await;
     assert_eq!(pack.loader_version, "0.29.10");
-    let old = w.store.create(&w.api, "P", "1.8.9", Loader::Quilt).await;
+    let old = w
+        .store
+        .create(&w.api, "P", "1.8.9", Loader::Quilt, None)
+        .await;
     let says = old.unwrap_err().to_string();
     assert_eq!(says, "Quilt doesn't support Minecraft 1.8.9");
 
@@ -355,7 +358,9 @@ async fn installs_the_first_neoforge_like_forge() {
     w.bytes(&format!("{at}.sha1"), sha1(&jar).into()).await;
     w.bytes(at, jar).await;
 
-    let created = w.store.create(&w.api, "P", "1.20.1", Loader::NeoForge);
+    let created = w
+        .store
+        .create(&w.api, "P", "1.20.1", Loader::NeoForge, None);
     let mut pack = created.await.unwrap();
     assert_eq!(pack.loader_version, "47.1.106");
     let (folder, launcher) = w.launcher();
@@ -461,7 +466,7 @@ async fn live_install(tries: &[Try<'_>]) {
             }
         }
         let mut pack = store
-            .create(&api, "Live", &minecraft, loader)
+            .create(&api, "Live", &minecraft, loader, None)
             .await
             .unwrap();
         println!("{} {} for {minecraft}", loader.name(), pack.loader_version);
@@ -531,4 +536,63 @@ async fn lists_snapshots_only_when_asked() {
     w.get("/minecraft.json", json!({ "versions": all })).await;
     let versions = w.api.minecraft_snapshots_too().await.unwrap();
     assert_eq!(versions, ["26.4-snapshot-1", "26.3", "1.0"]);
+}
+
+#[tokio::test]
+async fn makes_a_pack_with_the_loader_version_that_was_picked() {
+    let w = World::new().await;
+    w.quilt_builds(&["0.29.2", "0.30.0-beta.1", "0.29.10"])
+        .await;
+    let all = w
+        .api
+        .loader_versions(Loader::Quilt, "1.21.1")
+        .await
+        .unwrap();
+    assert_eq!(all, ["0.29.10", "0.29.2", "0.30.0-beta.1"]);
+
+    let make = |version| {
+        w.store
+            .create(&w.api, "P", "1.21.1", Loader::Quilt, Some(version))
+    };
+    // Only this one has a profile on the server.
+    assert_eq!(make("0.29.10").await.unwrap().loader_version, "0.29.10");
+    let says = make("0.29.2").await.unwrap_err().to_string();
+    assert!(says.contains("can't be downloaded"), "{says}");
+    let says = make("9.9.9").await.unwrap_err().to_string();
+    assert_eq!(says, "Quilt 9.9.9 isn't made for Minecraft 1.21.1");
+}
+
+#[tokio::test]
+async fn lists_every_forge_build_newest_first() {
+    let w = World::new().await;
+    let builds = ["1.7.10-10.13.4.1558-1.7.10", "1.7.10-10.13.4.1614-1.7.10"];
+    w.get("/forge/maven-metadata.json", json!({ "1.7.10": builds }))
+        .await;
+    let all = w
+        .api
+        .loader_versions(Loader::Forge, "1.7.10")
+        .await
+        .unwrap();
+    assert_eq!(all, ["10.13.4.1614", "10.13.4.1558"]);
+    let none = w.api.loader_versions(Loader::Forge, "1.2.3").await.unwrap();
+    assert!(none.is_empty());
+}
+
+#[tokio::test]
+async fn lists_the_april_fools_versions() {
+    let w = World::new().await;
+    let version = |id: &str, kind: &str, day: &str| {
+        let time = format!("{day}T12:00:00+00:00");
+        json!({ "id": id, "type": kind, "releaseTime": time })
+    };
+    let all = [
+        version("26.1.1", "release", "2026-04-01"),
+        version("26w14a", "snapshot", "2026-04-01"),
+        version("22w13a", "snapshot", "2022-03-31"),
+        version("3D Shareware v1.34", "snapshot", "2019-04-01"),
+        version("1.RV-Pre1", "snapshot", "2016-03-31"),
+    ];
+    w.get("/minecraft.json", json!({ "versions": all })).await;
+    let jokes = w.api.april_fools_versions().await.unwrap();
+    assert_eq!(jokes, ["26w14a", "3D Shareware v1.34", "1.RV-Pre1"]);
 }

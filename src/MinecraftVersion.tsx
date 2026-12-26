@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { minecraftVersions } from "./api";
+import { aprilFoolsVersions, minecraftVersions } from "./api";
 
 const isRelease = (version: string) => /^[\d.]+$/.test(version);
 
-/** Chooses a Minecraft version. Snapshots are only in the list when asked for. */
+/** Chooses a Minecraft version. Snapshots and April Fools versions only show when asked for. */
 export function MinecraftVersion(props: {
   value: string;
   /** What the pack has now, which is always in the list. */
@@ -14,17 +14,19 @@ export function MinecraftVersion(props: {
 }) {
   const { value, current } = props;
   const [snapshots, setSnapshots] = useState(current !== undefined && !isRelease(current));
+  const [jokes, setJokes] = useState(false);
   const [versions, setVersions] = useState<string[]>(current ? [current] : []);
   const latest = useRef(props);
   latest.current = props;
 
   useEffect(() => {
     let wanted = true;
-    minecraftVersions(snapshots).then(
+    (jokes ? aprilFoolsVersions() : minecraftVersions(snapshots)).then(
       (all) => {
         if (!wanted) return;
         const { value, current, onChange } = latest.current;
-        const list = current && !all.includes(current) ? [current, ...all] : all;
+        // What the pack has now stays, but must not be what turns up first.
+        const list = current && !all.includes(current) ? [...all, current] : all;
         setVersions(list);
         if (!list.includes(value)) onChange(list[0] ?? "");
       },
@@ -33,7 +35,7 @@ export function MinecraftVersion(props: {
     return () => {
       wanted = false;
     };
-  }, [snapshots]);
+  }, [snapshots, jokes]);
 
   return (
     <div className="minecraft-version">
@@ -53,9 +55,23 @@ export function MinecraftVersion(props: {
         <input
           type="checkbox"
           checked={snapshots}
-          onChange={(e) => setSnapshots(e.target.checked)}
+          onChange={(e) => {
+            setSnapshots(e.target.checked);
+            setJokes(false);
+          }}
         />
         Show snapshots
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={jokes}
+          onChange={(e) => {
+            setJokes(e.target.checked);
+            setSnapshots(false);
+          }}
+        />
+        Show only April Fools versions
       </label>
       {value && !isRelease(value) && (
         <p>This is a test version of Minecraft. Few mods work in it, and worlds can break.</p>

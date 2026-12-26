@@ -382,7 +382,7 @@ async fn live_add_mods_that_are_hard_to_please() {
     ] {
         let pack = w
             .store
-            .create(&api, "Picky", minecraft, loader)
+            .create(&api, "Picky", minecraft, loader, None)
             .await
             .unwrap();
         for name in mods {

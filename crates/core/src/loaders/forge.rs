@@ -46,6 +46,30 @@ impl Api {
             .find_map(|kind| promos.remove(&format!("{minecraft}-{kind}"))))
     }
 
+    /// Every build for a Minecraft version, newest first, as packs name them.
+    pub(crate) async fn forge_versions(&self, minecraft: &str) -> Result<Vec<String>> {
+        let url = format!("{}/maven-metadata.json", self.endpoints.forge);
+        let mut all: HashMap<String, Vec<String>> = self.get(url, &[]).await?;
+        // Some old ones end with the Minecraft version once more.
+        let again = format!("-{minecraft}");
+        let mut builds: Vec<String> = all
+            .remove(minecraft)
+            .unwrap_or_default()
+            .iter()
+            .map(|full| {
+                let build = build_number(minecraft, full);
+                build.strip_suffix(&again).unwrap_or(build).to_owned()
+            })
+            .collect();
+        builds.sort_by_cached_key(|build| {
+            let numbers = build.split(|c: char| !c.is_ascii_digit());
+            let numbers: Vec<u32> = numbers.filter_map(|n| n.parse().ok()).collect();
+            std::cmp::Reverse(numbers)
+        });
+        builds.dedup();
+        Ok(builds)
+    }
+
     /// Packs only name the build, such as 47.4.0. Downloads are named after the
     /// Minecraft version too, and for some old versions have it at both ends.
     pub(crate) async fn forge_full_version(&self, minecraft: &str, build: &str) -> Result<String> {

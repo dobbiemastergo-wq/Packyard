@@ -92,14 +92,28 @@ async fn available_loaders(app: App<'_>, minecraft: String) -> Result<Vec<Loader
 }
 
 #[tauri::command]
+async fn april_fools_versions(app: App<'_>) -> Result<Vec<String>> {
+    app.api.april_fools_versions().await
+}
+
+#[tauri::command]
+async fn loader_versions(app: App<'_>, minecraft: String, loader: Loader) -> Result<Vec<String>> {
+    app.api.loader_versions(loader, &minecraft).await
+}
+
+#[tauri::command]
 async fn create_pack(
     app: App<'_>,
     name: String,
     minecraft: String,
     loader: Loader,
+    loader_version: Option<String>,
 ) -> Result<Pack> {
     let store = app.store.lock().await.clone();
-    let pack = store.create(&app.api, &name, &minecraft, loader).await?;
+    let chosen = loader_version.as_deref();
+    let pack = store
+        .create(&app.api, &name, &minecraft, loader, chosen)
+        .await?;
     game_settings::start(&*app.store.lock().await, &pack);
     Ok(pack)
 }
@@ -217,6 +231,8 @@ fn main() {
             list_packs,
             minecraft_versions,
             available_loaders,
+            april_fools_versions,
+            loader_versions,
             create_pack,
             delete_pack,
             play,
