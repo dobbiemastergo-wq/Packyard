@@ -28,6 +28,7 @@ mod servers;
 mod settings;
 mod share;
 mod skins;
+mod speed;
 mod storage;
 mod trying;
 mod updates;
@@ -401,6 +402,9 @@ fn main() {
             favourites::create_pack_with,
             faster::faster_mods,
             faster::add_faster_mods,
+            speed::measure_speed,
+            speed::stop_measuring,
+            speed::speed_runs,
             trying::try_mod,
             trying::list_trials,
             trying::keep_mod,

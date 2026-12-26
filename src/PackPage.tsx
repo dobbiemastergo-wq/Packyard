@@ -4,6 +4,7 @@ import * as api from "./api";
 import { ChangeVersion } from "./ChangeVersion";
 import { Cover } from "./Cover";
 import { CrashReport, useCrash } from "./crash/Crash";
+import { Speed } from "./speed/Speed";
 import { CulpritSearch, StartSearch, useSearch } from "./culprit/FindCulprit";
 import { ExportPack } from "./ExportPack";
 import type { FindStart } from "./FindPacks";
@@ -332,6 +333,7 @@ export function PackPage(props: {
                 <Glyph name="import" />
                 {adding.busy ? "Adding…" : "Add files"}
               </button>
+              <Speed key={pack.id} pack={pack} />
               {pack.loader !== "vanilla" && (
                 <MakeFaster
                   pack={pack}

@@ -81,6 +81,12 @@ pub(crate) fn any_running() -> bool {
     !game_folders().is_empty()
 }
 
+/// The process of the running game of a pack.
+pub(crate) fn process_of(pack_id: &str) -> Option<u32> {
+    let mine = games().into_iter().find(|(id, _)| id == pack_id);
+    mine.map(|(_, pid)| pid.as_u32())
+}
+
 fn games() -> Vec<(String, Pid)> {
     let all = game_folders().into_iter();
     all.filter_map(|(folder, pid)| Some((pack_of(&folder)?, pid)))
