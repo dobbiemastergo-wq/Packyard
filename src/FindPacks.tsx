@@ -15,6 +15,7 @@ import * as packsApi from "./packsApi";
 import { JobProgress } from "./downloads/DownloadList";
 import { FilterChoices, SearchTools } from "./search/FilterTools";
 import { useFilter } from "./search/filters";
+import { PublicServers } from "./servers/PublicServers";
 import { Icon } from "./ui";
 
 /** Where to start looking, when the player already said what for. */
@@ -39,7 +40,7 @@ export function FindPacks(props: {
   onError: (error: unknown) => void;
 }) {
   const { onError } = props;
-  const [tab, setTab] = useState<"modrinth" | "collection" | "app">(
+  const [tab, setTab] = useState<"modrinth" | "servers" | "collection" | "app">(
     props.start.link ? "collection" : "modrinth",
   );
   const [versions, setVersions] = useState<string[]>([]);
@@ -100,6 +101,9 @@ export function FindPacks(props: {
         <button aria-pressed={tab === "modrinth"} onClick={() => setTab("modrinth")}>
           On Modrinth
         </button>
+        <button aria-pressed={tab === "servers"} onClick={() => setTab("servers")}>
+          Servers
+        </button>
         <button aria-pressed={tab === "collection"} onClick={() => setTab("collection")}>
           From a collection
         </button>
@@ -119,6 +123,7 @@ export function FindPacks(props: {
           onError={onError}
         />
       </div>
+      {tab === "servers" && <PublicServers run={run} onError={onError} />}
       {tab === "collection" && (
         <FromCollection
           link={props.start.link ?? ""}

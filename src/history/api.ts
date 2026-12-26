@@ -82,5 +82,7 @@ export const showScreenshot = (id: string, name: string) =>
 export const listLogs = (id: string) => invoke<LogFile[]>("list_logs", { id });
 export const readLog = (id: string, name: string) => invoke<LogText>("read_log", { id, name });
 
+export const shareLog = (id: string, name: string) => invoke<string>("share_log", { id, name });
+
 export const playTime = (id: string) => invoke<PlayTime>("play_time", { id });
 export const openPackFolder = (id: string) => invoke<void>("open_pack_folder", { id });

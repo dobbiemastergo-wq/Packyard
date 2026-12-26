@@ -33,3 +33,5 @@ dialog form p.careful { margin: 0; color: var(--careful); }
 .log-text .warning { color: var(--careful); }
 .log-text .skipped { color: var(--muted); }
 .heading .shots-pack { width: auto; max-width: 100%; }
+.log-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.log-link code { user-select: text; }

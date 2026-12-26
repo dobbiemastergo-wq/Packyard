@@ -77,6 +77,14 @@ pub async fn read_log(app: App<'_>, id: String, name: String) -> Result<LogText>
     store.read_log(&id, &name)
 }
 
+/// Puts the log online, with the private things taken out, and returns its link.
+#[tauri::command]
+pub async fn share_log(app: App<'_>, id: String, name: String) -> Result<String> {
+    let store = app.store.lock().await.clone();
+    let log = store.read_log(&id, &name)?;
+    app.api.log_link(&log.text).await
+}
+
 #[tauri::command]
 pub async fn play_time(app: App<'_>, id: String) -> Result<PlayTime> {
     app.store.lock().await.play_time(&id)
