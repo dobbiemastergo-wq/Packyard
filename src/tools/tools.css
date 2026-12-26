@@ -67,3 +67,34 @@
   .seed-layout { grid-template-columns: minmax(0, 1fr); height: auto; }
   .mapbox { height: 520px; }
 }
+
+.tool-group { margin: 26px 0 10px; font-size: var(--title); }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.tool-tile { display: flex; align-items: center; gap: 14px; justify-content: flex-start; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--round-m); background: var(--surface); text-align: left; }
+.tool-tile .art { flex: none; width: 48px; height: 48px; }
+.tool-tile b, .tool-tile small { display: block; }
+.tool-tile small { margin-top: 2px; color: var(--muted); font-size: var(--small); font-weight: 400; }
+
+.tool-options { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
+.tool-options label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.tool-options input[type="number"] { width: 100px; }
+.tool-options input[type="range"] { width: 260px; padding: 0; border: 0; background: none; }
+.tool-options select { width: 220px; }
+.tool-panel { margin-bottom: 14px; padding: 16px 18px; border: 1px solid var(--edge); border-radius: var(--round-l); background: var(--surface); }
+.tool-panel h2 { margin: 0 0 12px; font-size: var(--strong); }
+.tool-panel p:last-child, .tool-panel .tool-options:last-child { margin-bottom: 0; }
+.tool-answer { margin: 0 0 6px; font-size: var(--large); font-weight: 600; font-variant-numeric: tabular-nums; user-select: text; }
+.tool-checks { margin: 0; padding: 0; list-style: none; }
+.tool-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; gap: 14px; }
+.enchant-row { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+.enchant-row .check { flex: 1; }
+.enchant-row select { flex: none; width: 80px; }
+.anvil-steps { margin: 0; padding-left: 22px; }
+.anvil-steps li { padding: 8px 0; border-top: 1px solid var(--edge); }
+.anvil-steps small { display: block; color: var(--muted); font-size: var(--small); }
+
+.shape { display: block; width: 100%; max-height: max(420px, calc(100vh - 340px)); }
+.shape rect { fill: var(--mark); }
+.shape line { stroke: var(--edge); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.shape line.middle { stroke: var(--mark); }
+h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
