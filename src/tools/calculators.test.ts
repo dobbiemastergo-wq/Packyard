@@ -140,3 +140,24 @@ test("finds blocks that look like a colour", () => {
   expect(mainColours([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 9, 9, 9, 0], 5)).toEqual(["#ff0000", "#0000ff"]);
   expect(palette.every(([, colour]) => /^#[0-9a-f]{6}$/.test(colour))).toBe(true);
 });
+
+test("stepped art shades on a map as it does in the preview", () => {
+  const blocks = choose("survival", "blocks", new Set());
+  const width = 8;
+  const height = 8;
+  const data = Array.from({ length: width * height * 4 }, (_, i) => (i % 4 === 3 ? 255 : (i * 37) % 256));
+  const art = makeArt({ width, height, data }, blocks, "stepped", true);
+  const placed = place(art, blocks, "blocks");
+  const [, high, long] = placed.size;
+  const top = (x: number, z: number) => {
+    let y = high - 1;
+    while (y >= 0 && !placed.blocks[(y * long + z) * width + x]) y--;
+    return y;
+  };
+  // As Minecraft 1.21.1 shades a map that isn't zoomed out.
+  for (let x = 0; x < width; x++)
+    for (let z = 1; z <= height; z++) {
+      const slope = ((top(x, z) - top(x, z - 1)) * 4) / 5 + (((x + z) & 1) - 0.5) * 0.4;
+      expect(slope > 0.6 ? 1 : slope < -0.6 ? -1 : 0).toBe(art.steps[(z - 1) * width + x]);
+    }
+});

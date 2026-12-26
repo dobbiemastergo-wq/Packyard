@@ -28,6 +28,9 @@ const apart = (r: number, g: number, b: number, to: [number, number, number]) =>
   return (2 + red / 256) * (r - to[0]) ** 2 + 4 * (g - to[1]) ** 2 + (2 + (255 - red) / 256) * (b - to[2]) ** 2;
 };
 
+/** How much of what one pixel misses its neighbours make up for. */
+const passedOn = 0.75;
+
 /** Finds the map colour closest to each pixel. With `smooth`, mixes colours to get closer. */
 export function makeArt(picture: Picture, blocks: MapBlock[], shape: Shape, smooth: boolean): Art {
   const { width, height, data } = picture;
@@ -60,25 +63,30 @@ export function makeArt(picture: Picture, blocks: MapBlock[], shape: Shape, smoo
     return found!;
   };
   for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
+    // Every other row goes back, so what is passed on doesn't drift one way.
+    const way = smooth && y % 2 ? -1 : 1;
+    for (let n = 0; n < width; n++) {
+      const x = way > 0 ? n : width - 1 - n;
       const at = y * width + x;
       // See-through parts of the picture stay empty.
       if (data[at * 4 + 3] < 128) continue;
-      const [r, g, b] = [0, 1, 2].map((c) => Math.min(255, Math.max(0, Math.round(wanted[at * 4 + c]))));
-      const choice = nearest(r, g, b);
+      const want = [0, 1, 2].map((c) => Math.min(255, Math.max(0, Math.round(wanted[at * 4 + c]))));
+      const choice = nearest(want[0], want[1], want[2]);
       art.blocks[at] = choice.block;
       art.steps[at] = choice.step;
       art.looks.set([...choice.rgb, 255], at * 4);
       if (!smooth) continue;
-      // Floyd and Steinberg: what was missed goes to the pixels still to come.
+      // Floyd and Steinberg: what was missed goes to the pixels still to come. Not all of it,
+      // or a colour that no block has trails on below a bright shape.
       for (let c = 0; c < 3; c++) {
-        const missed = wanted[at * 4 + c] - choice.rgb[c];
-        if (x + 1 < width) wanted[at * 4 + c + 4] += (missed * 7) / 16;
+        const missed = (want[c] - choice.rgb[c]) * passedOn;
+        const next = x + way >= 0 && x + way < width;
+        if (next) wanted[(at + way) * 4 + c] += (missed * 7) / 16;
         if (y + 1 === height) continue;
         const below = (at + width) * 4 + c;
-        if (x > 0) wanted[below - 4] += (missed * 3) / 16;
+        if (x - way >= 0 && x - way < width) wanted[below - way * 4] += (missed * 3) / 16;
         wanted[below] += (missed * 5) / 16;
-        if (x + 1 < width) wanted[below + 4] += missed / 16;
+        if (next) wanted[below + way * 4] += missed / 16;
       }
     }
   }
