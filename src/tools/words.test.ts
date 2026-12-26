@@ -21,5 +21,11 @@ test("asks for smaller cells when zoomed in", () => {
 
 test("draws a line around chunks, not between them", () => {
   expect(edgesOf([[0, 0]])).toHaveLength(4);
-  expect(edgesOf([[0, 0], [1, 0]])).toHaveLength(6);
+  // Two chunks side by side still have four sides, the long ones in one piece.
+  expect(edgesOf([[1, 0], [0, 0]])).toEqual([
+    [[0, 0], true, 2],
+    [[0, 1], true, 2],
+    [[0, 0], false, 1],
+    [[2, 0], false, 1],
+  ]);
 });

@@ -38,16 +38,33 @@ interface Props {
   children: ReactNode;
 }
 
-/** The sides of chunks that have no neighbour: where each starts, and whether it lies flat. */
-export function edgesOf(chunks: Point[]): [Point, boolean][] {
+/**
+ * The line around the chunks, as straight pieces: where each starts, whether it lies flat, and
+ * how many chunks long it is. In one piece per side, so that the dashes run on past a chunk.
+ */
+export function edgesOf(chunks: Point[]): [Point, boolean, number][] {
   const has = new Set(chunks.map(([x, z]) => `${x} ${z}`));
-  const edges: [Point, boolean][] = [];
+  const flat: Point[] = [];
+  const upright: Point[] = [];
   for (const [x, z] of chunks) {
-    if (!has.has(`${x} ${z - 1}`)) edges.push([[x, z], true]);
-    if (!has.has(`${x} ${z + 1}`)) edges.push([[x, z + 1], true]);
-    if (!has.has(`${x - 1} ${z}`)) edges.push([[x, z], false]);
-    if (!has.has(`${x + 1} ${z}`)) edges.push([[x + 1, z], false]);
+    if (!has.has(`${x} ${z - 1}`)) flat.push([x, z]);
+    if (!has.has(`${x} ${z + 1}`)) flat.push([x, z + 1]);
+    if (!has.has(`${x - 1} ${z}`)) upright.push([x, z]);
+    if (!has.has(`${x + 1} ${z}`)) upright.push([x + 1, z]);
   }
+  const edges: [Point, boolean, number][] = [];
+  const join = (sides: Point[], lies: boolean) => {
+    const along = lies ? 0 : 1;
+    const across = 1 - along;
+    sides.sort((a, b) => a[across] - b[across] || a[along] - b[along]);
+    let last: [Point, boolean, number] | undefined;
+    for (const side of sides) {
+      if (last && side[across] === last[0][across] && side[along] === last[0][along] + last[2]) last[2]++;
+      else edges.push((last = [side, lies, 1]));
+    }
+  };
+  join(flat, true);
+  join(upright, false);
   return edges;
 }
 
@@ -138,11 +155,13 @@ export function SeedMapCanvas(props: Props) {
   function drawEdge(context: CanvasRenderingContext2D) {
     const side = 16 / camera.zoom;
     context.beginPath();
-    for (const [[x, z], flat] of edges) {
+    for (const [[x, z], flat, long] of edges) {
       const [left, top] = toScreen([x * 16, z * 16]);
-      if (left < -side || top < -side || left > size.width + side || top > size.height + side) continue;
+      const right = left + (flat ? long * side : 0);
+      const bottom = top + (flat ? 0 : long * side);
+      if (right < 0 || bottom < 0 || left > size.width || top > size.height) continue;
       context.moveTo(left, top);
-      context.lineTo(left + (flat ? side : 0), top + (flat ? 0 : side));
+      context.lineTo(right, bottom);
     }
     context.setLineDash([6, 4]);
     context.lineWidth = 1.5;
