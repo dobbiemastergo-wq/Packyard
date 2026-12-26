@@ -43,8 +43,15 @@ export const seedWorlds = () => invoke<SeedWorld[]>("seed_worlds");
 /** Null if worlds of this version can't be worked out. */
 export const seedInfo = (minecraft: string) => invoke<MapInfo | null>("seed_info", { minecraft });
 export const seedFromText = (text: string) => invoke<string | null>("seed_from_text", { text });
-export const seedTile = (view: View, scale: number, x: number, z: number) =>
-  invoke<ArrayBuffer>("seed_tile", { view, scale, x, z });
+/** The pack and folder of a world of the player's. */
+export type Own = [pack: string, folder: string] | null;
+
+/** With a world of the player's, what it already has shows as it really is. */
+export const seedTile = (view: View, world: Own, scale: number, x: number, z: number) =>
+  invoke<ArrayBuffer>("seed_tile", { view, world, scale, x, z });
+/** The chunks that a world has. */
+export const seedExplored = ([pack, world]: [string, string], dimension: Dimension) =>
+  invoke<Point[]>("seed_explored", { pack, world, dimension });
 export const seedPlaces = (view: View, kinds: string[], x: Point, z: Point) =>
   invoke<Places>("seed_places", { view, kinds, x, z });
 export const seedSpawn = (view: View) => invoke<Point>("seed_spawn", { view });

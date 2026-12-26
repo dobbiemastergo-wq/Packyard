@@ -22,6 +22,7 @@ mod contents;
 mod crashed;
 mod culprit;
 mod data_packs;
+mod explored;
 mod exporting;
 mod favourites;
 mod fitting;

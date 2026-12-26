@@ -1,8 +1,8 @@
 //! Commands for the seed map.
 
 use modwright_core::{
-    Error, MapInfo, Places, Result, SeedView, SeedWorld, map_info, map_places, map_spawn, map_tile,
-    nearest_biome, nearest_structure, typed_seed,
+    Error, MapDimension, MapInfo, Places, Result, SeedView, SeedWorld, map_info, map_places,
+    map_spawn, map_tile, nearest_biome, nearest_structure, typed_seed,
 };
 use tauri::ipc::Response;
 
@@ -30,11 +30,37 @@ pub fn seed_from_text(text: String) -> Option<String> {
     typed_seed(&text)
 }
 
+/// With a world of the player's, what it already has shows as it really is.
 #[tauri::command]
-pub async fn seed_tile(view: SeedView, scale: i32, x: i32, z: i32) -> Result<Response> {
-    work(move || map_tile(&view, scale, x, z))
-        .await
-        .map(Response::new)
+pub async fn seed_tile(
+    app: App<'_>,
+    view: SeedView,
+    world: Option<(String, String)>,
+    scale: i32,
+    x: i32,
+    z: i32,
+) -> Result<Response> {
+    let store = app.store.lock().await.clone();
+    work(move || {
+        let mut tile = map_tile(&view, scale, x, z)?;
+        if let Some((pack, world)) = world {
+            store.explored_tile(&pack, &world, &view, scale, x, z, &mut tile)?;
+        }
+        Ok(tile)
+    })
+    .await
+    .map(Response::new)
+}
+
+#[tauri::command]
+pub async fn seed_explored(
+    app: App<'_>,
+    pack: String,
+    world: String,
+    dimension: MapDimension,
+) -> Result<Vec<(i32, i32)>> {
+    let store = app.store.lock().await.clone();
+    work(move || store.explored_chunks(&pack, &world, dimension)).await
 }
 
 #[tauri::command]
