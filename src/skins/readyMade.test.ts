@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { spotsOf } from "./layout";
-import { capes, draw, readyMade } from "./readyMade";
+import { draw, readyMade } from "./readyMade";
 
 test("every ready-made skin covers the whole body, and each is different", () => {
   for (const arms of ["classic", "slim"] as const) {
@@ -12,5 +12,4 @@ test("every ready-made skin covers the whole body, and each is different", () =>
     }
     expect(new Set(all.map(String)).size).toBe(readyMade.length);
   }
-  expect(new Set(capes.map((c) => String(c.pixels()))).size).toBe(capes.length);
 });

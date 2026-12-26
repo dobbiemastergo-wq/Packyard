@@ -312,7 +312,6 @@ fn main() {
             skins::save_skin,
             skins::delete_skin,
             skins::player_skin,
-            skins::player_cape,
             skins::export_skin,
             skins::show_exported_skin,
             skins::open_skin_site,

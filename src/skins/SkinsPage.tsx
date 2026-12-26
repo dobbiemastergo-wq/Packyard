@@ -6,7 +6,6 @@ import { Glyph } from "../icons";
 import { Confirm } from "../ui";
 import * as api from "./api";
 import { ArmChoice } from "./ArmChoice";
-import { type Cape, CapeChoice } from "./CapeChoice";
 import { Editor } from "./Editor";
 import { NewSkin } from "./NewSkin";
 import { withArms } from "./pixels";
@@ -31,7 +30,6 @@ export default function SkinsPage(props: {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const files = useRef<HTMLInputElement>(null);
-  const [cape, setCape] = useState<Cape | null>(null);
 
   useEffect(() => {
     api.listSkins().then(
@@ -170,8 +168,6 @@ export default function SkinsPage(props: {
           <Details
             key={chosen.id}
             skin={chosen}
-            cape={cape}
-            onCape={setCape}
             onError={onError}
             onRename={(name) => save(chosen.id, name, chosen.arms, chosen.png)}
             onArms={(arms) => void changeArms(chosen, arms)}
@@ -235,8 +231,6 @@ export default function SkinsPage(props: {
 
 function Details(props: {
   skin: api.Skin;
-  cape: Cape | null;
-  onCape: (cape: Cape | null) => void;
   onError: (error: unknown) => void;
   onRename: (name: string) => Promise<boolean>;
   onArms: (arms: api.Arms) => void;
@@ -258,9 +252,7 @@ function Details(props: {
     <section className="skin-details" aria-label={skin.name}>
       <div className="skin-scene">
         <Landscape look={looks[0]} seed="skins" />
-        {read && (
-          <SkinView pixels={read.pixels} arms={read.arms} cape={props.cape?.pixels} />
-        )}
+        {read && <SkinView pixels={read.pixels} arms={read.arms} />}
       </div>
       <input
         className="skin-name"
@@ -277,7 +269,6 @@ function Details(props: {
         <span>Arms</span>
         <ArmChoice arms={skin.arms} onChange={props.onArms} />
       </div>
-      <CapeChoice cape={props.cape} onChange={props.onCape} onError={props.onError} />
       <div className="buttons">
         <button className="primary" onClick={props.onUse}>
           Use in Minecraft

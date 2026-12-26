@@ -1,9 +1,9 @@
-// Skins and capes that come with Packyard. They are drawn here, so there is
+// Skins that come with Packyard. They are drawn here, so there is
 // nothing to download and no one else's work in them.
 
 import type { Arms } from "./api";
-import { SIZE, type Spot, spotsOf } from "./layout";
-import { blank, type Colour, fromHex, type Look, person, type Pixels } from "./pixels";
+import { type Spot, spotsOf } from "./layout";
+import { fromHex, type Look, person, type Pixels } from "./pixels";
 
 /** A colour for this pixel, or nothing to leave it as it is. */
 type Detail = (spot: Spot) => string | undefined;
@@ -112,29 +112,3 @@ export function draw({ look, detail }: ReadyMade, arms: Arms): Pixels {
   }
   return pixels;
 }
-
-/** The size of a cape's outside, in pixels. */
-export const CAPE = { w: 10, h: 16 };
-
-/** A cape of two colours, in the top half of an image as big as a skin. */
-function cape(ground: string, mark: string, marked: (x: number, y: number) => boolean): Pixels {
-  const pixels = blank();
-  const [back, front] = [fromHex(ground), fromHex(mark)];
-  const set = (x: number, y: number, colour: Colour) =>
-    pixels.set([...colour, 255], (y * SIZE + x) * 4);
-  // The whole box: its edges, its inside and, from (1, 1), its outside.
-  for (let y = 0; y <= CAPE.h; y++) {
-    for (let x = 0; x < CAPE.w * 2 + 2; x++) set(x, y, back);
-  }
-  for (let y = 0; y < CAPE.h; y++) {
-    for (let x = 0; x < CAPE.w; x++) if (marked(x, y)) set(x + 1, y + 1, front);
-  }
-  return pixels;
-}
-
-export const capes: { name: string; pixels: () => Pixels }[] = [
-  { name: "Red with a gold edge", pixels: () => cape("#a33a3b", "#e3bf6b", (x, y) => x === 0 || x === 9 || y === 15) },
-  { name: "Night sky", pixels: () => cape("#1f2547", "#f2e9b0", (x, y) => (y * 7 + x * 3) % 17 === 0) },
-  { name: "Stripes", pixels: () => cape("#2f6f7e", "#f0f0ee", (x, y) => (x + y) % 6 < 2) },
-  { name: "Diamond", pixels: () => cape("#23272d", "#39c6d6", (x, y) => Math.abs(x - 4.5) + Math.abs(y - 7) < 5) },
-];

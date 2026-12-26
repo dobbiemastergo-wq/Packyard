@@ -74,7 +74,7 @@ function box(name: PartName, arms: Arms): { size: Vec; centre: Vec } {
   }
 }
 
-export function faces([u, v]: readonly [number, number], [w, h, d]: Vec): Face[] {
+function faces([u, v]: readonly [number, number], [w, h, d]: Vec): Face[] {
   const [x, y, z] = [w / 2, h / 2, d / 2];
   const right: Vec = [1, 0, 0];
   const left: Vec = [-1, 0, 0];

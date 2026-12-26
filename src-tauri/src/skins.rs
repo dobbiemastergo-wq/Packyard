@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use modwright_core::{Arms, Error, Players, Result, Skin, SkinList, SkinStore, WornCape, WornSkin};
+use modwright_core::{Arms, Error, Players, Result, Skin, SkinList, SkinStore, WornSkin};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -53,11 +53,6 @@ pub async fn delete_skin(skins: State<'_, Skins>, id: String) -> Result<()> {
 #[tauri::command]
 pub async fn player_skin(skins: State<'_, Skins>, name: String) -> Result<WornSkin> {
     skins.players.skin(&name).await
-}
-
-#[tauri::command]
-pub async fn player_cape(skins: State<'_, Skins>, name: String) -> Result<WornCape> {
-    skins.players.cape(&name).await
 }
 
 /// Returns the file's name, or nothing when the player closes the file picker.
