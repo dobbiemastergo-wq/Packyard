@@ -9,6 +9,7 @@ import { downloads } from "./downloads/downloads";
 import { isActive } from "./downloads/queue";
 import { loadFavourites } from "./favourites/favourites";
 import { FindPacks, type FindStart } from "./FindPacks";
+import { Tour, TourOffer, useTourOffer } from "./tour/Tour";
 import { NewsPage } from "./news/NewsPage";
 import { useReleases } from "./news/versions";
 import { backUpPlayed } from "./history/api";
@@ -248,6 +249,7 @@ export function App() {
     { title: "Find packs", also: "modpacks modrinth", icon: "search", go: () => findPacks({}) },
     { title: "Import a pack", also: "file zip mrpack packyard curseforge", icon: "import", go: chooseImport },
     { title: "Use a code", also: "share friend", icon: "share", go: () => setUsingCode(true) },
+    { title: "Tour", also: "help new start", icon: "search", go: startTour },
     { title: "Skins", icon: "player", go: () => go("skins") },
     { title: "News", also: "minecraft version update", icon: "copy", go: () => go("news") },
     { title: "Screenshots", also: "pictures", icon: "copy", go: () => go("screenshots") },
@@ -262,6 +264,12 @@ export function App() {
 
   const trials = useTrials(packs, fail);
   const releases = useReleases();
+  const tourOffer = useTourOffer();
+  const [touring, setTouring] = useState(false);
+  function startTour() {
+    tourOffer.done();
+    setTouring(true);
+  }
   useOpened((opened) => {
     if (opened.kind === "play") {
       playPack(opened);
@@ -395,7 +403,11 @@ export function App() {
           />
         ) : (
           packs && (
-            <Library
+            <>
+              {tourOffer.offered && (
+                <TourOffer onStart={startTour} onDismiss={tourOffer.done} />
+              )}
+              <Library
               packs={packs}
               onOpen={setOpenId}
               onCreate={() => setCreating(true)}
@@ -411,9 +423,11 @@ export function App() {
               onNotice={setNotice}
               onError={fail}
             />
+            </>
           )
         )}
       </main>
+      {touring && <Tour onClose={() => setTouring(false)} />}
       <CloseQuestion />
       {creating && (
         <CreatePack

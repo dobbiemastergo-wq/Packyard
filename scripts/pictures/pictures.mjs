@@ -626,6 +626,7 @@ function pretend({ answers, looks, waiting, worldLooks, look }) {
     return blob.arrayBuffer();
   }
   localStorage.setItem("last-pack", "valley");
+  localStorage.setItem("tour seen", "1");
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },

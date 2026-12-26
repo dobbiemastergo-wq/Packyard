@@ -464,3 +464,5 @@ input.colour-hue {
 .list li > button.remove:hover:not(:disabled) { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .new-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--mark); vertical-align: middle; }
+.tour-offer { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.tour-offer span { flex: 1; color: var(--muted); }
