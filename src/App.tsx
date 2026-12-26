@@ -27,6 +27,7 @@ import { packsFolder } from "./settings/packsFolderApi";
 import { SettingsPage, type SettingsTab } from "./settings/SettingsPage";
 import { ScreenshotsPage } from "./storage/ScreenshotsPage";
 import { StoragePage } from "./storage/StoragePage";
+import { ToolsPage } from "./tools/ToolsPage";
 import { TrialQuestion, useTrials } from "./trying/Trials";
 import { UseCode } from "./UseCode";
 import { useOpened } from "./useOpened";
@@ -51,7 +52,7 @@ export interface ToPlay {
   world: string | null;
 }
 
-type Page = "packs" | "skins" | "screenshots" | "news" | "settings" | "storage";
+type Page = "packs" | "skins" | "screenshots" | "tools" | "news" | "settings" | "storage";
 
 export function App() {
   const [packs, setPacks] = useState<api.Pack[] | null>(null);
@@ -253,6 +254,7 @@ export function App() {
     { title: "Skins", icon: "player", go: () => go("skins") },
     { title: "News", also: "minecraft version update", icon: "copy", go: () => go("news") },
     { title: "Screenshots", also: "pictures", icon: "copy", go: () => go("screenshots") },
+    { title: "Tools", also: "seed map biomes structures slime chunks", icon: "search", go: () => go("tools") },
     { title: "Settings", also: "options", icon: "filter", go: () => go("settings") },
     { title: "Storage", also: "space backups clean", icon: "folder", go: () => go("storage") },
   ];
@@ -308,6 +310,9 @@ export function App() {
           <button aria-pressed={page === "screenshots"} onClick={() => go("screenshots")}>
             Screenshots
           </button>
+          <button aria-pressed={page === "tools"} onClick={() => go("tools")}>
+            Tools
+          </button>
           <button
             aria-pressed={page === "settings" || page === "storage"}
             onClick={() => go("settings")}
@@ -345,6 +350,8 @@ export function App() {
             onOpenPack={openPack}
             onError={fail}
           />
+        ) : page === "tools" ? (
+          <ToolsPage onError={fail} />
         ) : page === "screenshots" ? (
           <ScreenshotsPage packs={packs ?? []} onNotice={setNotice} onError={fail} />
         ) : page === "storage" ? (

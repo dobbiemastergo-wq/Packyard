@@ -14,6 +14,7 @@ hex = "0.4.3"
 hickory-resolver = "0.26.4"
 regex = "1.13.2"
 reqwest = { version = "0.13.5", features = ["json", "stream", "query", "form"] }
+packyard-seeds = { path = "../seeds" }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }

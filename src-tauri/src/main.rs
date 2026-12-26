@@ -23,6 +23,7 @@ mod opened;
 mod pack_files;
 mod packs_folder;
 mod repairing;
+mod seed_map;
 mod server_pack;
 mod servers;
 mod settings;
@@ -383,6 +384,14 @@ fn main() {
             storage::unused_versions,
             storage::delete_versions,
             storage::all_screenshots,
+            seed_map::seed_worlds,
+            seed_map::seed_info,
+            seed_map::seed_from_text,
+            seed_map::seed_tile,
+            seed_map::seed_places,
+            seed_map::seed_spawn,
+            seed_map::seed_nearest_structure,
+            seed_map::seed_nearest_biome,
             crashed::last_crash,
             crashed::dismiss_crash,
             crashed::missing_mod,

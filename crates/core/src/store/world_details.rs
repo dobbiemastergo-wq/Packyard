@@ -97,7 +97,7 @@ pub(super) fn part_file(world: &Path, name: &str) -> PathBuf {
     world.join("data/minecraft").join(format!("{name}.dat"))
 }
 
-fn seed(data: Option<&Nbt>, world: &Path) -> Option<i64> {
+pub(super) fn seed(data: Option<&Nbt>, world: &Path) -> Option<i64> {
     data.and_then(|d| d.get("WorldGenSettings")?.number("seed"))
         // Before Minecraft 1.16.
         .or_else(|| data?.number("RandomSeed"))

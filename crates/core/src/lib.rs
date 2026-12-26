@@ -54,6 +54,7 @@ mod public_servers;
 mod resolve;
 mod rules;
 mod search;
+mod seed_map;
 mod server_pack;
 mod server_status;
 mod settings;
@@ -102,6 +103,10 @@ pub use project_page::{
 pub use public_servers::{PublicServer, ServerContent, ServerPage};
 pub use resolve::Wanted;
 pub use search::{Filter, Sort};
+pub use seed_map::{
+    MapBiome, MapDimension, MapInfo, MapStructure, Place, Places, SeedView, TILE, map_info,
+    map_places, map_spawn, map_tile, nearest_biome, nearest_structure, typed_seed,
+};
 pub use server_pack::ServerPack;
 pub use server_status::{ServerStatus, server_status};
 pub use settings::{Defaults, LaunchOptions, MemoryAdvice, MemoryCheck, PackSettings, Window};
@@ -115,12 +120,12 @@ pub use store::{
     LeftOut, Listed, LogFile, LogKind, LogText, Map, Missing, ModGroup, MoveReport, MovedMod,
     NewPack, NewPackSettings, NewerVersion, NewerVersions, Origin, OwnPicture, PackChange,
     PackInfo, PackList, PackScreenshot, PackSettingsPage, PackVersion, PlayBackups, PlayMoment,
-    PlayTime, PlayedWorld, Problem, RecentServer, RecentWorld, Removal, Repaired, Risk, RuleChange,
-    RunState, Schematic, Screenshot, Search, SearchStep, SearchedMod, Server, SettingsCopy,
-    ShaderMod, ShareCode, SharedPack, SlowMod, Snapshot, Sorted, Source, SpeedRun, Standing,
-    StartFrom, Started, Store, StoredBackup, StoredPack, Suggestion, Suspect, Switched, Trial,
-    Unchecked, Update, UpdateReport, Waiting, WholeApplied, WholeChoices, WholeReport, WorldBackup,
-    WorldChanges, WorldDetails, WorldInfo, WorldRule,
+    PlayTime, PlayedWorld, Position, Problem, RecentServer, RecentWorld, Removal, Repaired, Risk,
+    RuleChange, RunState, Schematic, Screenshot, Search, SearchStep, SearchedMod, SeedWorld,
+    Server, SettingsCopy, ShaderMod, ShareCode, SharedPack, SlowMod, Snapshot, Sorted, Source,
+    SpeedRun, Standing, StartFrom, Started, Store, StoredBackup, StoredPack, Suggestion, Suspect,
+    Switched, Trial, Unchecked, Update, UpdateReport, Waiting, WholeApplied, WholeChoices,
+    WholeReport, WorldBackup, WorldChanges, WorldDetails, WorldInfo, WorldRule,
 };
 
 /// Called with (files finished, files in total) while downloads run.

@@ -1,0 +1,10 @@
+[package]
+name = "packyard-seeds"
+description = "Works out biomes and structures of Minecraft worlds from their seed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+cc = "1"

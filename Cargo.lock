@@ -2344,6 +2344,7 @@ dependencies = [
  "futures-util",
  "hex",
  "hickory-resolver",
+ "packyard-seeds",
  "regex",
  "reqwest",
  "rusqlite",
@@ -2830,6 +2831,13 @@ dependencies = [
  "uuid",
  "webview2-com",
  "windows-core",
+]
+
+[[package]]
+name = "packyard-seeds"
+version = "0.4.0"
+dependencies = [
+ "cc",
 ]
 
 [[package]]
