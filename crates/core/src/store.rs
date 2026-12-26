@@ -279,7 +279,7 @@ impl Store {
 
     /// Takes a file out of the pack and moves it to the Recycle Bin.
     pub fn remove_file(&self, id: &str, path: &str) -> Result<Pack> {
-        let folder = self.ready(id)?;
+        let folder = self.ready_for(id, backups::only_looks([path].into_iter()))?;
         let mut pack = read_pack(&folder)?;
         let index = pack
             .files
@@ -371,7 +371,8 @@ pub(crate) fn discard(path: &Path) -> Result<()> {
         tries += 1;
         if tries == 10 || !path.exists() {
             return Err(Error::msg(format!(
-                "Couldn't move it to the Recycle Bin: {error}"
+                "Couldn't move it to the Recycle Bin. Minecraft or another program may be \
+                 using it. Turn it off in the game or close the game, then try again. ({error})"
             )));
         }
         std::thread::sleep(std::time::Duration::from_millis(250));

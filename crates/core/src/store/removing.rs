@@ -13,7 +13,7 @@ use zip::ZipArchive;
 use super::{
     Store, WorldInfo,
     adding::is_shader_mod,
-    backups::WORLDS,
+    backups::{WORLDS, only_looks},
     read_pack,
     since::{self, key},
 };
@@ -146,7 +146,8 @@ impl Store {
     /// nothing is removed. If one of the files was on trial, that is over, and what
     /// was switched on for it is switched off again.
     pub fn remove_files(&self, id: &str, paths: &[String], worlds: &[String]) -> Result<Pack> {
-        let folder = self.ready(id)?;
+        let looks = only_looks(paths.iter().map(String::as_str));
+        let folder = self.ready_for(id, looks && worlds.is_empty())?;
         let pack = read_pack(&folder)?;
         let mut files = Vec::new();
         for path in paths {

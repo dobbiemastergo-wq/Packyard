@@ -15,6 +15,7 @@ import { size } from "./history/words";
 import { Glyph } from "./icons";
 import type { Viewing } from "./modPage/ModPage";
 import { OpenPage } from "./modPage/OpenPage";
+import { usePlaying } from "./playing";
 import { ago } from "./servers/ago";
 import { Dialog, Icon } from "./ui";
 import { useQueue } from "./useQueue";
@@ -62,6 +63,7 @@ export function PackContents(props: Props) {
   const menu = useId();
   /** Switches by the key of their file, and maybe the resource packs in a new order. */
   const [chosen, choose] = useQueue<boolean | string[]>(refresh, onError);
+  const playing = usePlaying(props.pack.id);
   const [text, setText] = useState("");
   const [filter, setFilter] = useState<arranging.Filter>("all");
   const [sort, setSort] = useState(savedSort);
@@ -294,6 +296,12 @@ export function PackContents(props: Props) {
 
   return (
     <div className="contents">
+      {playing && (
+        <p className="muted">
+          Minecraft is running. Shaders and resource packs can still be changed. Pick resource packs
+          in the game under Options, Resource Packs.
+        </p>
+      )}
       <div className="search-row">
         <div className="search">
           <Glyph name="search" />

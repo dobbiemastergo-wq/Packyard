@@ -10,7 +10,9 @@ use std::{
 use serde::Serialize;
 
 use super::{
-    Store, read_pack, resource_packs, schematics,
+    Store,
+    backups::only_looks,
+    read_pack, resource_packs, schematics,
     switching::{Moves, switched},
     write_pack,
 };
@@ -56,7 +58,8 @@ impl Store {
         let folder = if files.is_empty() {
             self.free(id)?
         } else {
-            self.ready(id)?
+            // Which kinds these are is only known further on.
+            self.ready_for(id, true)?
         };
         let mut pack = read_pack(&folder)?;
         let game = folder.join("files");
@@ -100,7 +103,7 @@ impl Store {
         let mut fresh = Vec::new();
         list_rest(api, &mut fresh, &temp.path, pack.loader).await?;
         // The game may have been started in the meantime.
-        self.ready(id)?;
+        self.ready_for(id, only_looks(fresh.iter().map(|f| f.path.as_str())))?;
         let mut mods = Mods::of(&pack, &game, &fresh);
         let mut moves = Moves::default();
         let mut looks = Vec::new();
