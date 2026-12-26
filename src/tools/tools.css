@@ -18,7 +18,7 @@
 .seed-box button[aria-pressed="true"], .dims button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
 .seed-box.wide button { flex: 1; }
 
-.seed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 14px; height: max(520px, calc(100vh - 250px)); }
+.seed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 14px; height: max(520px, calc(100vh - 280px)); }
 .seed-layout aside { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--round-l); background: var(--surface); }
 .seed-layout aside > * { flex: none; }
 .mapbox { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: var(--round-l); background: var(--back); }
