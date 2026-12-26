@@ -208,7 +208,9 @@ function Explorer(props: {
   );
   const slimeShown = view.dimension === "overworld" && !hidden.includes("slime");
   const kinds = [...near.map((s) => s.kind), ...(slimeShown && camera.zoom <= 2 ? ["slime"] : [])];
-  const tooFar = structures.some((s) => !hidden.includes(s.kind) && !near.includes(s));
+  const tooFar = structures.filter((s) => !hidden.includes(s.kind) && !near.includes(s));
+  // Named when there are few, so that it's clear why one doesn't show.
+  const tooFarNames = tooFar.length > 3 ? "all structures" : tooFar.map((s) => structureNames[s.kind].toLowerCase()).join(", ");
   const wanted = kinds.join();
 
   useEffect(() => {
@@ -392,8 +394,8 @@ function Explorer(props: {
           </div>
         )}
         <div className="float note">
-          {tooFar
-            ? "Zoom in to see all structures."
+          {tooFar.length
+            ? `Zoom in to see ${tooFarNames}.`
             : explored.length
               ? "Inside the dashed line: your world as it is. Outside it: worked out from the seed."
               : "Worked out from the seed. Mods that change the world aren't shown."}
