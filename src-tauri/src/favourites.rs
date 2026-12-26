@@ -37,12 +37,19 @@ pub async fn create_pack_with(
     name: String,
     minecraft: String,
     loader: Loader,
+    loader_version: Option<String>,
     items: Vec<Item>,
     progress: Channel<Step>,
 ) -> Result<Started> {
     let store = app.store.lock().await.clone();
     let report = reporter(progress.clone());
-    let work = store.create_with(&app.api, &name, (&minecraft, loader), &items, &report);
+    let work = store.create_with(
+        &app.api,
+        &name,
+        (&minecraft, loader, loader_version.as_deref()),
+        &items,
+        &report,
+    );
     let started = app.downloads.run(&progress, work).await?;
     let store = app.store.lock().await;
     game_settings::start(&store, &started.pack);

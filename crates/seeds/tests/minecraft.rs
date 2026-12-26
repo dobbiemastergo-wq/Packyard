@@ -35,9 +35,7 @@ fn finds_what_the_game_finds() {
         let dimension = dimension(structure);
         let world = worlds
             .entry((minecraft, dimension as u8))
-            .or_insert_with(|| {
-                World::new(Version::of(minecraft).unwrap(), false, SEED, dimension)
-            });
+            .or_insert_with(|| World::new(Version::of(minecraft).unwrap(), false, SEED, dimension));
         let count = wrong.entry((minecraft, structure)).or_default();
         count[0] += 1;
         let same = |&(a, b): &(i32, i32)| a >> 4 == x >> 4 && b >> 4 == z >> 4;

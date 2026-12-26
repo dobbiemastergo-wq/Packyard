@@ -274,7 +274,9 @@ async fn a_plain_zip_says_what_the_pack_itself_lacks() {
 async fn a_pack_without_a_mod_loader_works_everywhere() {
     let w = World::new().await;
     knows_nothing(&w).await;
-    let made = w.store.create(&w.api, "Plain", "1.21.1", Loader::Vanilla);
+    let made = w
+        .store
+        .create(&w.api, "Plain", "1.21.1", Loader::Vanilla, None);
     let pack = made.await.unwrap();
     write(&w, &pack, &[("options.txt", "fov:1")]);
     let is_same = |copy: &Pack| {

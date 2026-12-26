@@ -1,4 +1,5 @@
 import { explainCrashes, explainsCrashes } from "../crash/api";
+import { type PlayBackups, playBackups, savePlayBackups } from "../history/api";
 import { About } from "./About";
 import { Check, Setting } from "./controls";
 import { LinksSetting, PackFilesSetting } from "./desktop";
@@ -12,10 +13,43 @@ export function GeneralSettings(props: {
   onError: (error: unknown) => void;
 }) {
   const [explains, setExplains] = useSaved(explainsCrashes, explainCrashes, props.onError);
+  const [backups, setBackups] = useSaved<PlayBackups>(playBackups, savePlayBackups, props.onError);
 
   return (
     <>
       <About onError={props.onError} />
+      <Setting
+        title="Backups"
+        text="Worlds are only backed up when they changed. Your own backups are never deleted."
+      >
+        {backups && (
+          <>
+            <Check
+              label="Back up before you play"
+              checked={backups.before}
+              onChange={(before) => setBackups({ ...backups, before })}
+            />
+            <Check
+              label="Back up after you play"
+              checked={backups.after}
+              onChange={(after) => setBackups({ ...backups, after })}
+            />
+            <label>
+              Automatic backups to keep{" "}
+              <select
+                value={backups.keep}
+                onChange={(e) => setBackups({ ...backups, keep: Number(e.target.value) })}
+              >
+                {[3, 5, 10, 20, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+      </Setting>
       <Setting title="Crashes">
         {explains !== null && (
           <Check label="Explain crashes" checked={explains} onChange={setExplains} />

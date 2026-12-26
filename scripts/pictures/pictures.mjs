@@ -315,9 +315,12 @@ const answers = {
   favourites: ["sodium", "jade", "appleskin", "mouse-tweaks", "betterend"].map(item),
   minecraft_versions: ["1.21.4", "1.21.1", "1.20.1"],
   available_loaders: ["fabric", "neoforge", "forge", "quilt"],
+  loader_versions: ["0.17.2", "0.16.14", "0.16.13"],
   other_packs: [],
   packs_folder: { folder: "D:\\Games\\Packyard packs", usual: false, away: false },
   explains_crashes: true,
+  play_backups: { before: true, after: true, keep: 5 },
+  back_up_played: null,
   opens_pack_files: true,
   search_modpacks: { hits: [], offset: 0, total_hits: 0 },
 };
@@ -623,6 +626,7 @@ function pretend({ answers, looks, waiting, worldLooks, look }) {
     return blob.arrayBuffer();
   }
   localStorage.setItem("last-pack", "valley");
+  localStorage.setItem("tour seen", "1");
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },

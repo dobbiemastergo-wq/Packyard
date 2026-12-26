@@ -179,6 +179,12 @@ pub struct Api {
     pub(crate) insides: Arc<Mutex<Insides>>,
 }
 
+#[derive(Deserialize)]
+struct FabricBuild {
+    version: String,
+    stable: bool,
+}
+
 impl Api {
     pub fn new(endpoints: Endpoints) -> Result<Self> {
         let client = || {
@@ -290,6 +296,34 @@ impl Api {
             .versions
             .into_iter()
             .filter(|v| v.r#type == "release" || is_snapshot(&v.id))
+            .map(|v| v.id)
+            .collect())
+    }
+
+    /// Mojang's April Fools versions, newest first.
+    pub async fn april_fools_versions(&self) -> Result<Vec<String>> {
+        #[derive(Deserialize)]
+        struct Manifest {
+            versions: Vec<Entry>,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Entry {
+            id: String,
+            r#type: String,
+            #[serde(default)]
+            release_time: String,
+        }
+        let manifest: Manifest = self.get(self.endpoints.minecraft.clone(), &[]).await?;
+        // They have all kinds of names, but come out on the first of April. The one
+        // of 2016 was a day early.
+        Ok(manifest
+            .versions
+            .into_iter()
+            .filter(|v| {
+                let april_first = v.release_time.get(5..10) == Some("04-01");
+                v.r#type != "release" && (april_first || v.id == "1.RV-Pre1")
+            })
             .map(|v| v.id)
             .collect())
     }
@@ -451,26 +485,65 @@ impl Api {
         })
     }
 
+    /// Every version of a mod loader for a Minecraft version, newest first.
+    pub async fn loader_versions(&self, loader: Loader, minecraft: &str) -> Result<Vec<String>> {
+        Ok(match loader {
+            Loader::Fabric => {
+                let builds = self.fabric_builds(minecraft).await?;
+                builds.into_iter().map(|b| b.version).collect()
+            }
+            Loader::NeoForge => self.neoforge_versions(minecraft).await?,
+            Loader::Forge => self.forge_versions(minecraft).await?,
+            Loader::Quilt => self.quilt_versions(minecraft).await?,
+            Loader::Vanilla => Vec::new(),
+        })
+    }
+
+    /// The loader version that the player asked for, if it exists, and otherwise
+    /// the recommended one.
+    pub async fn chosen_loader_version(
+        &self,
+        loader: Loader,
+        minecraft: &str,
+        chosen: Option<&str>,
+    ) -> Result<String> {
+        let Some(version) = chosen.filter(|v| !v.is_empty()) else {
+            return self.loader_version(loader, minecraft).await;
+        };
+        let all = self.loader_versions(loader, minecraft).await?;
+        if !all.iter().any(|v| v == version) {
+            return Err(Error::msg(format!(
+                "{} {version} isn't made for Minecraft {minecraft}",
+                loader.name()
+            )));
+        }
+        // Quilt lists some that can't be downloaded.
+        if loader == Loader::Quilt {
+            self.quilt_profile(minecraft, version).await?;
+        }
+        Ok(version.to_owned())
+    }
+
     async fn fabric_version(&self, minecraft: &str) -> Result<Option<String>> {
+        let builds = self.fabric_builds(minecraft).await?;
+        let best = builds.iter().find(|b| b.stable).or(builds.first());
+        Ok(best.map(|b| b.version.clone()))
+    }
+
+    async fn fabric_builds(&self, minecraft: &str) -> Result<Vec<FabricBuild>> {
         #[derive(Deserialize)]
         struct Entry {
-            loader: Build,
-        }
-        #[derive(Deserialize)]
-        struct Build {
-            version: String,
-            stable: bool,
+            loader: FabricBuild,
         }
         let url = format!("{}/versions/loader/{minecraft}", self.endpoints.fabric);
         let builds: Vec<Entry> = match self.get(url, &[]).await {
             // How Fabric's server says that it doesn't know this Minecraft version.
             Err(Error::Network(e)) if e.status() == Some(StatusCode::BAD_REQUEST) => {
-                return Ok(None);
+                return Ok(Vec::new());
             }
             builds => builds?,
         };
-        let best = builds.iter().find(|b| b.loader.stable).or(builds.first());
-        Ok(best.map(|b| b.loader.version.clone()))
+        Ok(builds.into_iter().map(|b| b.loader).collect())
     }
 
     /// The version file the official launcher needs to start Fabric.
@@ -498,13 +571,19 @@ impl Api {
     }
 
     async fn neoforge_version(&self, minecraft: &str) -> Result<Option<String>> {
+        Ok(recommended_neoforge(
+            &self.neoforge_versions(minecraft).await?,
+        ))
+    }
+
+    async fn neoforge_versions(&self, minecraft: &str) -> Result<Vec<String>> {
         #[derive(Deserialize)]
         struct Listing {
             versions: Vec<String>,
         }
         // Then there is no need to ask, also when the server is down.
         if is_before_neoforge(minecraft) {
-            return Ok(None);
+            return Ok(Vec::new());
         }
         let first = minecraft == FIRST_NEOFORGE;
         let name = if first { "forge" } else { "neoforge" };
@@ -515,13 +594,13 @@ impl Api {
         let versions = self.get::<Listing>(url, &[]).await?.versions;
         if first {
             let prefix = format!("{minecraft}-");
-            let mut builds = versions
+            let builds = versions
                 .iter()
                 .rev()
                 .filter_map(|v| v.strip_prefix(&prefix));
-            return Ok(builds.next().map(String::from));
+            return Ok(builds.map(String::from).collect());
         }
-        Ok(newest_neoforge(&versions, minecraft))
+        Ok(matching_neoforge(&versions, minecraft))
     }
 
     /// Whether a pack file may point at this address.
@@ -631,16 +710,26 @@ fn is_before_neoforge(minecraft: &str) -> bool {
 
 /// NeoForge versions start with the Minecraft version they are for, without the
 /// old leading "1.": 21.1.77 is for 1.21.1, 21.0.10 for 1.21, 26.1.2.5 for 26.1.2.
-fn newest_neoforge(versions: &[String], minecraft: &str) -> Option<String> {
+fn matching_neoforge(versions: &[String], minecraft: &str) -> Vec<String> {
     let old_style = minecraft.strip_prefix("1.");
     let mut parts: Vec<&str> = old_style.unwrap_or(minecraft).split('.').collect();
     let wanted = if old_style.is_some() { 2 } else { 3 };
     parts.resize(wanted, "0");
-    let prefix = parts.join(".") + ".";
+    let mut prefix = parts.join(".") + ".";
+    // Those for April Fools versions start with "0.", such as 0.25w14craftmine.5-beta.
+    let number = |part: &str| part.parse::<u32>().is_ok();
+    if !minecraft.contains('-') && !minecraft.split('.').all(number) {
+        prefix = format!("0.{minecraft}.");
+    }
     // The server lists them oldest first.
-    let mut matching = versions.iter().rev().filter(|v| v.starts_with(&prefix));
-    let newest = matching.clone().next();
-    matching.find(|v| !v.contains('-')).or(newest).cloned()
+    let matching = versions.iter().rev().filter(|v| v.starts_with(&prefix));
+    matching.cloned().collect()
+}
+
+/// The newest full release, or the newest beta while there is none.
+fn recommended_neoforge(versions: &[String]) -> Option<String> {
+    let full = versions.iter().find(|v| !v.contains('-'));
+    full.or(versions.first()).cloned()
 }
 
 /// SHA-1 and SHA-512 of a file on disk.
@@ -677,13 +766,18 @@ mod tests {
         ]
         .map(String::from)
         .to_vec();
-        let pick = |mc| newest_neoforge(&all, mc);
+        let pick = |mc| recommended_neoforge(&matching_neoforge(&all, mc));
         assert_eq!(pick("1.21").as_deref(), Some("21.0.167"));
         assert_eq!(pick("1.21.1").as_deref(), Some("21.1.77"));
         assert_eq!(pick("1.21.10").as_deref(), Some("21.10.64"));
         assert_eq!(pick("26.1").as_deref(), Some("26.1.0.19-beta"));
         assert_eq!(pick("26.1.2").as_deref(), Some("26.1.2.5-beta"));
         assert_eq!(pick("1.12.2"), None);
+        let joke = ["0.25w14craftmine.3-beta", "0.25w14craftmine.5-beta"].map(String::from);
+        assert_eq!(
+            matching_neoforge(&joke, "25w14craftmine"),
+            ["0.25w14craftmine.5-beta", "0.25w14craftmine.3-beta"]
+        );
     }
 
     /// The disk may still be busy with something else when the player cancels, and

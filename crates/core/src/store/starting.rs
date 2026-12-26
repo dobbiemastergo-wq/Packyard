@@ -38,7 +38,7 @@ impl Store {
         &self,
         api: &Api,
         name: &str,
-        (minecraft, loader): (&str, Loader),
+        (minecraft, loader, loader_version): (&str, Loader, Option<&str>),
         items: &[Item],
         progress: Progress<'_>,
     ) -> Result<Started> {
@@ -50,7 +50,10 @@ impl Store {
             claims: Claims::default(),
             held: None,
         };
-        let id = inside.create(api, name, minecraft, loader).await?.id;
+        let id = inside
+            .create(api, name, minecraft, loader, loader_version)
+            .await?
+            .id;
         let (left_out, notes) = inside.fill(api, &id, items, progress).await?;
         let pack = inside.get(&id)?;
         fs::rename(temp.path.join(&id), self.root.join(&id))?;

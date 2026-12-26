@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { reporting, type Step } from "../api";
 
 export interface WorldBackup {
   id: string;
@@ -55,9 +56,28 @@ export interface PlayTime {
   last_played: number | null;
 }
 
+/** When worlds are backed up by themselves. */
+export interface PlayBackups {
+  before: boolean;
+  after: boolean;
+  keep: number;
+}
+
 export const listWorlds = (id: string) => invoke<World[]>("list_worlds", { id });
 export const backUpWorld = (id: string, world: string) =>
   invoke<void>("back_up_world", { id, world });
+export const playBackups = () => invoke<PlayBackups>("play_backups");
+export const savePlayBackups = (choices: PlayBackups) =>
+  invoke<void>("save_play_backups", { choices });
+/**
+ * Backs up the worlds that changed, if the player wants that at this moment. Gives
+ * what went wrong, and only fails when it is stopped or something else is busy.
+ */
+export const backUpPlayed = (
+  id: string,
+  moment: "before" | "after",
+  onStep: (step: Step) => void,
+) => invoke<string | null>("back_up_played", { id, moment, progress: reporting(onStep) });
 export const restoreWorld = (id: string, world: string, backup: string) =>
   invoke<void>("restore_world", { id, world, backup });
 /** Gives the name of the copy's folder. */
@@ -81,6 +101,8 @@ export const showScreenshot = (id: string, name: string) =>
 
 export const listLogs = (id: string) => invoke<LogFile[]>("list_logs", { id });
 export const readLog = (id: string, name: string) => invoke<LogText>("read_log", { id, name });
+
+export const shareLog = (id: string, name: string) => invoke<string>("share_log", { id, name });
 
 export const playTime = (id: string) => invoke<PlayTime>("play_time", { id });
 export const openPackFolder = (id: string) => invoke<void>("open_pack_folder", { id });

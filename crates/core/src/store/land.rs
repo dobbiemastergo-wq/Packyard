@@ -29,7 +29,7 @@ use crate::{Error, Progress, Result, halt, nbt::Nbt};
 const VISITS: [u32; 3] = [15, 60, 300];
 const TICKS: i64 = 20;
 const SECTOR: usize = 4096;
-const SIDE: i32 = 32;
+pub(super) const SIDE: i32 = 32;
 const MAX_CHUNK_BYTES: u64 = 64 * 1024 * 1024;
 /// In chunks. Around where the world starts and where players are.
 const NEAR_START: i32 = 12;
@@ -65,7 +65,7 @@ const NATURAL: [&str; 25] = [
     "vault",
 ];
 
-type Spot = (i32, i32);
+pub(super) type Spot = (i32, i32);
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Land {
@@ -99,16 +99,16 @@ struct Chunk {
 
 /// What a file has in it.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Part {
+pub(super) enum Part {
     Land,
     Entities,
     Places,
 }
 
-struct RegionFile {
+pub(super) struct RegionFile {
     /// Which of the dimensions it belongs to.
-    dimension: PathBuf,
-    part: Part,
+    pub dimension: PathBuf,
+    pub part: Part,
     at: Spot,
     path: PathBuf,
 }
@@ -266,7 +266,7 @@ fn survey(world: &Path, progress: Progress<'_>) -> Result<HashMap<PathBuf, Dimen
 }
 
 /// The land comes first, because the rest is only about chunks that are there.
-fn region_files(world: &Path) -> Vec<RegionFile> {
+pub(super) fn region_files(world: &Path) -> Vec<RegionFile> {
     let mut files: Vec<_> = WalkDir::new(world)
         .into_iter()
         .filter_map(|entry| region_file(entry.ok()?.path()))
@@ -316,14 +316,14 @@ fn look_in(file: &RegionFile) -> Result<Vec<(Spot, Chunk)>> {
 }
 
 /// Where a region file has a chunk.
-struct Entry {
+pub(super) struct Entry {
     index: usize,
     /// In sectors, like the size.
     start: usize,
     sectors: usize,
 }
 
-fn entries(data: &[u8]) -> Vec<Entry> {
+pub(super) fn entries(data: &[u8]) -> Vec<Entry> {
     // The second sector has the times at which they were saved.
     if data.len() < 2 * SECTOR {
         return Vec::new();
@@ -340,7 +340,7 @@ fn entries(data: &[u8]) -> Vec<Entry> {
 }
 
 impl Entry {
-    fn spot(&self, (x, z): Spot) -> Spot {
+    pub fn spot(&self, (x, z): Spot) -> Spot {
         let index = self.index as i32;
         (
             x.saturating_mul(SIDE).saturating_add(index % SIDE),
@@ -352,6 +352,35 @@ impl Entry {
         // The last chunk doesn't always fill its last sector.
         let end = ((self.start + self.sectors) * SECTOR).min(file.len());
         file.get(self.start * SECTOR..end).filter(|d| d.len() > 5)
+    }
+
+    /// The chunk exactly as it is in the file. Nothing if the file ends before it.
+    pub fn whole<'a>(&self, file: &'a [u8]) -> Option<Whole<'a>> {
+        let at = SECTOR + self.index * 4;
+        Some(Whole {
+            index: self.index,
+            sectors: self.sectors,
+            chunk: self.data(file)?,
+            saved: &file[at..at + 4],
+        })
+    }
+
+    /// Whether it is too large for the region file, which only says so then.
+    pub fn has_own_file(&self, file: &[u8]) -> bool {
+        self.data(file).is_some_and(|data| data[4] & 0x80 != 0)
+    }
+
+    /// Whether it can be read, as far as this knows how it is packed.
+    pub fn is_sound(&self, file: &[u8], path: &Path, region: Spot) -> bool {
+        let Some(data) = self.data(file) else {
+            return false;
+        };
+        let spot = self.spot(region);
+        if !(1..=3).contains(&(data[4] & 0x7F)) {
+            return !self.has_own_file(file) || path.with_file_name(own_file(spot)).is_file();
+        }
+        let content = self.content(file, path, spot, &mut 0);
+        content.is_some_and(|content| Nbt::parse_parts(&content, &[]).is_some())
     }
 
     /// Returns nothing if it is damaged, or packed in a way this doesn't know.
@@ -381,7 +410,7 @@ impl Entry {
     }
 }
 
-fn own_file((x, z): Spot) -> String {
+pub(super) fn own_file((x, z): Spot) -> String {
     format!("c.{x}.{z}.mcc")
 }
 
@@ -574,19 +603,30 @@ fn without(data: &[u8], gone: impl Fn(&Entry) -> bool) -> Left {
     if stay.is_empty() {
         return Left::Nothing;
     }
+    let stay: Option<Vec<_>> = stay.iter().map(|entry| entry.whole(data)).collect();
+    // Without all of them something is wrong with this file, so it is left alone.
+    stay.map_or(Left::All, |stay| Left::Some(region_of(stay)))
+}
+
+/// A chunk on its way to another region file.
+pub(super) struct Whole<'a> {
+    index: usize,
+    sectors: usize,
+    chunk: &'a [u8],
+    /// When it was saved.
+    saved: &'a [u8],
+}
+
+pub(super) fn region_of(chunks: Vec<Whole<'_>>) -> Vec<u8> {
     let mut new = vec![0; 2 * SECTOR];
-    for entry in stay {
-        let Some(chunk) = entry.data(data) else {
-            // Something is wrong with this file, so it is left alone.
-            return Left::All;
-        };
-        let at = entry.index * 4;
+    for one in chunks {
+        let at = one.index * 4;
         let start = (new.len() / SECTOR) as u32;
         new[at..at + 3].copy_from_slice(&start.to_be_bytes()[1..]);
-        new[at + 3] = entry.sectors as u8;
-        new[SECTOR + at..SECTOR + at + 4].copy_from_slice(&data[SECTOR + at..SECTOR + at + 4]);
-        new.extend(chunk);
-        new.resize((start as usize + entry.sectors) * SECTOR, 0);
+        new[at + 3] = one.sectors as u8;
+        new[SECTOR + at..SECTOR + at + 4].copy_from_slice(one.saved);
+        new.extend(one.chunk);
+        new.resize((start as usize + one.sectors) * SECTOR, 0);
     }
-    Left::Some(new)
+    new
 }

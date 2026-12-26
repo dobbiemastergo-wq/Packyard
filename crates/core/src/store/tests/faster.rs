@@ -163,7 +163,10 @@ async fn live_makes_packs_faster() {
         (Loader::Quilt, "1.21.1", &modern[..]),
         (Loader::Forge, "1.20.1", &["Embeddium", "FerriteCore"][..]),
     ] {
-        let pack = store.create(&api, "Fast", minecraft, loader).await.unwrap();
+        let pack = store
+            .create(&api, "Fast", minecraft, loader, None)
+            .await
+            .unwrap();
         let found = store.faster_mods(&api, &pack.id, &quiet).await.unwrap();
         println!("{} {minecraft}: {found:#?}", loader.name());
         // Some names have more behind them, such as "(Fabric/Forge)".

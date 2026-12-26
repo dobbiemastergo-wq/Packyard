@@ -279,7 +279,7 @@ impl Store {
             return Err(error);
         }
         if backup.is_some() {
-            clean_up(&folder);
+            clean_up(&folder, self.kept_backups());
         }
         let looks = gathered.files.iter();
         let looks = looks.filter(|f| Kind::of(f) == Some(Kind::ResourcePack));

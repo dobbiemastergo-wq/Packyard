@@ -43,6 +43,12 @@ pub async fn import_pack(
     Ok(Some(imported))
 }
 
+/// A name that a file can have.
+pub fn legal(name: &str) -> String {
+    let allowed = |c| if r#"<>:"/\|?*"#.contains(c) { '-' } else { c };
+    name.chars().map(allowed).collect()
+}
+
 /// What the player can choose to put in a pack file.
 #[tauri::command]
 pub async fn export_extras(app: App<'_>, id: String) -> Result<Vec<Extra>> {
@@ -60,10 +66,6 @@ pub async fn export_pack(
     extras: Option<Vec<String>>,
 ) -> Result<Option<Vec<String>>> {
     let name = app.store.lock().await.get(&id)?.name;
-    let legal: String = name
-        .chars()
-        .map(|c| if r#"<>:"/\|?*"#.contains(c) { '-' } else { c })
-        .collect();
     let (kind, ending) = match format {
         Format::Modrinth => ("Modrinth pack", "mrpack"),
         Format::CurseForge => ("CurseForge pack", "zip"),
@@ -74,7 +76,7 @@ pub async fn export_pack(
         .dialog()
         .file()
         .add_filter(kind, &[ending])
-        .set_file_name(format!("{legal}.{ending}"));
+        .set_file_name(format!("{}.{ending}", legal(&name)));
     let Some(file) = picker.blocking_save_file() else {
         return Ok(None);
     };

@@ -12,6 +12,7 @@ use crate::{
 };
 
 mod adding;
+mod area;
 mod backups;
 mod bring_over;
 mod by_hand;
@@ -41,6 +42,7 @@ mod once;
 mod origin;
 mod own_picture;
 mod play_time;
+mod playing_backups;
 mod removing;
 mod repairing;
 mod resource_packs;
@@ -51,6 +53,7 @@ mod servers;
 mod settings;
 mod share;
 mod since;
+mod speed;
 mod starting;
 mod storage;
 mod switching;
@@ -60,11 +63,13 @@ mod whole;
 mod with_friends;
 mod world_details;
 mod world_settings;
+mod world_zip;
 mod worlds;
 mod zipping;
 
 pub(crate) use adding::SHADER_MODS;
 pub use adding::{AddOutcome, Adding, ShaderMod};
+pub use area::{Area, AreaChoices, AreaDimension, Standing};
 pub use backups::{Change, Snapshot};
 pub(crate) use bring_over::LEFT_BEHIND;
 pub use by_hand::{AddedFiles, ByHand, Listed};
@@ -85,10 +90,11 @@ pub use merge::{ChangeKind, PackChange};
 pub use mod_groups::ModGroup;
 pub use mod_settings::{ConfigChanged, ConfigFile, ConfigPage, ConfigUndo};
 pub use moving::{Fate, MoveReport, MovedMod};
-pub(crate) use once::is_packed;
+pub(crate) use once::can_be_shared;
 pub use origin::{Origin, Source};
 pub use own_picture::OwnPicture;
 pub use play_time::PlayTime;
+pub use playing_backups::{PlayBackups, PlayMoment};
 pub use removing::{PlayedWorld, Removal};
 pub use repairing::{Broken, Problem, Repaired};
 pub use schematics::{CopyTarget, Schematic};
@@ -98,6 +104,7 @@ pub(crate) use servers::plain;
 pub use servers::{RecentServer, Server};
 pub use settings::{Cover, PackSettingsPage};
 pub use share::{ShareCode, SharedPack};
+pub use speed::{SlowMod, SpeedRun};
 pub use starting::Started;
 pub(crate) use storage::folder_size;
 pub use storage::{StoredBackup, StoredPack};
@@ -233,6 +240,7 @@ impl Store {
         name: &str,
         minecraft: &str,
         loader: Loader,
+        loader_version: Option<&str>,
     ) -> Result<Pack> {
         let name = name.trim();
         if name.is_empty() {
@@ -244,7 +252,9 @@ impl Store {
             version: "1.0.0".into(),
             minecraft: minecraft.to_owned(),
             loader,
-            loader_version: api.loader_version(loader, minecraft).await?,
+            loader_version: api
+                .chosen_loader_version(loader, minecraft, loader_version)
+                .await?,
             files: Vec::new(),
             origin: None,
         };

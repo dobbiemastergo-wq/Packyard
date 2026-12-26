@@ -27,8 +27,19 @@ export interface Target {
   loader: Loader;
 }
 
-export const checkMove = (id: string, { minecraft, loader }: Target, onStep: (step: Step) => void) =>
-  invoke<MoveReport>("check_move", { id, minecraft, loader, progress: reporting(onStep) });
+/** With no `loaderVersion`, it checks the recommended one. */
+export const checkMove = (
+  id: string,
+  { minecraft, loader, loaderVersion }: Target & { loaderVersion?: string },
+  onStep: (step: Step) => void,
+) =>
+  invoke<MoveReport>("check_move", {
+    id,
+    minecraft,
+    loader,
+    loaderVersion,
+    progress: reporting(onStep),
+  });
 /** Changes the pack itself, in the way the last check found. */
 export const movePack = (id: string, { minecraft, loader }: Target, onStep: (step: Step) => void) =>
   invoke<{ pack: Pack }>("move_pack", { id, minecraft, loader, progress: reporting(onStep) });

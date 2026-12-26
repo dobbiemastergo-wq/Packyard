@@ -187,12 +187,12 @@ async fn keeps_backups_with_a_name() {
     let first = make();
     let name = |name: &str| w.store.name_backup(&pack.id, &first.id, name);
     name(" Before the boss ").unwrap();
-    for _ in 0..backups::KEEP + 2 {
+    for _ in 0..7 {
         make();
-        backups::clean_up(&folder);
+        backups::clean_up(&folder, 5);
     }
     let all = w.store.backups(&pack.id).unwrap();
-    assert_eq!(all.len(), backups::KEEP + 1);
+    assert_eq!(all.len(), 6);
     let oldest = all.last().unwrap();
     assert_eq!(oldest.name.as_deref(), Some("Before the boss"));
     assert_eq!(oldest.reason, "Before updating");

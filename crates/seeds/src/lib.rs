@@ -180,8 +180,14 @@ impl World {
     /// `large` is the world type with large biomes.
     pub fn new(version: Version, large: bool, seed: i64, dimension: Dimension) -> Self {
         // SAFETY: a `Version` is always one that it knows.
-        let pointer =
-            unsafe { ffi::py_open(version.0, large.into(), seed.cast_unsigned(), dimension.id()) };
+        let pointer = unsafe {
+            ffi::py_open(
+                version.0,
+                large.into(),
+                seed.cast_unsigned(),
+                dimension.id(),
+            )
+        };
         assert!(!pointer.is_null(), "out of memory");
         Self { pointer }
     }
@@ -232,7 +238,16 @@ impl World {
         let max = (out.len() / 2) as c_int;
         // SAFETY: there is room for `max` pairs, and it writes no more than that.
         let found = unsafe {
-            ffi::py_structures(self.pointer, kind, x.0, z.0, x.1, z.1, out.as_mut_ptr(), max)
+            ffi::py_structures(
+                self.pointer,
+                kind,
+                x.0,
+                z.0,
+                x.1,
+                z.1,
+                out.as_mut_ptr(),
+                max,
+            )
         };
         out.truncate(2 * found.clamp(0, max) as usize);
         pairs(&out)

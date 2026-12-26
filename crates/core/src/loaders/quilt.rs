@@ -15,6 +15,24 @@ const PROFILE_TRIES: usize = 5;
 
 impl Api {
     pub(crate) async fn quilt_version(&self, minecraft: &str) -> Result<Option<String>> {
+        for version in self
+            .quilt_versions(minecraft)
+            .await?
+            .into_iter()
+            .take(PROFILE_TRIES)
+        {
+            match self
+                .get::<IgnoredAny>(self.quilt_profile_url(minecraft, &version), &[])
+                .await
+            {
+                Err(error) if error.is_not_found() => {}
+                found => return found.map(|_| Some(version)),
+            }
+        }
+        Ok(None)
+    }
+
+    pub(crate) async fn quilt_versions(&self, minecraft: &str) -> Result<Vec<String>> {
         #[derive(Deserialize)]
         struct Entry {
             loader: Build,
@@ -25,20 +43,12 @@ impl Api {
         }
         let url = format!("{}/versions/loader/{minecraft}", self.endpoints.quilt);
         let builds: Vec<Entry> = match self.get(url, &[]).await {
-            Err(error) if error.is_not_found() => return Ok(None),
+            Err(error) if error.is_not_found() => return Ok(Vec::new()),
             builds => builds?,
         };
-        let builds = builds.into_iter().map(|b| b.loader.version).collect();
-        for version in best_first(builds).into_iter().take(PROFILE_TRIES) {
-            match self
-                .get::<IgnoredAny>(self.quilt_profile_url(minecraft, &version), &[])
-                .await
-            {
-                Err(error) if error.is_not_found() => {}
-                found => return found.map(|_| Some(version)),
-            }
-        }
-        Ok(None)
+        Ok(best_first(
+            builds.into_iter().map(|b| b.loader.version).collect(),
+        ))
     }
 
     fn quilt_profile_url(&self, minecraft: &str, loader: &str) -> String {

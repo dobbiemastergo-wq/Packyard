@@ -98,7 +98,7 @@ impl Shop {
         let mut pack = self
             .w
             .store
-            .create(&self.w.api, "Pack", "1.21.1", Loader::Fabric)
+            .create(&self.w.api, "Pack", "1.21.1", Loader::Fabric, None)
             .await
             .unwrap();
         pack.loader = self.loader;
@@ -575,7 +575,7 @@ async fn live_updates_mods_that_depend_on_each_other() {
     };
     let (api, store) = (Api::new(endpoints).unwrap(), &w.store);
     let mut pack = store
-        .create(&api, "Old", "26.3", Loader::Fabric)
+        .create(&api, "Old", "26.3", Loader::Fabric, None)
         .await
         .unwrap();
     let folder = store.folder(&pack.id).unwrap();
@@ -1152,7 +1152,7 @@ async fn live_stops_at_the_newest_version_that_works() {
         // The oldest Sodium that this Iris works with.
         for sodium in sodium.iter().filter(is_release).rev() {
             let mut pack = store
-                .create(&api, "Old", "1.21.1", Loader::Fabric)
+                .create(&api, "Old", "1.21.1", Loader::Fabric, None)
                 .await
                 .unwrap();
             let folder = store.folder(&pack.id).unwrap();
@@ -1200,7 +1200,10 @@ async fn live_update_an_old_pack() {
         (Loader::Fabric, ["sodium", "iris", "modmenu", "lithium"]),
         (Loader::NeoForge, ["sodium", "iris", "jade", "jei"]),
     ] {
-        let mut pack = store.create(&api, "Old", "1.21.1", loader).await.unwrap();
+        let mut pack = store
+            .create(&api, "Old", "1.21.1", loader, None)
+            .await
+            .unwrap();
         let folder = store.folder(&pack.id).unwrap();
         for project in projects {
             let all = live_versions(project, loader).await;

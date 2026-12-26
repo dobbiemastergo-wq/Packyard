@@ -343,7 +343,10 @@ async fn live_add_a_data_pack_and_lock_a_world() {
         ("1.21.1", Loader::NeoForge),
         ("26.1.2", Loader::Fabric),
     ] {
-        let pack = store.create(&api, "Live", minecraft, loader).await.unwrap();
+        let pack = store
+            .create(&api, "Live", minecraft, loader, None)
+            .await
+            .unwrap();
         let add = store.add(&api, &pack.id, Kind::Mod, E4MC, false, &quiet);
         add.await.unwrap();
         // Fails if e4mc can't keep others out any more.

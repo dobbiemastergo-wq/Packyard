@@ -28,6 +28,7 @@ mod servers;
 mod settings;
 mod share;
 mod skins;
+mod speed;
 mod storage;
 mod trying;
 mod updates;
@@ -92,14 +93,28 @@ async fn available_loaders(app: App<'_>, minecraft: String) -> Result<Vec<Loader
 }
 
 #[tauri::command]
+async fn april_fools_versions(app: App<'_>) -> Result<Vec<String>> {
+    app.api.april_fools_versions().await
+}
+
+#[tauri::command]
+async fn loader_versions(app: App<'_>, minecraft: String, loader: Loader) -> Result<Vec<String>> {
+    app.api.loader_versions(loader, &minecraft).await
+}
+
+#[tauri::command]
 async fn create_pack(
     app: App<'_>,
     name: String,
     minecraft: String,
     loader: Loader,
+    loader_version: Option<String>,
 ) -> Result<Pack> {
     let store = app.store.lock().await.clone();
-    let pack = store.create(&app.api, &name, &minecraft, loader).await?;
+    let chosen = loader_version.as_deref();
+    let pack = store
+        .create(&app.api, &name, &minecraft, loader, chosen)
+        .await?;
     game_settings::start(&*app.store.lock().await, &pack);
     Ok(pack)
 }
@@ -217,6 +232,8 @@ fn main() {
             list_packs,
             minecraft_versions,
             available_loaders,
+            april_fools_versions,
+            loader_versions,
             create_pack,
             delete_pack,
             play,
@@ -289,15 +306,20 @@ fn main() {
             moving::check_move,
             moving::move_pack,
             moving::move_copy,
+            content::news,
             skins::list_skins,
             skins::save_skin,
             skins::delete_skin,
             skins::player_skin,
+            skins::player_cape,
             skins::export_skin,
             skins::show_exported_skin,
             skins::open_skin_site,
             history::list_worlds,
             history::back_up_world,
+            history::play_backups,
+            history::save_play_backups,
+            history::back_up_played,
             history::restore_world,
             history::copy_world,
             history::delete_world,
@@ -309,6 +331,7 @@ fn main() {
             history::show_screenshot,
             history::list_logs,
             history::read_log,
+            history::share_log,
             history::play_time,
             library::play_times,
             history::open_pack_folder,
@@ -329,6 +352,8 @@ fn main() {
             servers::join_server,
             servers::server_status,
             servers::save_server,
+            servers::public_servers,
+            servers::add_public_server,
             servers::remove_server,
             settings::app_settings,
             settings::save_app_settings,
@@ -377,6 +402,9 @@ fn main() {
             favourites::create_pack_with,
             faster::faster_mods,
             faster::add_faster_mods,
+            speed::measure_speed,
+            speed::stop_measuring,
+            speed::speed_runs,
             trying::try_mod,
             trying::list_trials,
             trying::keep_mod,
@@ -394,6 +422,9 @@ fn main() {
             world_changes::change_world_settings,
             world_changes::carried_in_backup,
             world_changes::restore_inventory,
+            world_changes::area_choices,
+            world_changes::restore_area,
+            world_changes::save_world_zip,
             world_changes::world_land,
             world_changes::make_world_smaller,
             world_changes::sort_maps,

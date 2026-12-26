@@ -12,11 +12,12 @@ export function startPack(
   minecraft: string,
   loader: Loader,
   items: readonly Item[],
+  loaderVersion?: string,
 ) {
   const arrived = expectPack();
   downloads.run({
     label: `Making ${name.trim()}`,
-    work: (onStep) => createPackWith(name, minecraft, loader, items, onStep),
+    work: (onStep) => createPackWith(name, minecraft, loader, items, onStep, loaderVersion),
     done: (made) => arrived(made.pack, startedNotice(made)),
   });
 }

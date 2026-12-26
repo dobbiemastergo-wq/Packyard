@@ -13,7 +13,7 @@ use crate::nbt::tests::{named, text};
 type Spot = (i32, i32);
 
 /// A region file with these chunks, whose places start at 0.
-fn region(chunks: &[(Spot, &[u8])]) -> Vec<u8> {
+pub(super) fn region(chunks: &[(Spot, &[u8])]) -> Vec<u8> {
     let mut data = vec![0; 8192];
     for ((x, z), content) in chunks {
         let mut zip = ZlibEncoder::new(Vec::new(), Compression::fast());
@@ -34,7 +34,7 @@ fn region(chunks: &[(Spot, &[u8])]) -> Vec<u8> {
 }
 
 /// The chunks in a region file at the start, with when they were saved.
-fn chunks(data: &[u8]) -> BTreeMap<Spot, (u32, Vec<u8>)> {
+pub(super) fn chunks(data: &[u8]) -> BTreeMap<Spot, (u32, Vec<u8>)> {
     let number = |at: usize| u32::from_be_bytes(data[at..at + 4].try_into().unwrap());
     let all = (0..1024).filter(|i| number(i * 4) != 0);
     all.map(|i| {
@@ -49,7 +49,7 @@ fn chunks(data: &[u8]) -> BTreeMap<Spot, (u32, Vec<u8>)> {
     .collect()
 }
 
-fn chunk(seconds: i64, blocks: &[Vec<u8>]) -> Vec<u8> {
+pub(super) fn chunk(seconds: i64, blocks: &[Vec<u8>]) -> Vec<u8> {
     let count = (blocks.len() as u32).to_be_bytes();
     let blocks = [&[10][..], &count, &blocks.concat()].concat();
     let time = named(4, "InhabitedTime", &(seconds * 20).to_be_bytes());

@@ -1,25 +1,37 @@
 import { useEffect, useState } from "react";
 import type { Notice } from "../App";
 import { listPacks, type Pack } from "../api";
+import { downloads } from "../downloads/downloads";
 import * as api from "../history/api";
 import { when } from "../history/words";
 import { ShortcutButton } from "../settings/desktop";
 import { Dialog } from "../ui";
 import { AboutWorld } from "./AboutWorld";
-import { changeWorldSettings, type DataPack, restoreInventory } from "./api";
+import {
+  changeWorldSettings,
+  type DataPack,
+  restoreArea,
+  restoreInventory,
+  saveWorldZip,
+} from "./api";
 import { DataPacks, RemoveDataPack } from "./DataPacks";
 import { MakeSmaller } from "./MakeSmaller";
+import { OnlyArea } from "./OnlyArea";
 import { OnlyInventory } from "./OnlyInventory";
 
 type Step =
   | { kind: "choose" }
   | { kind: "restore"; backup: api.WorldBackup }
   | { kind: "inventory"; backup: api.WorldBackup }
+  | { kind: "area"; backup: api.WorldBackup }
   | { kind: "smaller" }
   | { kind: "delete_backup"; backup: api.WorldBackup }
   | { kind: "remove_data_pack"; dataPack: DataPack }
   | { kind: "copy" }
   | { kind: "delete" };
+
+/** What Packyard itself can unpack at most, in bytes. */
+const MAX_MAP = 4 * 1024 ** 3;
 
 const tabs = { about: "About", data_packs: "Data packs", backups: "Backups" };
 
@@ -40,6 +52,27 @@ export function WorldDialog(props: {
   const [error, setError] = useState("");
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const back = () => setStep({ kind: "choose" });
+
+  function sendAsZip() {
+    downloads.run({
+      label: `Saving ${world.name} as a zip`,
+      pack,
+      hide: "until step",
+      work: (onStep) => saveWorldZip(pack.id, world.folder, world.name, onStep),
+      done: (saved) => {
+        if (!saved) return;
+        const how =
+          world.size < MAX_MAP
+            ? "A friend with Packyard can drag it onto a pack."
+            : "It is too large to drag onto a pack, so your friend has to unzip it into the saves folder.";
+        props.onNotice({
+          text: `${world.name} was saved as a zip. ${how} They need the same mods.`,
+          stay: true,
+        });
+      },
+    });
+    onClose();
+  }
 
   if (step.kind === "restore") {
     const date = when(step.backup.created);
@@ -74,6 +107,24 @@ export function WorldDialog(props: {
           void work("Getting your inventory back", async () => {
             await restoreInventory(pack.id, world.folder, backup.id);
             return `You carry what you had on ${when(backup.created)}. The rest of ${world.name} is the same.`;
+          })
+        }
+      />
+    );
+  }
+  if (step.kind === "area") {
+    const { backup } = step;
+    return (
+      <OnlyArea
+        pack={pack}
+        world={world}
+        backup={backup}
+        onClose={back}
+        onConfirm={(area) =>
+          void work("Bringing the area back", async () => {
+            const all = await restoreArea(pack.id, world.folder, backup.id, area);
+            const text = `The area around ${area.x}, ${area.z} is back to how it was on ${when(backup.created)}.`;
+            return all ? text : `${text} Parts that weren't in the backup are as they were.`;
           })
         }
       />
@@ -197,6 +248,7 @@ export function WorldDialog(props: {
               }
               onRestore={(backup) => setStep({ kind: "restore", backup })}
               onInventory={(backup) => setStep({ kind: "inventory", backup })}
+              onArea={(backup) => setStep({ kind: "area", backup })}
               onDelete={(backup) => setStep({ kind: "delete_backup", backup })}
             />
           )}
@@ -214,6 +266,7 @@ export function WorldDialog(props: {
               </button>
               <button onClick={() => setStep({ kind: "smaller" })}>Make smaller</button>
               <button onClick={() => setStep({ kind: "copy" })}>Copy to a pack</button>
+              <button onClick={sendAsZip}>Save as zip</button>
               {world.can_play && (
                 <ShortcutButton
                   id={pack.id}
@@ -235,6 +288,7 @@ function Backups(props: {
   onBackUp: () => void;
   onRestore: (backup: api.WorldBackup) => void;
   onInventory: (backup: api.WorldBackup) => void;
+  onArea: (backup: api.WorldBackup) => void;
   onDelete: (backup: api.WorldBackup) => void;
 }) {
   const { world } = props;
@@ -264,12 +318,20 @@ function Backups(props: {
               </button>
             )}
             {world.here && (
-              <button
-                aria-label={`Only the inventory of ${when(backup.created)}`}
-                onClick={() => props.onInventory(backup)}
-              >
-                Only inventory
-              </button>
+              <>
+                <button
+                  aria-label={`Only the inventory of ${when(backup.created)}`}
+                  onClick={() => props.onInventory(backup)}
+                >
+                  Only inventory
+                </button>
+                <button
+                  aria-label={`Only an area of ${when(backup.created)}`}
+                  onClick={() => props.onArea(backup)}
+                >
+                  Only an area
+                </button>
+              </>
             )}
             <button
               aria-label={`${world.here ? "Go back" : "Bring back"} to ${when(backup.created)}`}

@@ -41,11 +41,13 @@ export const createPackWith = (
   loader: Loader,
   items: readonly Item[],
   onStep: (step: Step) => void,
+  loaderVersion?: string,
 ) =>
   invoke<Started>("create_pack_with", {
     name,
     minecraft,
     loader,
+    loaderVersion,
     items,
     progress: reporting(onStep),
   });

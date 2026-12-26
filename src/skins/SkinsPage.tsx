@@ -6,16 +6,18 @@ import { Glyph } from "../icons";
 import { Confirm } from "../ui";
 import * as api from "./api";
 import { ArmChoice } from "./ArmChoice";
+import { type Cape, CapeChoice } from "./CapeChoice";
 import { Editor } from "./Editor";
 import { NewSkin } from "./NewSkin";
 import { withArms } from "./pixels";
 import { PlayerSkin } from "./PlayerSkin";
+import { ReadyMade } from "./ReadyDialog";
 import { decode, encode, importImage } from "./png";
 import { forgetStills, SkinPicture, SkinView, usePixels } from "./SkinView";
 import { UseSkin } from "./UseSkin";
 import "./skins.css";
 
-type Open = "new" | "player" | "use" | "delete" | null;
+type Open = "new" | "ready" | "player" | "use" | "delete" | null;
 
 const byName = (a: api.Skin, b: api.Skin) => a.name.localeCompare(b.name);
 
@@ -29,6 +31,7 @@ export default function SkinsPage(props: {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const files = useRef<HTMLInputElement>(null);
+  const [cape, setCape] = useState<Cape | null>(null);
 
   useEffect(() => {
     api.listSkins().then(
@@ -117,6 +120,10 @@ export default function SkinsPage(props: {
         <Glyph name="import" />
         Import a skin
       </button>
+      <button onClick={() => setOpen("ready")}>
+        <Glyph name="player" />
+        Ready-made
+      </button>
       <button onClick={() => setOpen("player")}>
         <Glyph name="player" />
         Copy a player
@@ -163,6 +170,8 @@ export default function SkinsPage(props: {
           <Details
             key={chosen.id}
             skin={chosen}
+            cape={cape}
+            onCape={setCape}
             onError={onError}
             onRename={(name) => save(chosen.id, name, chosen.arms, chosen.png)}
             onArms={(arms) => void changeArms(chosen, arms)}
@@ -178,7 +187,7 @@ export default function SkinsPage(props: {
       ) : (
         <div className="empty">
           <h2>No skins yet</h2>
-          <p>Make your own, copy the one a player wears, or import a skin file (.png).</p>
+          <p>Make your own, pick a ready-made one, copy a player's, or import a file (.png).</p>
           {buttons}
         </div>
       )}
@@ -188,6 +197,15 @@ export default function SkinsPage(props: {
           onCreate={async (name, arms, pixels) => {
             if (await save(null, name, arms, encode(pixels))) setEditing(true);
             setOpen(null);
+          }}
+        />
+      )}
+      {open === "ready" && (
+        <ReadyMade
+          onClose={() => setOpen(null)}
+          onError={onError}
+          onAdd={async (skin) => {
+            if (await save(null, skin.name, skin.arms, skin.png)) setOpen(null);
           }}
         />
       )}
@@ -217,6 +235,8 @@ export default function SkinsPage(props: {
 
 function Details(props: {
   skin: api.Skin;
+  cape: Cape | null;
+  onCape: (cape: Cape | null) => void;
   onError: (error: unknown) => void;
   onRename: (name: string) => Promise<boolean>;
   onArms: (arms: api.Arms) => void;
@@ -238,7 +258,9 @@ function Details(props: {
     <section className="skin-details" aria-label={skin.name}>
       <div className="skin-scene">
         <Landscape look={looks[0]} seed="skins" />
-        {read && <SkinView pixels={read.pixels} arms={read.arms} />}
+        {read && (
+          <SkinView pixels={read.pixels} arms={read.arms} cape={props.cape?.pixels} />
+        )}
       </div>
       <input
         className="skin-name"
@@ -255,6 +277,7 @@ function Details(props: {
         <span>Arms</span>
         <ArmChoice arms={skin.arms} onChange={props.onArms} />
       </div>
+      <CapeChoice cape={props.cape} onChange={props.onCape} onError={props.onError} />
       <div className="buttons">
         <button className="primary" onClick={props.onUse}>
           Use in Minecraft

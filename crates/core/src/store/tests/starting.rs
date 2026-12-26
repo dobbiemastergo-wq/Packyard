@@ -17,7 +17,13 @@ fn mods(ids: &[&str]) -> Vec<Item> {
 impl World {
     async fn start(&self, items: &[Item]) -> Result<Started> {
         self.store
-            .create_with(&self.api, "Mine", ("1.21.1", Loader::Fabric), items, &quiet)
+            .create_with(
+                &self.api,
+                "Mine",
+                ("1.21.1", Loader::Fabric, None),
+                items,
+                &quiet,
+            )
             .await
     }
 }
@@ -195,7 +201,13 @@ async fn live_make_a_pack_from_a_collection() {
     assert!(fit.len() > 3);
     items.retain(|i| fit.contains(&i.project_id));
     let made = store
-        .create_with(&api, &found.name, (&minecraft, loader), &items, &quiet)
+        .create_with(
+            &api,
+            &found.name,
+            (&minecraft, loader, None),
+            &items,
+            &quiet,
+        )
         .await
         .unwrap();
     println!("left out {:#?}, notes {:#?}", made.left_out, made.notes);

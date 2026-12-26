@@ -10,7 +10,7 @@ use super::{
     backups::{BACKUPS, WORLDS, folders_in, list},
     culprit::worlds_aside,
     discard,
-    once::is_packed,
+    once::can_be_shared,
     worlds::{WORLD_BACKUPS, all_backups},
 };
 use crate::{
@@ -140,7 +140,7 @@ fn stored_backups(pack: &Path) -> Result<Vec<StoredBackup>> {
     for (backup, world, _) in all_backups(pack)? {
         if !backup.of_pack {
             all.push(StoredBackup {
-                size: folder_size(&pack.join(WORLD_BACKUPS).join(&backup.id)),
+                size: own_size(&pack.join(WORLD_BACKUPS).join(&backup.id)),
                 created: backup.created,
                 reason: backup.reason,
                 by_hand: backup.by_hand,
@@ -154,7 +154,7 @@ fn stored_backups(pack: &Path) -> Result<Vec<StoredBackup>> {
     Ok(all)
 }
 
-/// Adds up sizes, with a mod that is in more than one backup only once.
+/// Adds up sizes, with a file that is in more than one backup only once.
 #[derive(Default)]
 struct Sizes(HashSet<FileId>);
 
@@ -168,7 +168,7 @@ impl Sizes {
     }
 }
 
-/// What deleting a backup gives back. Not a mod that another backup has too.
+/// What deleting a backup gives back. Not a file that another backup has too.
 fn own_size(backup: &Path) -> u64 {
     size_of(backup, |path| {
         !identify(path).is_ok_and(|(_, links)| links > 1)
@@ -180,7 +180,7 @@ fn size_of(folder: &Path, mut counts: impl FnMut(&Path) -> bool) -> u64 {
         .into_iter()
         .filter_map(|entry| entry.ok())
         .filter(|entry| entry.file_type().is_file())
-        .filter(|entry| !is_packed(entry.path()) || counts(entry.path()))
+        .filter(|entry| !can_be_shared(entry.path()) || counts(entry.path()))
         .filter_map(|entry| Some(entry.metadata().ok()?.len()))
         .sum()
 }

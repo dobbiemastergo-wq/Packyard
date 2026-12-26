@@ -217,7 +217,7 @@ async fn live_read_pages_and_choose_an_older_version() {
         .await
         .unwrap();
     let pack = store
-        .create(&api, "Choose", "1.21.1", Loader::Fabric)
+        .create(&api, "Choose", "1.21.1", Loader::Fabric, None)
         .await
         .unwrap();
     let added = store

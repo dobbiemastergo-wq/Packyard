@@ -95,11 +95,16 @@ export const listPacks = () => invoke<{ packs: Pack[]; unreadable: string[] }>("
 /** Newest first. */
 export const minecraftVersions = (snapshots = false) =>
   invoke<string[]>("minecraft_versions", { snapshots });
+export const aprilFoolsVersions = () => invoke<string[]>("april_fools_versions");
+/** Every version of a mod loader for a Minecraft version, newest first. */
+export const loaderVersions = (minecraft: string, loader: Loader) =>
+  invoke<string[]>("loader_versions", { minecraft, loader });
 /** The mod loaders that exist for a Minecraft version. */
 export const availableLoaders = (minecraft: string) =>
   invoke<Loader[]>("available_loaders", { minecraft });
-export const createPack = (name: string, minecraft: string, loader: Loader) =>
-  invoke<Pack>("create_pack", { name, minecraft, loader });
+/** With no `loaderVersion`, the pack gets the recommended one. */
+export const createPack = (name: string, minecraft: string, loader: Loader, loaderVersion?: string) =>
+  invoke<Pack>("create_pack", { name, minecraft, loader, loaderVersion });
 export const deletePack = (id: string) => invoke<void>("delete_pack", { id });
 export const play = (id: string, onStep: (step: Step) => void) =>
   invoke<void>("play", { id, progress: reporting(onStep) });
