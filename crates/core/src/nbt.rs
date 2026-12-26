@@ -33,8 +33,7 @@ pub enum Nbt {
     Fraction(f64),
     Ints(Vec<i32>),
     Longs(Vec<i64>),
-    /// Bytes, which nothing here needs.
-    Other,
+    Bytes(Vec<u8>),
 }
 
 impl Nbt {
@@ -445,7 +444,7 @@ impl<'a> Reader<'a> {
             2..=4 => Nbt::Number(self.number(1 << (kind - 1))?),
             5 => Nbt::Fraction(f32::from_be_bytes(self.bytes(4)?.try_into().ok()?).into()),
             6 => Nbt::Fraction(f64::from_be_bytes(self.bytes(8)?.try_into().ok()?)),
-            7 => self.array(1).map(|_| Nbt::Other)?,
+            7 => Nbt::Bytes(self.array(1)?.to_vec()),
             TEXT => Nbt::Text(self.text()?),
             LIST => {
                 let kind = self.byte()?;

@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+import { blockColour } from "./blockColours";
+import { amount, blockName, visible } from "./builds";
 import { give as banner, patterns } from "./banner";
 import { give, summon } from "./commands";
 import { cheapest, clash, enchantments, items, steps } from "./anvil";
@@ -85,4 +87,18 @@ test("writes a banner as a command", () => {
     '/give @p minecraft:white_banner[banner_patterns=[{pattern:"minecraft:cross",color:"red"}]]',
   );
   expect(Object.keys(patterns)).toHaveLength(32);
+});
+
+test("says what to carry", () => {
+  expect(amount(5, 64)).toBe("5");
+  expect(amount(64 * 27 * 2 + 64 * 3 + 5, 64)).toBe("2 shulker boxes, 3 stacks and 5");
+  expect(amount(30, 1)).toBe("1 shulker box and 3");
+  expect(blockName("minecraft:oak_stairs")).toBe("Oak stairs");
+});
+
+test("draws only the blocks that can be seen", () => {
+  const solid = { name: "", size: [3, 3, 3] as [number, number, number], palette: ["air", "stone"], blocks: Array(27).fill(1), materials: [] };
+  expect(visible(solid, 3)).toHaveLength(26);
+  expect(visible(solid, 1)).toHaveLength(9);
+  expect(blockColour("minecraft:red_wool")).not.toBe(blockColour("redstone_block"));
 });
