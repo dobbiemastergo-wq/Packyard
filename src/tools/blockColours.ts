@@ -9,10 +9,11 @@ const dyed: Record<string, string> = {
 
 // The first that is part of the name counts, so the longer words come first.
 const known: [string, string][] = [
+  ["cherry_leaves", "#e8aacb"], ["leaves", "#3f7a2a"],
   ["dark_oak", "#4a3018"], ["pale_oak", "#e3d9d8"], ["spruce", "#72532f"], ["birch", "#c5b37c"], ["jungle", "#a2754f"],
   ["acacia", "#a95a31"], ["mangrove", "#773934"], ["cherry", "#e3b4ad"], ["bamboo", "#c2ad50"], ["crimson", "#6a344b"],
   ["warped", "#2b6963"], ["oak", "#a2844f"],
-  ["grass_block", "#5f9a37"], ["leaves", "#3f7a2a"], ["moss", "#596e2d"], ["dirt", "#866043"], ["podzol", "#5c3f18"],
+  ["grass_block", "#5f9a37"], ["grass", "#5f9a37"], ["fern", "#5f9a37"], ["kelp", "#3b5ed0"], ["seagrass", "#3b5ed0"], ["vine", "#3f7a2a"], ["moss", "#596e2d"], ["dirt", "#866043"], ["podzol", "#5c3f18"],
   ["mud", "#3c3a3d"], ["clay", "#a1a6b3"], ["gravel", "#837f7e"], ["red_sand", "#be6621"], ["sandstone", "#dbcf9b"],
   ["sand", "#dbcf9b"], ["snow", "#f2fbfb"], ["ice", "#91b4fd"], ["water", "#3b5ed0"], ["lava", "#d45a12"],
   ["deepslate", "#505052"], ["blackstone", "#2d2930"], ["basalt", "#49494e"], ["tuff", "#6c6d66"],
