@@ -30,6 +30,8 @@ const dimensions: [Dimension, string][] = [
 const versions = ["26.4", "26.3", "26.2", "26.1", "1.21.11", "1.21.8", "1.21.4", "1.21.1", "1.20.6", "1.19.4", "1.18.2", "1.16.5", "1.12.2"];
 /** Structures show while the squares they are tried in are at least this wide, in pixels. */
 const WIDE_ENOUGH = 40;
+/** For those tried in every chunk, but found in few: how far out they still show. */
+const EVERY_CHUNK: Record<string, number> = { mineshaft: 3, treasure: 3, geode: 1 };
 const START: Camera = { x: 0, z: 0, zoom: 3 };
 
 const remembered = (key: string, otherwise: string[]): string[] => {
@@ -159,6 +161,8 @@ function Explorer(props: {
   const [found, setFound] = useState<Places>({ places: [], slime: [] });
   const [spawn, setSpawn] = useState<Point>();
   const [picked, setPicked] = useState<Place>();
+  /** A point of the map that was right-clicked. */
+  const [spot, setSpot] = useState<Point>();
   const [only, setOnly] = useState<number | null>(null);
   const [onlyAt, setOnlyAt] = useState<Point | null>();
   const [pointed, setPointed] = useState<{ at: Point; biome?: number }>();
@@ -183,6 +187,7 @@ function Explorer(props: {
 
   useEffect(() => {
     setPicked(undefined);
+    setSpot(undefined);
     setOnly(null);
     if (view.dimension === "overworld") seedSpawn(view).then(setSpawn, () => {});
   }, [view]);
@@ -197,7 +202,9 @@ function Explorer(props: {
 
   // Strongholds are far apart, so they show at any distance.
   const near = structures.filter(
-    (s) => !hidden.includes(s.kind) && (s.kind === "stronghold" || s.spacing / camera.zoom >= WIDE_ENOUGH),
+    (s) =>
+      !hidden.includes(s.kind) &&
+      (s.kind === "stronghold" || camera.zoom <= (EVERY_CHUNK[s.kind] ?? s.spacing / WIDE_ENOUGH)),
   );
   const slimeShown = view.dimension === "overworld" && !hidden.includes("slime");
   const kinds = [...near.map((s) => s.kind), ...(slimeShown && camera.zoom <= 2 ? ["slime"] : [])];
@@ -286,7 +293,7 @@ function Explorer(props: {
           className={`place ${visited.includes(id(p)) ? "visited" : ""} ${picked && id(picked) === id(p) ? "picked" : ""}`}
           aria-label={`${structureNames[p.kind]} at X ${p.x}, Z ${p.z}`}
           title={structureNames[p.kind]}
-          onClick={() => setPicked(p)}
+          onClick={() => (setSpot(undefined), setPicked(p))}
         >
           <Art name={p.kind} />
         </button>
@@ -296,7 +303,16 @@ function Explorer(props: {
       ? [{ key: "spawn", at: spawn, content: <span className="spawn">Spawn</span> }]
       : []),
     ...(you ? [{ key: "you", at: you, content: <span className="you">You</span> }] : []),
+    ...(spot ? [{ key: "spot", at: spot, content: <span className="spot" /> }] : []),
   ];
+  const copy = (text: string) => void navigator.clipboard.writeText(text).catch(props.onError);
+  /** Where the other side of a portal at a point is. */
+  const across = ([x, z]: Point) =>
+    view.dimension === "overworld"
+      ? `Nether: X ${Math.floor(x / 8)}, Z ${Math.floor(z / 8)}`
+      : view.dimension === "nether"
+        ? `Overworld: X ${x * 8}, Z ${z * 8}`
+        : undefined;
   const chosenBiome = biomes.find((b) => b.id === only);
   const pointedBiome = biomes.find((b) => b.id === pointed?.biome);
   const zoomBy = (by: number) => setCamera({ ...camera, zoom: Math.min(Math.max(camera.zoom * by, CLOSEST), FURTHEST) });
@@ -315,6 +331,7 @@ function Explorer(props: {
         slime={slimeShown ? found.slime : []}
         markers={markers}
         onPoint={(at, biome) => setPointed({ at, biome })}
+        onPick={(at) => (setPicked(undefined), setSpot(at))}
       >
         <div className="float dims">
           {dimensions.map(([key, name]) => (
@@ -414,6 +431,29 @@ function Explorer(props: {
               <button onClick={() => toggleVisited(picked)}>
                 {visited.includes(id(picked)) ? "Not visited" : "Mark visited"}
               </button>
+            </div>
+          </div>
+        )}
+        {spot && !picked && (
+          <div className="popup">
+            <div className="title">
+              <h3>
+                X {spot[0]}, Z {spot[1]}
+              </h3>
+              <button className="quiet" aria-label="Close" onClick={() => setSpot(undefined)}>
+                <Glyph name="cross" />
+              </button>
+            </div>
+            {across(spot) && <p>{across(spot)}</p>}
+            <p>
+              {wayTo(spot, from)} of {fromWhat}
+            </p>
+            <div className="buttons">
+              <button className="primary" onClick={() => copy(`/tp @s ${spot[0]} ~ ${spot[1]}`)}>
+                <Glyph name="copy" />
+                Copy /tp
+              </button>
+              <button onClick={() => copy(`${spot[0]} ${spot[1]}`)}>Copy X and Z</button>
             </div>
           </div>
         )}

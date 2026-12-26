@@ -10,7 +10,7 @@ use crate::{Error, Result};
 /// The cells on each side of a tile.
 pub const TILE: u32 = 128;
 /// Further than this many squares of one kind, an area shows too much to be of use.
-const MOST_SQUARES: i64 = 120;
+const MOST_SQUARES: i64 = 800;
 
 /// Which world is shown.
 #[derive(Debug, Clone, Deserialize)]

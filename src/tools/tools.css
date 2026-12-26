@@ -72,6 +72,8 @@
 .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
 .tool-tile { display: flex; align-items: center; gap: 14px; justify-content: flex-start; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--round-m); background: var(--surface); text-align: left; }
 .tool-tile .art { flex: none; width: 48px; height: 48px; }
+.tool-tile { min-height: 76px; white-space: normal; }
+.tool-tile > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .tool-tile b, .tool-tile small { display: block; }
 .tool-tile small { margin-top: 2px; color: var(--muted); font-size: var(--small); font-weight: 400; }
 
@@ -117,3 +119,4 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
 
 .tool-card + .tool-card { margin-top: 14px; }
 .world-map { height: max(460px, calc(100vh - 290px)); cursor: grab; touch-action: none; }
+.marker .spot { display: block; width: 14px; height: 14px; border: 3px solid var(--mark); border-radius: 50%; box-shadow: 0 0 0 2px var(--back); translate: -50% -50%; pointer-events: none; }
