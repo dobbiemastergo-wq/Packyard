@@ -104,3 +104,8 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
 .tool-command code { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; }
 .banner-split { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 24px; margin-top: 16px; }
 .banner { width: 100%; border: 1px solid var(--edge); }
+
+.build-view { height: max(420px, calc(100vh - 330px)); overflow: hidden; border: 1px solid var(--edge); border-radius: var(--round-l); background: var(--surface); cursor: grab; touch-action: none; }
+.materials { width: 100%; border-collapse: collapse; }
+.materials th, .materials td { padding: 7px 8px; border-bottom: 1px solid var(--edge); text-align: left; }
+.materials th { color: var(--muted); font-size: var(--small); font-weight: 600; }

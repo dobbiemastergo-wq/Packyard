@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app_update;
+mod builds;
 mod by_hand;
 mod content;
 mod contents;
@@ -383,6 +384,7 @@ fn main() {
             storage::unused_versions,
             storage::delete_versions,
             storage::all_screenshots,
+            builds::choose_build,
             seed_map::seed_worlds,
             seed_map::seed_info,
             seed_map::seed_from_text,

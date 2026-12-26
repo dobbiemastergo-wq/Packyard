@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { BannerPage } from "./BannerPage";
+import { BuildPage } from "./BuildPage";
+import type { Build } from "./builds";
 import { Circles } from "./Circles";
 import { CommandsPage } from "./CommandsPage";
 import { Enchant } from "./Enchant";
@@ -8,12 +10,14 @@ import { Portals } from "./PortalPage";
 import { SeedMap } from "./SeedMap";
 import "./tools.css";
 
-type Tool = "seed" | "circles" | "portals" | "enchant" | "banner" | "commands";
+type Tool = "seed" | "circles" | "portals" | "enchant" | "banner" | "commands" | "preview" | "materials";
 
 const groups: { title: string; tools: { tool: Tool; art: string; name: string; about: string }[] }[] = [
   {
     title: "Building",
     tools: [
+      { tool: "preview", art: "preview", name: "Schematic preview", about: "Turn a build around and look inside it." },
+      { tool: "materials", art: "materials", name: "Material list", about: "How many stacks and shulker boxes a build needs." },
       { tool: "circles", art: "circles", name: "Circles and domes", about: "Where each block goes, layer by layer." },
       { tool: "banner", art: "banner", name: "Banner designer", about: "Design a banner and get the steps to make it." },
     ],
@@ -34,11 +38,14 @@ const groups: { title: string; tools: { tool: Tool; art: string; name: string; a
 /** Things that help while playing and building. */
 export function ToolsPage(props: { onError: (error: unknown) => void }) {
   const [open, setOpen] = useState<Tool | null>(null);
+  const [build, setBuild] = useState<Build | null>(null);
   const back = () => setOpen(null);
   if (open === "seed") return <SeedMap onBack={back} onError={props.onError} />;
   if (open === "circles") return <Circles onBack={back} />;
   if (open === "portals") return <Portals onBack={back} />;
   if (open === "enchant") return <Enchant onBack={back} />;
+  if (open === "preview" || open === "materials")
+    return <BuildPage show={open} build={build} onBuild={setBuild} onShow={setOpen} onBack={back} onError={props.onError} />;
   if (open === "banner") return <BannerPage onBack={back} onError={props.onError} />;
   if (open === "commands") return <CommandsPage onBack={back} onError={props.onError} />;
   return (
