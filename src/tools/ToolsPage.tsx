@@ -10,9 +10,10 @@ import { Art } from "./Picture";
 import { PalettePage } from "./PalettePage";
 import { Portals } from "./PortalPage";
 import { SeedMap } from "./SeedMap";
+import { WorldMapPage } from "./WorldMapPage";
 import "./tools.css";
 
-type Tool = "seed" | "circles" | "portals" | "enchant" | "banner" | "commands" | "preview" | "materials" | "mapart" | "palette";
+type Tool = "seed" | "circles" | "portals" | "enchant" | "banner" | "commands" | "preview" | "materials" | "mapart" | "palette" | "world";
 
 const groups: { title: string; tools: { tool: Tool; art: string; name: string; about: string }[] }[] = [
   {
@@ -50,6 +51,7 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
   if (open === "enchant") return <Enchant onBack={back} />;
   if (open === "preview" || open === "materials")
     return <BuildPage show={open} build={build} onBuild={setBuild} onShow={setOpen} onBack={back} onError={props.onError} />;
+  if (open === "world") return <WorldMapPage onBack={back} onError={props.onError} />;
   if (open === "palette") return <PalettePage onBack={back} onError={props.onError} />;
   if (open === "mapart") return <MapArtPage onBack={back} onError={props.onError} />;
   if (open === "banner") return <BannerPage onBack={back} onError={props.onError} />;
@@ -66,6 +68,14 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
         <button className="primary" onClick={() => setOpen("seed")}>
           Open seed map
         </button>
+      </div>
+      <div className="tool-card">
+        <Art name="world" />
+        <div>
+          <h2>World map</h2>
+          <p>Look around a world of yours from above, without starting the game.</p>
+        </div>
+        <button onClick={() => setOpen("world")}>Open world map</button>
       </div>
       {groups.map((group) => (
         <section key={group.title}>

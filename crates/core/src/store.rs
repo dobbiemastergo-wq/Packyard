@@ -79,6 +79,7 @@ pub use contents::Contents;
 pub use crashed::{Cause, Crash, CrashMod};
 pub use culprit::{Search, SearchStep, SearchedMod};
 pub use data_packs::{AddedDataPack, AddingDataPack, DataPack};
+pub use explored::WorldTile;
 pub use game_settings::{NewPackSettings, SettingsCopy, StartFrom};
 pub use importing::{Collected, Imported, Missing};
 pub use inventory::Carried;

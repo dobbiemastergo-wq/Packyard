@@ -1,8 +1,8 @@
 //! Commands for the seed map.
 
 use modwright_core::{
-    Error, MapDimension, MapInfo, Places, Result, SeedView, SeedWorld, map_info, map_places,
-    map_spawn, map_tile, nearest_biome, nearest_structure, typed_seed,
+    Error, MapDimension, MapInfo, Places, Result, SeedView, SeedWorld, WorldTile, map_info,
+    map_places, map_spawn, map_tile, nearest_biome, nearest_structure, typed_seed,
 };
 use tauri::ipc::Response;
 
@@ -61,6 +61,21 @@ pub async fn seed_explored(
 ) -> Result<Vec<(i32, i32)>> {
     let store = app.store.lock().await.clone();
     work(move || store.explored_chunks(&pack, &world, dimension)).await
+}
+
+/// A square of a world seen from above, for the world map.
+#[tauri::command]
+pub async fn world_tile(
+    app: App<'_>,
+    pack: String,
+    world: String,
+    dimension: MapDimension,
+    step: i32,
+    x: i32,
+    z: i32,
+) -> Result<WorldTile> {
+    let store = app.store.lock().await.clone();
+    work(move || store.world_tile(&pack, &world, dimension, step, x, z)).await
 }
 
 #[tauri::command]

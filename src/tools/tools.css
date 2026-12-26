@@ -121,3 +121,5 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
 .palette-row > i { width: 48px; height: 48px; border-radius: var(--round); }
 .palette-row > div { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; font-size: var(--small); text-align: center; }
 .palette-row > div i { width: 48px; height: 48px; border: 1px solid var(--edge); }
+.tool-card + .tool-card { margin-top: 14px; }
+.world-map { height: max(460px, calc(100vh - 290px)); cursor: grab; touch-action: none; }

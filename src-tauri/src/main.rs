@@ -391,6 +391,7 @@ fn main() {
             seed_map::seed_from_text,
             seed_map::seed_tile,
             seed_map::seed_explored,
+            seed_map::world_tile,
             seed_map::seed_places,
             seed_map::seed_spawn,
             seed_map::seed_nearest_structure,

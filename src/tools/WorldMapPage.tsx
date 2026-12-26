@@ -1,0 +1,192 @@
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { seedWorlds, type Dimension, type SeedWorld } from "./api";
+import { blockColour } from "./blockColours";
+import { blockName } from "./builds";
+import { ToolHead } from "./ToolHead";
+
+/** Cells on each side of a tile, as the app's core cuts them. */
+const CELLS = 128;
+/** Blocks in a pixel, from close up to far away. */
+const zooms = [0.25, 0.5, 1, 2, 4];
+const dimensions: [Dimension, string][] = [
+  ["overworld", "Overworld"],
+  ["nether", "Nether"],
+  ["end", "End"],
+];
+
+type Tile = { palette: string[]; blocks: number[]; heights: number[]; picture: HTMLCanvasElement };
+
+/** Colours a tile, darker where the land goes down to the north and lighter where it goes up. */
+function paint(tile: Omit<Tile, "picture">): HTMLCanvasElement {
+  const picture = document.createElement("canvas");
+  picture.width = picture.height = CELLS;
+  const context = picture.getContext("2d")!;
+  const colours = tile.palette.map(blockColour);
+  tile.blocks.forEach((block, i) => {
+    if (!block) return;
+    const x = i % CELLS;
+    const z = Math.floor(i / CELLS);
+    context.fillStyle = colours[block];
+    context.fillRect(x, z, 1, 1);
+    const north = i - CELLS;
+    if (north < 0 || !tile.blocks[north] || tile.heights[north] === tile.heights[i]) return;
+    context.fillStyle = tile.heights[i] > tile.heights[north] ? "rgb(255 255 255 / 0.18)" : "rgb(0 0 0 / 0.22)";
+    context.fillRect(x, z, 1, 1);
+  });
+  return picture;
+}
+
+export function WorldMapPage(props: { onBack: () => void; onError: (error: unknown) => void }) {
+  const [worlds, setWorlds] = useState<SeedWorld[]>();
+  const [index, setIndex] = useState(0);
+  const [dimension, setDimension] = useState<Dimension>("overworld");
+  const [zoom, setZoom] = useState(2);
+  const [middle, setMiddle] = useState<[number, number]>([0, 0]);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [loaded, setLoaded] = useState(0);
+  const [under, setUnder] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const tiles = useRef(new Map<string, Tile | null>());
+  const drag = useRef<{ x: number; y: number; from: [number, number] }>(undefined);
+  const world = worlds?.[index];
+  const bpp = zooms[zoom];
+  const step = Math.max(1, Math.ceil(bpp));
+  const span = CELLS * step;
+  const key = (x: number, z: number) => `${world?.pack_id}/${world?.folder}/${dimension}/${step}/${x}/${z}`;
+
+  useEffect(() => {
+    seedWorlds().then(setWorlds, props.onError);
+    // Only once.
+    // eslint-disable-next-line
+  }, []);
+  // Starts where the player was.
+  useEffect(() => {
+    const at = world?.player?.dimension === dimension ? world.player : undefined;
+    setMiddle(at ? [at.x, at.z] : [0, 0]);
+  }, [world, dimension]);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setSize({ width: element.clientWidth, height: element.clientHeight }));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [world]);
+
+  const left = middle[0] - (size.width / 2) * bpp;
+  const top = middle[1] - (size.height / 2) * bpp;
+  const visible: [number, number][] = [];
+  if (world && size.width) {
+    for (let z = Math.floor(top / span); z <= Math.floor((top + size.height * bpp) / span); z++)
+      for (let x = Math.floor(left / span); x <= Math.floor((left + size.width * bpp) / span); x++) visible.push([x, z]);
+  }
+
+  // One tile at a time, the nearest to the middle first.
+  useEffect(() => {
+    const far = ([x, z]: [number, number]) => Math.hypot((x + 0.5) * span - middle[0], (z + 0.5) * span - middle[1]);
+    const missing = visible.filter(([x, z]) => !tiles.current.has(key(x, z))).sort((a, b) => far(a) - far(b));
+    if (!missing.length || [...tiles.current.values()].includes(null)) return;
+    const [x, z] = missing[0];
+    const name = key(x, z);
+    tiles.current.set(name, null);
+    invoke<Omit<Tile, "picture">>("world_tile", { pack: world!.pack_id, world: world!.folder, dimension, step, x, z }).then(
+      (tile) => {
+        tiles.current.set(name, { ...tile, picture: paint(tile) });
+        setLoaded((n) => n + 1);
+      },
+      (error) => {
+        tiles.current.delete(name);
+        props.onError(error);
+      },
+    );
+  });
+
+  useLayoutEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    element.width = size.width;
+    element.height = size.height;
+    const context = element.getContext("2d")!;
+    context.imageSmoothingEnabled = false;
+    for (const [x, z] of visible) {
+      const tile = tiles.current.get(key(x, z));
+      if (!tile) continue;
+      const sx = Math.floor((x * span - left) / bpp);
+      const sz = Math.floor((z * span - top) / bpp);
+      context.drawImage(tile.picture, sx, sz, Math.ceil(span / bpp), Math.ceil(span / bpp));
+    }
+  }, [loaded, size, middle, zoom, world, dimension]);
+
+  const point = (clientX: number, clientY: number) => {
+    const area = box.current!.getBoundingClientRect();
+    const x = Math.floor(left + (clientX - area.left) * bpp);
+    const z = Math.floor(top + (clientY - area.top) * bpp);
+    const tile = tiles.current.get(key(Math.floor(x / span), Math.floor(z / span)));
+    const cell = (n: number) => Math.floor((((n % span) + span) % span) / step);
+    const at = cell(z) * CELLS + cell(x);
+    const block = tile?.blocks[at];
+    setUnder(`X ${x}, Z ${z}` + (tile && block ? ` · ${blockName(tile.palette[block])} at Y ${tile.heights[at]}` : ""));
+  };
+  const closer = (by: number) => setZoom((z) => Math.min(zooms.length - 1, Math.max(0, z + by)));
+
+  return (
+    <main>
+      <ToolHead title="World map" onBack={props.onBack} />
+      {worlds && !worlds.length && <p>You have no worlds yet. Play one in a pack first.</p>}
+      {world && (
+        <>
+          <div className="tool-options">
+            <select aria-label="World" value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+              {worlds!.map((w, i) => (
+                <option key={`${w.pack_id}/${w.folder}`} value={i}>
+                  {w.pack_name} • {w.name}
+                </option>
+              ))}
+            </select>
+            <div className="seed-box">
+              {dimensions.map(([each, name]) => (
+                <button key={each} aria-pressed={dimension === each} onClick={() => setDimension(each)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            <button aria-label="Zoom in" disabled={zoom === 0} onClick={() => closer(-1)}>
+              +
+            </button>
+            <button aria-label="Zoom out" disabled={zoom === zooms.length - 1} onClick={() => closer(1)}>
+              −
+            </button>
+            <button
+              className="quiet"
+              onClick={() => {
+                tiles.current.clear();
+                setLoaded((n) => n + 1);
+              }}
+            >
+              Refresh
+            </button>
+            <span className="seed-hint">{under || "Only places you have been are shown."}</span>
+          </div>
+          <div
+            className="mapbox world-map"
+            ref={box}
+            onWheel={(e) => closer(e.deltaY > 0 ? 1 : -1)}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { x: e.clientX, y: e.clientY, from: middle };
+            }}
+            onPointerMove={(e) => {
+              const held = drag.current;
+              if (held) setMiddle([held.from[0] - (e.clientX - held.x) * bpp, held.from[1] - (e.clientY - held.y) * bpp]);
+              else point(e.clientX, e.clientY);
+            }}
+            onPointerUp={() => (drag.current = undefined)}
+          >
+            <canvas ref={canvas} />
+          </div>
+        </>
+      )}
+    </main>
+  );
+}
