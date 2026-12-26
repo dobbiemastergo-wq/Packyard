@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+import { makeArt, needed, place } from "./mapArt";
+import { choose, mapBlocks, mapColours } from "./mapBlocks";
 import { blockColour } from "./blockColours";
 import { amount, blockName, visible } from "./builds";
 import { give as banner, patterns } from "./banner";
@@ -101,4 +103,31 @@ test("draws only the blocks that can be seen", () => {
   expect(visible(solid, 3)).toHaveLength(26);
   expect(visible(solid, 1)).toHaveLength(9);
   expect(blockColour("minecraft:red_wool")).not.toBe(blockColour("redstone_block"));
+});
+
+test("presets only take what they say", () => {
+  const farm = choose("farm", "blocks", new Set());
+  expect(farm.every((b) => b.tier === "farm")).toBe(true);
+  expect(choose("survival", "blocks", new Set()).length).toBeGreaterThan(farm.length);
+  expect(choose("rare", "blocks", new Set()).some((b) => b.state === "diamond_block")).toBe(false);
+  expect(choose("rare", "blocks", new Set()).some((b) => b.state === "lapis_block")).toBe(true);
+  expect(choose("farm", "carpet", new Set())).toHaveLength(16);
+  expect(choose("farm", "carpet", new Set(["white_carpet"]))).toHaveLength(15);
+  for (const b of mapBlocks) expect(mapColours[b.colour], b.state).toBeDefined();
+});
+
+test("turns a picture into blocks", () => {
+  const blocks = choose("farm", "carpet", new Set());
+  const white = { width: 1, height: 2, data: [255, 255, 255, 255, 255, 255, 255, 255] };
+  const flat = makeArt(white, blocks, "flat", false);
+  expect(blocks[flat.blocks[0]].state).toBe("white_carpet");
+  const placed = place(flat, blocks, "carpet");
+  expect(placed.size).toEqual([1, 2, 3]);
+  expect(needed(placed)).toEqual([["cobblestone", 3], ["white_carpet", 2]]);
+  // Stepped art can be brighter than flat, by going up to the south.
+  const stepped = makeArt(white, blocks, "stepped", false);
+  expect([...stepped.steps]).toEqual([1, 1]);
+  expect(place(stepped, blocks, "carpet").size).toEqual([1, 4, 3]);
+  const clear = makeArt({ width: 1, height: 1, data: [0, 0, 0, 0] }, blocks, "flat", true);
+  expect(clear.blocks[0]).toBe(-1);
 });

@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use crate::{
     Error, Result,
-    nbt::{Nbt, unzipped},
+    nbt::{Nbt, unzipped, write_zipped},
 };
 
 /// More room than this isn't a build anyone places by hand.
@@ -449,6 +449,204 @@ pub fn open_build(file: &Path) -> Result<Build> {
     Ok(finish(name.into_owned(), grid))
 }
 
+/// The data version of 1.21.1. Newer games convert from it.
+const DATA_VERSION: i32 = 3955;
+
+/// Writes values the way the game reads them.
+struct Writer(Vec<u8>);
+
+impl Writer {
+    fn named(&mut self, kind: u8, name: &str) {
+        self.0.push(kind);
+        self.text(name);
+    }
+
+    fn text(&mut self, text: &str) {
+        // Names here are far shorter than the most that fits.
+        let text = &text.as_bytes()[..text.len().min(usize::from(u16::MAX))];
+        self.0.extend((text.len() as u16).to_be_bytes());
+        self.0.extend(text);
+    }
+
+    fn short(&mut self, name: &str, value: i16) {
+        self.named(2, name);
+        self.0.extend(value.to_be_bytes());
+    }
+
+    fn int(&mut self, name: &str, value: i32) {
+        self.named(3, name);
+        self.0.extend(value.to_be_bytes());
+    }
+
+    fn long(&mut self, name: &str, value: i64) {
+        self.named(4, name);
+        self.0.extend(value.to_be_bytes());
+    }
+
+    fn string(&mut self, name: &str, value: &str) {
+        self.named(8, name);
+        self.text(value);
+    }
+
+    fn start(&mut self, name: &str) {
+        self.named(10, name);
+    }
+
+    fn end(&mut self) {
+        self.0.push(0);
+    }
+
+    fn list(&mut self, name: &str, kind: u8, count: usize) {
+        self.named(9, name);
+        self.0.push(kind);
+        self.0.extend((count as i32).to_be_bytes());
+    }
+
+    fn triple(&mut self, name: &str, [x, y, z]: [usize; 3]) {
+        self.start(name);
+        self.int("x", x as i32);
+        self.int("y", y as i32);
+        self.int("z", z as i32);
+        self.end();
+    }
+}
+
+/// Block states such as `oak_leaves[persistent=true]`, the first being air, and
+/// for every place which of them is there, by layer, row and column.
+#[derive(Debug)]
+pub struct Plan {
+    pub name: String,
+    pub size: [usize; 3],
+    pub palette: Vec<String>,
+    pub blocks: Vec<u16>,
+}
+
+impl Plan {
+    /// Saves it for WorldEdit when the file ends in `.schem`, else for Litematica.
+    pub fn save(&self, file: &Path) -> Result<()> {
+        let cells = self
+            .size
+            .iter()
+            .try_fold(1usize, |all, side| all.checked_mul(*side));
+        let fits = cells == Some(self.blocks.len())
+            && (1..=MAX_CELLS).contains(&self.blocks.len())
+            && self.size.iter().all(|side| *side <= i16::MAX as usize)
+            && self.palette.first().is_some_and(|first| first == "air")
+            && self
+                .blocks
+                .iter()
+                .all(|b| usize::from(*b) < self.palette.len());
+        if !fits {
+            return Err(Error::msg("There is nothing to save"));
+        }
+        let worldedit = file
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("schem"));
+        let data = if worldedit {
+            self.sponge()
+        } else {
+            self.litematic()
+        };
+        write_zipped(file, &data)
+    }
+
+    fn sponge(&self) -> Vec<u8> {
+        let mut out = Writer(Vec::new());
+        out.start("Schematic");
+        out.int("Version", 2);
+        out.int("DataVersion", DATA_VERSION);
+        for (name, side) in ["Width", "Height", "Length"].iter().zip(self.size) {
+            out.short(name, side as i16);
+        }
+        out.int("PaletteMax", self.palette.len() as i32);
+        out.start("Palette");
+        for (at, state) in self.palette.iter().enumerate() {
+            out.int(&format!("minecraft:{state}"), at as i32);
+        }
+        out.end();
+        let mut data = Vec::new();
+        for block in &self.blocks {
+            let mut number = *block;
+            while number >= 0x80 {
+                data.push(number as u8 | 0x80);
+                number >>= 7;
+            }
+            data.push(number as u8);
+        }
+        out.named(7, "BlockData");
+        out.0.extend((data.len() as i32).to_be_bytes());
+        out.0.extend(data);
+        out.end();
+        out.0
+    }
+
+    fn litematic(&self) -> Vec<u8> {
+        let mut out = Writer(Vec::new());
+        out.start("");
+        out.int("MinecraftDataVersion", DATA_VERSION);
+        out.int("Version", 6);
+        out.start("Metadata");
+        out.string("Name", &self.name);
+        out.string("Author", "");
+        out.string("Description", "");
+        out.int("RegionCount", 1);
+        out.int(
+            "TotalBlocks",
+            self.blocks.iter().filter(|b| **b != 0).count() as i32,
+        );
+        out.int("TotalVolume", self.blocks.len() as i32);
+        out.triple("EnclosingSize", self.size);
+        out.long("TimeCreated", 0);
+        out.long("TimeModified", 0);
+        out.end();
+        out.start("Regions");
+        out.start(&self.name);
+        out.triple("Position", [0; 3]);
+        out.triple("Size", self.size);
+        out.list("BlockStatePalette", 10, self.palette.len());
+        for state in &self.palette {
+            let state = State::parse(state);
+            out.string("Name", &format!("minecraft:{}", state.name));
+            if !state.properties.is_empty() {
+                out.start("Properties");
+                for (key, value) in &state.properties {
+                    out.string(key, value);
+                }
+                out.end();
+            }
+            out.end();
+        }
+        let last = self.palette.len() - 1;
+        let bits = (usize::BITS - last.leading_zeros()).max(2) as usize;
+        let mut longs = vec![0u64; (self.blocks.len() * bits).div_ceil(64)];
+        for (at, block) in self.blocks.iter().enumerate() {
+            let (long, shift) = (at * bits / 64, at * bits % 64);
+            longs[long] |= u64::from(*block) << shift;
+            if shift + bits > 64 {
+                longs[long + 1] |= u64::from(*block) >> (64 - shift);
+            }
+        }
+        out.named(12, "BlockStates");
+        out.0.extend((longs.len() as i32).to_be_bytes());
+        for long in longs {
+            out.0.extend(long.to_be_bytes());
+        }
+        for name in [
+            "TileEntities",
+            "Entities",
+            "PendingBlockTicks",
+            "PendingFluidTicks",
+        ] {
+            out.list(name, 10, 0);
+        }
+        // The region, all regions and the file.
+        out.end();
+        out.end();
+        out.end();
+        out.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -519,6 +717,47 @@ mod tests {
         assert_eq!(material(&build, "oak_door"), 1);
         assert_eq!(material(&build, "stone_slab"), 2);
         assert_eq!(material(&build, "torch"), 1);
+    }
+
+    #[test]
+    fn saves_what_it_can_read_again() {
+        let palette = [
+            "air",
+            "stone",
+            "oak_leaves[persistent=true]",
+            "dirt",
+            "glass",
+        ];
+        let plan = Plan {
+            name: "art".to_owned(),
+            size: [5, 3, 4],
+            palette: palette.map(str::to_owned).to_vec(),
+            // Three bits each, so some go across two numbers.
+            blocks: (0..60).map(|at| at % 5).collect(),
+        };
+        let folder = tempfile::tempdir().unwrap();
+        for file in ["art.litematic", "art.schem"] {
+            let file = folder.path().join(file);
+            plan.save(&file).unwrap();
+            let build = open_build(&file).unwrap();
+            assert_eq!(build.size, plan.size);
+            let read: Vec<&str> = build
+                .blocks
+                .iter()
+                .map(|b| build.palette[usize::from(*b)].as_str())
+                .collect();
+            let written: Vec<&str> = plan
+                .blocks
+                .iter()
+                .map(|b| plan.palette[usize::from(*b)].split('[').next().unwrap())
+                .collect();
+            assert_eq!(read, written);
+        }
+        let wrong = Plan {
+            size: [2, 2, 2],
+            ..plan
+        };
+        assert!(wrong.save(&folder.path().join("x.schem")).is_err());
     }
 
     #[test]

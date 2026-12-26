@@ -385,6 +385,7 @@ fn main() {
             storage::delete_versions,
             storage::all_screenshots,
             builds::choose_build,
+            builds::save_build,
             seed_map::seed_worlds,
             seed_map::seed_info,
             seed_map::seed_from_text,

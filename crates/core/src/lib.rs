@@ -68,7 +68,7 @@ mod versions;
 
 pub use advancements::{Advancement, AdvancementTab};
 pub use api::{Api, Endpoints, Project, SearchHit, SearchPage, Version};
-pub use build_file::{Build, Material, open_build};
+pub use build_file::{Build, Material, Plan, open_build};
 pub use collection::{Collection, Item};
 pub use config::{ConfigSetting, ConfigValue};
 pub use dependencies::{DependencyMap, Link, Related};
