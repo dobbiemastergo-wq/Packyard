@@ -109,3 +109,10 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
 .materials { width: 100%; border-collapse: collapse; }
 .materials th, .materials td { padding: 7px 8px; border-bottom: 1px solid var(--edge); text-align: left; }
 .materials th { color: var(--muted); font-size: var(--small); font-weight: 600; }
+
+.tool-options select.narrow { width: 80px; }
+.tool-panel summary { cursor: pointer; }
+.block-ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); column-gap: 14px; margin-top: 10px; }
+.block-ticks i { flex: none; width: 14px; height: 14px; border: 1px solid var(--edge); border-radius: var(--round-s); }
+.art-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+.map-preview { width: 100%; image-rendering: pixelated; border: 1px solid var(--edge); }

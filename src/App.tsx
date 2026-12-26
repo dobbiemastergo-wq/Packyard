@@ -254,7 +254,7 @@ export function App() {
     { title: "Skins", icon: "player", go: () => go("skins") },
     { title: "News", also: "minecraft version update", icon: "copy", go: () => go("news") },
     { title: "Screenshots", also: "pictures", icon: "copy", go: () => go("screenshots") },
-    { title: "Tools", also: "seed map biomes structures slime chunks circles domes nether portals enchantment anvil banner commands give summon schematic litematic material list", icon: "search", go: () => go("tools") },
+    { title: "Tools", also: "seed map biomes structures slime chunks circles domes nether portals enchantment anvil banner commands give summon schematic litematic material list map art", icon: "search", go: () => go("tools") },
     { title: "Settings", also: "options", icon: "filter", go: () => go("settings") },
     { title: "Storage", also: "space backups clean", icon: "folder", go: () => go("storage") },
   ];
