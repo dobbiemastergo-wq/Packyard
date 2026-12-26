@@ -11,11 +11,13 @@ pub async fn check_move(
     id: String,
     minecraft: String,
     loader: Loader,
+    loader_version: Option<String>,
     progress: Channel<Step>,
 ) -> Result<MoveReport> {
     let store = app.store.lock().await.clone();
     let report = reporter(progress.clone());
-    let work = store.check_move(&app.api, &id, &minecraft, loader, &report);
+    let chosen = loader_version.as_deref();
+    let work = store.check_move(&app.api, &id, &minecraft, loader, chosen, &report);
     app.downloads.run(&progress, work).await
 }
 

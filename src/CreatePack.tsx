@@ -4,6 +4,7 @@ import * as api from "./api";
 import { useFavourites } from "./favourites/favourites";
 import { fitWords } from "./favourites/words";
 import { startPack, useFit } from "./favourites/start";
+import { LoaderVersion, useLoaderVersion } from "./LoaderVersion";
 import { MinecraftVersion } from "./MinecraftVersion";
 import { Dialog } from "./ui";
 import { loaderChoices, useLoaders } from "./useLoaders";
@@ -21,6 +22,7 @@ export function CreatePack(props: {
   const [error, setError] = useState("");
 
   const { loader, exists, checking } = useLoaders(minecraft, picked);
+  const [loaderVersion, setLoaderVersion] = useLoaderVersion(minecraft, loader);
   const favourites = useFavourites();
   const { fit, error: fitError } = useFit(favourites, minecraft, loader);
   const fitting = fit && favourites.filter((f) => fit.has(f.project_id));
@@ -30,14 +32,14 @@ export function CreatePack(props: {
     // If it isn't known what fits, making the pack leaves out what doesn't.
     const items = withFavourites ? (fitting ?? favourites) : [];
     if (items.length) {
-      startPack(props.expectPack, name, minecraft, loader, items);
+      startPack(props.expectPack, name, minecraft, loader, items, loaderVersion || undefined);
       props.onClose();
       return;
     }
     setBusy(true);
     setError("");
     try {
-      props.onCreated(await api.createPack(name, minecraft, loader));
+      props.onCreated(await api.createPack(name, minecraft, loader, loaderVersion || undefined));
     } catch (e) {
       setError(String(e));
       setBusy(false);
@@ -77,6 +79,15 @@ export function CreatePack(props: {
             ))}
           </div>
         </fieldset>
+        <LoaderVersion
+          minecraft={minecraft}
+          loader={loader}
+          value={loaderVersion}
+          onChange={(version) => {
+            setLoaderVersion(version);
+            setError("");
+          }}
+        />
         {favourites.length > 0 && (
           <label className="add-favourites">
             <input

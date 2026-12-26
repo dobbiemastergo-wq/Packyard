@@ -228,7 +228,10 @@ async fn live_add_a_resource_pack_and_a_shader() {
     let api = Api::new(Endpoints::default()).unwrap();
     let store = Store::open(dir.path().join("packs")).unwrap();
     for loader in [Loader::Fabric, Loader::NeoForge] {
-        let pack = store.create(&api, "Live", "1.21.1", loader).await.unwrap();
+        let pack = store
+            .create(&api, "Live", "1.21.1", loader, None)
+            .await
+            .unwrap();
         for (kind, wanted) in [
             (Kind::ResourcePack, "Faithful 32x"),
             (Kind::Shader, "Complementary Shaders - Reimagined"),

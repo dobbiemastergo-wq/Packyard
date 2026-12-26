@@ -84,7 +84,7 @@ impl Entry {
 pub fn write(contents: &Contents) -> Result<String> {
     let refuse = || Error::msg("This pack can't be shared with a code. Export it instead.");
     if contents.files.len() > MAX_FILES
-        || !is_version(&contents.minecraft)
+        || !is_minecraft_version(&contents.minecraft)
         || !is_loader_version(contents.loader, &contents.loader_version)
     {
         return Err(refuse());
@@ -154,7 +154,7 @@ fn read_body(text: &str) -> Option<Contents> {
     let loader = *LOADERS.get(usize::from(take(&mut left, 1)?[0]))?;
     let loader_version = read_text(&mut left)?;
     if name != short_name(&name)
-        || !is_version(&minecraft)
+        || !is_minecraft_version(&minecraft)
         || !is_loader_version(loader, &loader_version)
     {
         return None;
@@ -232,6 +232,11 @@ fn is_version(text: &str) -> bool {
         && text.starts_with(|c: char| c.is_ascii_alphanumeric())
         && text.chars().all(legal)
         && !text.contains("..")
+}
+
+/// The April Fools version "3D Shareware v1.34" has spaces.
+fn is_minecraft_version(text: &str) -> bool {
+    is_version(&text.replace(' ', "_"))
 }
 
 fn is_loader_version(loader: Loader, text: &str) -> bool {

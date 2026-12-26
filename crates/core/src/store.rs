@@ -236,6 +236,7 @@ impl Store {
         name: &str,
         minecraft: &str,
         loader: Loader,
+        loader_version: Option<&str>,
     ) -> Result<Pack> {
         let name = name.trim();
         if name.is_empty() {
@@ -247,7 +248,9 @@ impl Store {
             version: "1.0.0".into(),
             minecraft: minecraft.to_owned(),
             loader,
-            loader_version: api.loader_version(loader, minecraft).await?,
+            loader_version: api
+                .chosen_loader_version(loader, minecraft, loader_version)
+                .await?,
             files: Vec::new(),
             origin: None,
         };

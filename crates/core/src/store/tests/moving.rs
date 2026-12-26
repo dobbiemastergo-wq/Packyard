@@ -133,7 +133,14 @@ impl Shop {
 
     async fn check(&self) -> MoveReport {
         let store = &self.w.store;
-        let check = store.check_move(&self.w.api, &self.pack.id, NEW, Loader::Fabric, &quiet);
+        let check = store.check_move(
+            &self.w.api,
+            &self.pack.id,
+            NEW,
+            Loader::Fabric,
+            None,
+            &quiet,
+        );
         check.await.unwrap()
     }
 
@@ -355,7 +362,7 @@ async fn refuses_an_outdated_check() {
     assert_eq!(s.mods(&s.pack).len(), 4);
     let same =
         s.w.store
-            .check_move(&s.w.api, &s.pack.id, OLD, Loader::Fabric, &quiet);
+            .check_move(&s.w.api, &s.pack.id, OLD, Loader::Fabric, None, &quiet);
     assert!(same.await.is_err());
 }
 
@@ -366,7 +373,7 @@ async fn live_move_a_pack() {
     let dir = TempDir::new().unwrap();
     let store = Store::open(dir.path()).unwrap();
     let api = Api::new(Endpoints::default()).unwrap();
-    let pack = store.create(&api, "Live", OLD, Loader::Fabric);
+    let pack = store.create(&api, "Live", OLD, Loader::Fabric, None);
     let pack = pack.await.unwrap();
     for project in ["mOgUt4GM", "AANobbMI"] {
         store
@@ -375,7 +382,7 @@ async fn live_move_a_pack() {
             .unwrap();
     }
     for (minecraft, loader) in [(NEW, Loader::Fabric), (OLD, Loader::NeoForge)] {
-        let check = store.check_move(&api, &pack.id, minecraft, loader, &quiet);
+        let check = store.check_move(&api, &pack.id, minecraft, loader, None, &quiet);
         let report = check.await.unwrap();
         println!("{report:#?}");
         let sodium = report.mods.iter().find(|m| m.title == "Sodium").unwrap();
@@ -386,4 +393,35 @@ async fn live_move_a_pack() {
             (minecraft, loader)
         );
     }
+}
+
+#[tokio::test]
+async fn changes_only_the_loader_version() {
+    let shop = Shop::new().await;
+    let (w, pack) = (&shop.w, &shop.pack);
+    let check = |version| {
+        w.store.check_move(
+            &w.api,
+            &pack.id,
+            &pack.minecraft,
+            Loader::Fabric,
+            version,
+            &quiet,
+        )
+    };
+    let has = pack.loader_version.as_str();
+    let says = check(Some(has)).await.unwrap_err().to_string();
+    assert_eq!(says, "The pack already uses these");
+
+    let builds = json!([
+        { "loader": { "version": has, "stable": true } },
+        { "loader": { "version": "0.15.0", "stable": false } },
+    ]);
+    w.server.reset().await;
+    w.get(&format!("/versions/loader/{}", pack.minecraft), builds)
+        .await;
+    let report = check(Some("0.15.0")).await.unwrap();
+    assert_eq!(report.loader_version, "0.15.0");
+    let moved = w.store.move_pack(&pack.id, &pack.minecraft, Loader::Fabric);
+    assert_eq!(moved.unwrap().pack.loader_version, "0.15.0");
 }
