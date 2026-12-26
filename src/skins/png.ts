@@ -30,6 +30,22 @@ export async function decode(skin: Pick<Skin, "png" | "arms">): Promise<Pixels> 
   return complete(data, width, height, skin.arms).pixels;
 }
 
+/** Reads a cape's image into the top half of an image as big as a skin. */
+export async function readCape(file: Blob): Promise<Pixels> {
+  const { data, width, height } = await read(file);
+  if (width !== SIZE || height !== SIZE / 2) {
+    throw new Error("A cape has to be 64 by 32 pixels");
+  }
+  const pixels = new Uint8ClampedArray(SIZE * SIZE * 4);
+  pixels.set(data);
+  return pixels;
+}
+
+export function decodeCape(png: string): Promise<Pixels> {
+  const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+  return readCape(new Blob([bytes], { type: "image/png" }));
+}
+
 export function encode(pixels: Pixels): string {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;

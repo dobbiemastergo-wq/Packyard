@@ -92,7 +92,7 @@ pub use pages::{
     Contained, Found, InstallLink, LINKS, Made, Maker, MakerKind, ModpackContents, ModpackVersion,
     PageKind,
 };
-pub use players::{Players, WornSkin};
+pub use players::{Players, WornCape, WornSkin};
 pub use project_page::{
     Donation, Member, Organization, PageLicense, Picture, ProjectPage, VersionChoice,
 };
