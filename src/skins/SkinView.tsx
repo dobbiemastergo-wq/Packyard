@@ -37,7 +37,8 @@ export function fill(host: HTMLElement, scene: SkinScene, onChange: () => void) 
 }
 
 /** A walking player that can be turned with the mouse or the arrow keys. */
-export function SkinView({ pixels, arms }: { pixels: Pixels; arms: Arms }) {
+export function SkinView(props: { pixels: Pixels; arms: Arms; cape?: Pixels | null }) {
+  const { pixels, arms, cape = null } = props;
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<SkinScene>(null);
 
@@ -62,6 +63,13 @@ export function SkinView({ pixels, arms }: { pixels: Pixels; arms: Arms }) {
     scene.current?.setSkin(pixels, arms);
     scene.current?.setVisible(everything);
   }, [pixels, arms]);
+
+  // A cape is on the back, so turn around to show it.
+  const worn = cape !== null;
+  useEffect(() => {
+    if (worn) scene.current?.face(Math.PI + 0.5);
+  }, [worn]);
+  useEffect(() => scene.current?.setCape(cape), [cape]);
 
   return (
     <div

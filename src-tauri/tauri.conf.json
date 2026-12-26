@@ -13,7 +13,7 @@
       { "title": "Packyard", "width": 1180, "height": 760, "minWidth": 820, "minHeight": 560, "theme": "Dark" }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://i.imgur.com https://raw.githubusercontent.com https://user-images.githubusercontent.com https://avatars.githubusercontent.com https://img.shields.io https://i.postimg.cc https://wsrv.nl; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://i.imgur.com https://raw.githubusercontent.com https://user-images.githubusercontent.com https://avatars.githubusercontent.com https://img.shields.io https://i.postimg.cc https://wsrv.nl https://launchercontent.mojang.com; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": {

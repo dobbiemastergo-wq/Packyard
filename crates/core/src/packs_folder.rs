@@ -22,7 +22,7 @@ use crate::{
     file_id::{FileId, identify},
     halt,
     home::{is_busy, rename},
-    store::{CACHE, is_packed},
+    store::{CACHE, can_be_shared},
 };
 
 /// Says where the packs are, if that isn't the usual place.
@@ -437,7 +437,7 @@ fn copy_one(
 
 /// For a file that has more names, so it is only there once.
 fn shared(file: &Path) -> Option<FileId> {
-    let (id, names) = is_packed(file).then(|| identify(file).ok())??;
+    let (id, names) = can_be_shared(file).then(|| identify(file).ok())??;
     (names > 1).then_some(id)
 }
 
@@ -494,13 +494,17 @@ fn look(folder: &Path) -> Result<BTreeMap<PathBuf, Found>> {
     Ok(all)
 }
 
+/// In bytes, on the drive that a folder is on or will be on.
+pub(crate) fn free_space(folder: &Path) -> Option<u64> {
+    let disks = Disks::new_with_refreshed_list().ok()?;
+    let disk = disks.iter().filter(|d| folder.starts_with(d.mount_point()));
+    let disk = disk.max_by_key(|d| d.mount_point().as_os_str().len())?;
+    Some(disk.available_space())
+}
+
 fn check_room(from: &Path, to: &Path, all: &BTreeMap<PathBuf, Found>) -> Result<()> {
-    let Ok(disks) = Disks::new_with_refreshed_list() else {
+    let Some(free) = free_space(to) else {
         return Ok(()); // Then the copying says it.
-    };
-    let disk = disks.iter().filter(|d| to.starts_with(d.mount_point()));
-    let Some(disk) = disk.max_by_key(|d| d.mount_point().as_os_str().len()) else {
-        return Ok(());
     };
     let mut seen = HashSet::new();
     let mut needed = 0;
@@ -511,7 +515,6 @@ fn check_room(from: &Path, to: &Path, all: &BTreeMap<PathBuf, Found>) -> Result<
             needed += size;
         }
     }
-    let free = disk.available_space();
     if needed > free {
         let gb = |bytes: u64| format!("{:.1} GB", bytes as f64 / 1e9);
         return Err(Error::msg(format!(

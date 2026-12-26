@@ -3,6 +3,7 @@ import type { ExpectPack } from "../App";
 import * as api from "../api";
 import { kinds } from "../contentApi";
 import { Glyph } from "../icons";
+import { LoaderVersion, useLoaderVersion } from "../LoaderVersion";
 import { Icon, Progress } from "../ui";
 import { loaderChoices, useLoaders } from "../useLoaders";
 import { type Collection, findCollection } from "./api";
@@ -81,6 +82,7 @@ function ChooseMods(props: {
   const minecraft = chosenVersion || versions[0] || "";
   const [picked, setPicked] = useState<api.Loader>(suggested?.[1] ?? "fabric");
   const { loader, exists, checking } = useLoaders(minecraft, picked);
+  const [loaderVersion, setLoaderVersion] = useLoaderVersion(minecraft, loader);
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const { fit, error } = useFit(items, minecraft, loader);
   // If it can't be checked, making the pack still leaves out what doesn't fit.
@@ -101,7 +103,7 @@ function ChooseMods(props: {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    startPack(props.expectPack, name, minecraft, loader, chosen);
+    startPack(props.expectPack, name, minecraft, loader, chosen, loaderVersion || undefined);
   }
 
   if (items.length === 0) {
@@ -141,6 +143,12 @@ function ChooseMods(props: {
               ))}
           </select>
         </label>
+        <LoaderVersion
+          minecraft={minecraft}
+          loader={loader}
+          value={loaderVersion}
+          onChange={setLoaderVersion}
+        />
         <button className="primary" disabled={checking || (!fit && !error) || !name.trim() || !chosen.length}>
           {fit || error ? `Make pack with ${chosen.length}` : "Checking what fits…"}
         </button>

@@ -34,10 +34,13 @@ pub(super) const WORLD_BACKUPS: &str = "world-backups";
 const MAX_RECENT: usize = 6;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-struct Info {
+pub(super) struct Info {
     created: i64,
     reason: String,
     by_hand: bool,
+    /// Made because the player was going to play, or had played.
+    #[serde(default)]
+    played: bool,
     /// Only backups of a whole pack can have a name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     name: Option<String>,
@@ -50,6 +53,8 @@ pub struct WorldBackup {
     pub created: i64,
     pub reason: String,
     pub by_hand: bool,
+    /// Made because the player was going to play, or had played.
+    pub played: bool,
     /// Part of a backup of the whole pack.
     pub of_pack: bool,
 }
@@ -278,11 +283,20 @@ impl Info {
             created: now.max(newest.unwrap_or(0) + 1),
             reason: reason.to_owned(),
             by_hand,
+            played: false,
             name: None,
         })
     }
 
-    fn write(&self, backup: &Path) -> Result<()> {
+    pub fn of_play(pack: &Path, reason: &str) -> Result<Self> {
+        let info = Self::new(pack, reason, false)?;
+        Ok(Self {
+            played: true,
+            ..info
+        })
+    }
+
+    pub fn write(&self, backup: &Path) -> Result<()> {
         Ok(fs::write(
             backup.join(INFO),
             serde_json::to_vec_pretty(self)?,
@@ -308,7 +322,7 @@ impl Drop for Staged {
     }
 }
 
-fn new_backup(pack: &Path) -> PathBuf {
+pub(super) fn new_backup(pack: &Path) -> PathBuf {
     pack.join(WORLD_BACKUPS).join(Uuid::new_v4().to_string())
 }
 
@@ -365,14 +379,17 @@ fn set_aside(pack: &Path, world: &str, reason: &str, for_good: bool) -> Result<P
     Ok(backup)
 }
 
-/// Deletes the oldest automatic backups of a world that is still in the pack.
-fn clean_up(pack: &Path, world: &str) {
+/// Deletes the oldest automatic backups of a world that is still in the pack. Those
+/// from playing are counted apart, because they would soon push out the others.
+pub(super) fn clean_up(pack: &Path, world: &str) {
     let all = all_backups(pack).unwrap_or_default();
-    let automatic = all
-        .iter()
-        .filter(|(b, w, _)| !b.by_hand && !b.of_pack && w == world);
-    for (old, ..) in automatic.skip(KEEP) {
-        let _ = fs::remove_dir_all(pack.join(WORLD_BACKUPS).join(&old.id));
+    for played in [false, true] {
+        let automatic = all
+            .iter()
+            .filter(|(b, w, _)| !b.by_hand && !b.of_pack && b.played == played && w == world);
+        for (old, ..) in automatic.skip(KEEP) {
+            let _ = fs::remove_dir_all(pack.join(WORLD_BACKUPS).join(&old.id));
+        }
     }
 }
 
@@ -398,6 +415,7 @@ pub(super) fn all_backups(pack: &Path) -> Result<Vec<(WorldBackup, String, PathB
                     created: info.created,
                     reason: info.name.as_ref().unwrap_or(&info.reason).clone(),
                     by_hand: info.by_hand,
+                    played: info.played,
                     of_pack,
                 };
                 let path = inside.join(&world);

@@ -9,6 +9,9 @@ import { downloads } from "./downloads/downloads";
 import { isActive } from "./downloads/queue";
 import { loadFavourites } from "./favourites/favourites";
 import { FindPacks, type FindStart } from "./FindPacks";
+import { NewsPage } from "./news/NewsPage";
+import { useReleases } from "./news/versions";
+import { backUpPlayed } from "./history/api";
 import { Logo } from "./icons";
 import { Library } from "./Library";
 import type { Viewing } from "./modPage/ModPage";
@@ -17,6 +20,7 @@ import { OpenedFile } from "./OpenedFile";
 import { importedNotice, importPack } from "./packFilesApi";
 import { PacksAway } from "./PacksAway";
 import { type Place, QuickSearch } from "./quick/QuickSearch";
+import { onGamesEnded } from "./playing";
 import { ToSetting } from "./settings/controls";
 import { packsFolder } from "./settings/packsFolderApi";
 import { SettingsPage, type SettingsTab } from "./settings/SettingsPage";
@@ -46,7 +50,7 @@ export interface ToPlay {
   world: string | null;
 }
 
-type Page = "packs" | "skins" | "screenshots" | "settings" | "storage";
+type Page = "packs" | "skins" | "screenshots" | "news" | "settings" | "storage";
 
 export function App() {
   const [packs, setPacks] = useState<api.Pack[] | null>(null);
@@ -101,6 +105,26 @@ export function App() {
     downloads.onFailure = fail;
     loadFavourites().catch(fail);
   }, [fail]);
+
+  const known = useRef(packs);
+  known.current = packs;
+  useEffect(
+    () =>
+      onGamesEnded((ids) => {
+        for (const pack of known.current?.filter((p) => ids.includes(p.id)) ?? []) {
+          downloads.run({
+            label: `Backing up the worlds of ${pack.name}`,
+            pack,
+            hide: "at first",
+            work: async (onStep) => {
+              const problem = await backUpPlayed(pack.id, "after", onStep);
+              if (problem) throw problem;
+            },
+          });
+        }
+      }),
+    [],
+  );
 
   // Counts what the player does, to know if they are only waiting.
   const actions = useRef(0);
@@ -225,6 +249,7 @@ export function App() {
     { title: "Import a pack", also: "file zip mrpack packyard curseforge", icon: "import", go: chooseImport },
     { title: "Use a code", also: "share friend", icon: "share", go: () => setUsingCode(true) },
     { title: "Skins", icon: "player", go: () => go("skins") },
+    { title: "News", also: "minecraft version update", icon: "copy", go: () => go("news") },
     { title: "Screenshots", also: "pictures", icon: "copy", go: () => go("screenshots") },
     { title: "Settings", also: "options", icon: "filter", go: () => go("settings") },
     { title: "Storage", also: "space backups clean", icon: "folder", go: () => go("storage") },
@@ -236,6 +261,7 @@ export function App() {
   }, [page]);
 
   const trials = useTrials(packs, fail);
+  const releases = useReleases();
   useOpened((opened) => {
     if (opened.kind === "play") {
       playPack(opened);
@@ -267,6 +293,9 @@ export function App() {
           </button>
           <button aria-pressed={page === "skins"} onClick={() => go("skins")}>
             Skins
+          </button>
+          <button aria-pressed={page === "news"} onClick={() => go("news")}>
+            News{releases.fresh && <span className="new-dot" aria-label="new Minecraft version" />}
           </button>
           <button aria-pressed={page === "screenshots"} onClick={() => go("screenshots")}>
             Screenshots
@@ -300,6 +329,14 @@ export function App() {
           <Suspense>
             <SkinsPage onNotice={setNotice} onError={fail} />
           </Suspense>
+        ) : page === "news" ? (
+          <NewsPage
+            packs={packs ?? []}
+            versions={releases.versions}
+            onSeen={releases.seen}
+            onOpenPack={openPack}
+            onError={fail}
+          />
         ) : page === "screenshots" ? (
           <ScreenshotsPage packs={packs ?? []} onNotice={setNotice} onError={fail} />
         ) : page === "storage" ? (

@@ -3,6 +3,7 @@ import type { ExpectPack, Notice } from "./App";
 import { type Loader, loaderNames, type Pack } from "./api";
 import { loaderChoices } from "./useLoaders";
 import { downloads, useJob, waitingFor } from "./downloads/downloads";
+import { LoaderVersion, useLoaderVersion } from "./LoaderVersion";
 import { MinecraftVersion } from "./MinecraftVersion";
 import * as api from "./moveApi";
 import { Dialog, Icon, Progress, Status } from "./ui";
@@ -10,6 +11,11 @@ import "./changeVersion.css";
 
 const mods = (n: number) => (n === 1 ? "1 mod" : `${n} mods`);
 const name = (target: api.Target) => `${loaderNames[target.loader]} ${target.minecraft}`;
+/** Also says which loader version, when nothing else changes. */
+const changed = (pack: Pack, report: api.MoveReport) =>
+  report.minecraft === pack.minecraft && report.loader === pack.loader
+    ? `${name(report)} with loader ${report.loader_version}`
+    : name(report);
 
 const KEY = "change version";
 const CHECKING = "Checking the mods";
@@ -38,6 +44,9 @@ function ChangeDialog(props: Props & { onClose: () => void }) {
   const { pack, onClose } = props;
   const [minecraft, setMinecraft] = useState(pack.minecraft);
   const [loader, setLoader] = useState<Loader>(pack.loader);
+  const unchanged = minecraft === pack.minecraft && loader === pack.loader;
+  const now = unchanged ? pack.loader_version : "";
+  const [loaderVersion, setLoaderVersion] = useLoaderVersion(minecraft, loader, now);
   const [report, setReport] = useState<api.MoveReport | null>(null);
   const job = useJob(KEY, pack.id);
   const [error, setError] = useState("");
@@ -55,21 +64,25 @@ function ChangeDialog(props: Props & { onClose: () => void }) {
       check: true,
       hide: "after",
       key: KEY,
-      work: (onStep) => api.checkMove(pack.id, { minecraft, loader }, onStep),
+      work: (onStep) => api.checkMove(
+          pack.id,
+          { minecraft, loader, loaderVersion: loaderVersion || undefined },
+          onStep,
+        ),
       done: setReport,
       failed: (e) => setError(String(e)),
     });
   }
 
-  function change(target: api.Target) {
+  function change(target: api.MoveReport) {
     downloads.run({
-      label: `Changing to ${name(target)}`,
+      label: `Changing to ${changed(pack, target)}`,
       pack,
       work: (onStep) => api.movePack(pack.id, target, onStep),
       done: (moved) => {
         props.onChange(moved.pack);
         props.onNotice({
-          text: `${pack.name} is now on ${name(target)}. You can undo it under Updates.`,
+          text: `${pack.name} is now on ${changed(pack, target)}. You can undo it under Updates.`,
           stay: true,
         });
       },
@@ -89,10 +102,10 @@ function ChangeDialog(props: Props & { onClose: () => void }) {
     onClose();
   }
 
-  const same = minecraft === pack.minecraft && loader === pack.loader;
+  const same = unchanged && (loader === "vanilla" || loaderVersion === pack.loader_version);
   return (
     <Dialog
-      title={report ? `${pack.name} on ${name(report)}` : "Change version"}
+      title={report ? `${pack.name} on ${changed(pack, report)}` : "Change version"}
       onClose={onClose}
     >
       {error && (
@@ -141,6 +154,13 @@ function ChangeDialog(props: Props & { onClose: () => void }) {
               ))}
             </div>
           </fieldset>
+          <LoaderVersion
+            minecraft={minecraft}
+            loader={loader}
+            value={loaderVersion}
+            current={unchanged ? pack.loader_version : undefined}
+            onChange={setLoaderVersion}
+          />
           <p>You first see which mods work on it. Nothing changes yet.</p>
           <div className="buttons">
             <button type="button" onClick={onClose}>
@@ -160,7 +180,7 @@ function Report(props: {
   pack: Pack;
   report: api.MoveReport;
   onBack: () => void;
-  onChange: (target: api.Target) => void;
+  onChange: (target: api.MoveReport) => void;
   onCopy: (target: api.Target, name: string, worlds: boolean) => void;
 }) {
   const { pack, report } = props;

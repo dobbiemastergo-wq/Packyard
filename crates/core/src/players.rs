@@ -26,6 +26,14 @@ pub struct WornSkin {
     pub png: String,
 }
 
+/// A cape as someone wears it now.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct WornCape {
+    pub name: String,
+    /// The image as base64.
+    pub png: String,
+}
+
 #[derive(Deserialize)]
 struct Player {
     id: Uuid,
@@ -52,6 +60,8 @@ struct Wearing {
 struct Textures {
     #[serde(rename = "SKIN")]
     skin: Option<Texture>,
+    #[serde(rename = "CAPE")]
+    cape: Option<Texture>,
 }
 
 #[derive(Deserialize)]
@@ -107,6 +117,33 @@ impl Players {
     }
 
     pub async fn skin(&self, name: &str) -> Result<WornSkin> {
+        let (player, textures) = self.wearing(name).await?;
+        let Some(skin) = textures.skin else {
+            return Err(Error::msg(format!(
+                "{} wears one of Minecraft's standard skins, so there is no skin to copy",
+                player.name
+            )));
+        };
+        let slim = skin.metadata.and_then(|m| m.model).as_deref() == Some("slim");
+        Ok(WornSkin {
+            png: self.image(&skin.url).await?,
+            name: player.name,
+            arms: if slim { Arms::Slim } else { Arms::Classic },
+        })
+    }
+
+    pub async fn cape(&self, name: &str) -> Result<WornCape> {
+        let (player, textures) = self.wearing(name).await?;
+        let Some(cape) = textures.cape else {
+            return Err(Error::msg(format!("{} isn't wearing a cape", player.name)));
+        };
+        Ok(WornCape {
+            png: self.image(&cape.url).await?,
+            name: player.name,
+        })
+    }
+
+    async fn wearing(&self, name: &str) -> Result<(Friend, Textures)> {
         let player = self.find(name).await?;
         let id = player.uuid.simple().to_string();
         let found = self.get(&self.profiles, &id).await?;
@@ -118,16 +155,15 @@ impl Players {
             .decode(&textures.ok_or_else(unreadable)?.value)
             .map_err(|_| unreadable())?;
         let wearing: Wearing = serde_json::from_slice(&textures)?;
-        let Some(skin) = wearing.textures.skin else {
-            return Err(Error::msg(format!(
-                "{} wears one of Minecraft's standard skins, so there is no skin to copy",
-                player.name
-            )));
-        };
+        Ok((player, wearing.textures))
+    }
 
+    /// An image from Mojang's answer, as base64.
+    async fn image(&self, url: &str) -> Result<String> {
+        let unreadable = || Error::msg("Mojang's answer about this player couldn't be understood");
         // Only the file's name is taken from the answer, so that the image
         // always comes from Mojang's own server, over HTTPS.
-        let file = skin.url.rsplit('/').next().unwrap_or_default();
+        let file = url.rsplit('/').next().unwrap_or_default();
         if file.is_empty() || !file.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(unreadable());
         }
@@ -139,12 +175,7 @@ impl Players {
         {
             return Err(unreadable());
         }
-        let slim = skin.metadata.and_then(|m| m.model).as_deref() == Some("slim");
-        Ok(WornSkin {
-            name: player.name,
-            arms: if slim { Arms::Slim } else { Arms::Classic },
-            png: BASE64_STANDARD.encode(image.bytes().await?),
-        })
+        Ok(BASE64_STANDARD.encode(image.bytes().await?))
     }
 
     /// Gives nothing when the service says that it doesn't exist.
@@ -224,6 +255,18 @@ mod tests {
             let error = players.skin(name).await.unwrap_err().to_string();
             assert!(error.contains(reason), "{name}: {error}");
         }
+    }
+
+    #[tokio::test]
+    async fn finds_a_players_cape() {
+        let cape = json!({ "CAPE": { "url": "http://elsewhere.example/texture/12ef" } });
+        let (_server, players) = world(cape).await;
+        let worn = players.cape("knight").await.unwrap();
+        assert_eq!(worn.png, BASE64_STANDARD.encode("image"));
+
+        let (_server, players) = world(json!({})).await;
+        let error = players.cape("knight").await.unwrap_err().to_string();
+        assert!(error.contains("isn't wearing a cape"), "{error}");
     }
 
     #[tokio::test]

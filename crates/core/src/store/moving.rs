@@ -128,11 +128,14 @@ impl Store {
         id: &str,
         minecraft: &str,
         loader: Loader,
+        chosen: Option<&str>,
         progress: Progress<'_>,
     ) -> Result<MoveReport> {
         let folder = self.folder(id)?;
         let before = read_pack(&folder)?;
-        if before.minecraft == minecraft && before.loader == loader {
+        let chosen = chosen.filter(|v| !v.is_empty());
+        let same = before.minecraft == minecraft && before.loader == loader;
+        if same && chosen.is_none_or(|v| v == before.loader_version) {
             return Err(Error::msg("The pack already uses these"));
         }
         if !self.missing(id)?.is_empty() {
@@ -140,10 +143,10 @@ impl Store {
                 "This pack is still missing files. Add or skip those first.",
             ));
         }
-        let mut loader_version = api.loader_version(loader, minecraft).await?;
+        let mut loader_version = api.chosen_loader_version(loader, minecraft, chosen).await?;
         // The same Fabric Loader runs every Minecraft version, so it never has to go back.
         let newer = is_newer(&before.loader_version, &loader_version);
-        if loader == Loader::Fabric && before.loader == loader && newer {
+        if chosen.is_none() && loader == Loader::Fabric && before.loader == loader && newer {
             loader_version = before.loader_version.clone();
         }
         let mut target = Pack {

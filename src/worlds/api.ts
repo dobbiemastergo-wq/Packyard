@@ -46,6 +46,22 @@ export interface Land {
   choices: { seconds: number; chunks: number; bytes: number }[];
 }
 
+export interface Area {
+  /** Such as `minecraft:overworld`. */
+  dimension: string;
+  /** The middle, in blocks. */
+  x: number;
+  z: number;
+  /** How many chunks it goes on to every side: 1, 3, 7 or 15. */
+  reach: number;
+}
+
+export interface AreaChoices {
+  dimensions: { id: string; name: string }[];
+  /** Where the player is now, in blocks. */
+  standing: { dimension: string; x: number; z: number } | null;
+}
+
 export interface Map {
   path: string;
   /** Names of the worlds in it. */
@@ -112,11 +128,14 @@ export const playWithFriends = (
 export const worldDetails = (id: string, world: string) =>
   invoke<WorldDetails>("world_details", { id, world });
 
-/** These three make a backup of the world first. */
+/** These four make a backup of the world first. */
 export const changeWorldSettings = (id: string, world: string, changes: WorldChanges) =>
   invoke<void>("change_world_settings", { id, world, changes });
 export const restoreInventory = (id: string, world: string, backup: string) =>
   invoke<void>("restore_inventory", { id, world, backup });
+/** Gives whether all of the area was in the backup. What wasn't stays as it is. */
+export const restoreArea = (id: string, world: string, backup: string, area: Area) =>
+  invoke<boolean>("restore_area", { id, world, backup, area });
 export const makeWorldSmaller = (
   id: string,
   world: string,
@@ -126,6 +145,15 @@ export const makeWorldSmaller = (
 
 export const carriedInBackup = (id: string, world: string, backup: string) =>
   invoke<Carried[]>("carried_in_backup", { id, world, backup });
+export const areaChoices = (id: string, world: string, backup: string) =>
+  invoke<AreaChoices>("area_choices", { id, world, backup });
+/** False when the player closes the file picker. */
+export const saveWorldZip = (
+  id: string,
+  world: string,
+  name: string,
+  onStep: (step: Step) => void,
+) => invoke<boolean>("save_world_zip", { id, world, name, progress: reporting(onStep) });
 export const worldLand = (id: string, world: string, onStep: (step: Step) => void) =>
   invoke<Land>("world_land", { id, world, progress: reporting(onStep) });
 

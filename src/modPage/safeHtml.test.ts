@@ -108,5 +108,7 @@ it("tells websites and pictures from other addresses", () => {
 it("has the same picture sites as the security policy", () => {
   const policy = config.app.security.csp.match(/img-src ([^;]+)/)![1];
   const hosts = [...pictureHosts, service].map((host) => `https://${host}`);
-  expect(policy.split(" ")).toEqual(["'self'", "data:", ...hosts]);
+  // The news shows Mojang's pictures, which descriptions can't.
+  const news = "https://launchercontent.mojang.com";
+  expect(policy.split(" ")).toEqual(["'self'", "data:", ...hosts, news]);
 });

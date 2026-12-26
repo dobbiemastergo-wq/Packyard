@@ -1076,6 +1076,13 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await page.getByText("Home is back to how it was", { exact: false }).waitFor();
     assert.equal(readFileSync(region, "utf8"), "old");
 
+    const zip = join(shared, "Home.zip");
+    await button("More for Home").click();
+    await button("Save as zip").click();
+    chooseFile(zip);
+    await page.getByText("Home was saved as a zip", { exact: false }).waitFor();
+    assert.ok(existsSync(zip));
+
     await button("More for Home").click();
     await button("Delete world").click();
     await button("Delete world").click();
@@ -1137,6 +1144,13 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
 
     const question = page.getByRole("dialog", { name: `Keep ${title}?` });
     await question.waitFor();
+    const reasons = () =>
+      readdirSync(join(folder, "world-backups"))
+        .filter((name) => !name.startsWith("."))
+        .map((name) => readFileSync(join(folder, "world-backups", name, "backup.json"), "utf8"));
+    await until("the worlds to be backed up after playing", () =>
+      reasons().some((text) => text.includes("After you played")),
+    );
     await page.screenshot({ path: join(screenshots, "keep-or-undo.png") });
     await question.getByRole("button", { name: "Undo" }).click();
     const undo = page.getByRole("dialog", { name: `Undo ${title}?` });
@@ -1181,7 +1195,8 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await button("Open storage").click();
     const pack = page.getByRole("region", { name: "First pack" });
     await pack.locator("summary").click();
-    for (const box of await pack.getByRole("checkbox", { name: /^Home/ }).all()) await box.check();
+    // Every world that was there when the game stopped has one.
+    for (const box of await pack.getByRole("checkbox", { name: /^(Home|World)\b/ }).all()) await box.check();
     await page.screenshot({ path: join(screenshots, "storage.png"), fullPage: true });
     await page.getByRole("button", { name: /^Delete \d+ backups? \(/ }).click();
     await page.getByRole("dialog").getByRole("button", { name: /^Delete backup/ }).click();
@@ -1554,6 +1569,34 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     assert.ok(existsSync(worldShortcut), "the shortcut is on the desktop");
     await page.screenshot({ path: join(screenshots, "world.png") });
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+    // One chunk with a number in it, which isn't compressed.
+    const chunk = (number) => {
+      const file = Buffer.alloc(3 * 4096);
+      file.writeUInt32BE((2 << 8) | 1, 0);
+      const data = Buffer.from([10, 0, 0, 1, 0, 1, 97, number, 0]);
+      file.writeUInt32BE(data.length + 1, 8192);
+      file[8196] = 3;
+      data.copy(file, 8197);
+      return file;
+    };
+    const region = join(home, "region", "r.0.0.mca");
+    mkdirSync(join(home, "region"), { recursive: true });
+    writeFileSync(region, chunk(1));
+    await button("More for My house").click();
+    await button("Backups").click();
+    await button("Back up now").click();
+    await page.getByText("My house was backed up").waitFor();
+    writeFileSync(region, chunk(2));
+    await button("More for My house").click();
+    await button("Backups").click();
+    await page.getByRole("button", { name: /^Only an area of/ }).first().click();
+    await page.getByLabel("Middle, X").fill("5");
+    await page.getByLabel("Middle, Z").fill("-3");
+    await page.screenshot({ path: join(screenshots, "only-an-area.png") });
+    await button("Bring it back").click();
+    await page.getByText("The area around 5, -3 is back", { exact: false }).waitFor();
+    assert.deepEqual(readFileSync(region), chunk(1));
 
     doubleClick(worldShortcut);
     await until("the shortcut to play the world", () => joining()?.lastUsed !== lastUsed);

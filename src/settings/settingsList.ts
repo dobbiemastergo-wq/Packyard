@@ -36,6 +36,7 @@ export const appSettings: (Listed & { tab: SettingsTab })[] = [
   { title: "Options for new packs", also: "keys keybinds controls", tab: "minecraft" },
   { title: "Theme", also: "look light dark mode", tab: "look" },
   { title: "Colour", also: "look color accent", tab: "look" },
+  { title: "World backups", also: "automatic save before after playing", tab: "general" },
   { title: "Crashes", also: "explain", tab: "general" },
   { title: "Pack files", also: "mrpack open double-click", tab: "general" },
   { title: "Install buttons on Modrinth", also: "links", tab: "general" },

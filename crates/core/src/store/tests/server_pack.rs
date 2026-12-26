@@ -228,7 +228,7 @@ async fn an_empty_server_pack_is_not_made() {
 async fn makes_a_server_without_a_mod_loader() {
     let w = World::new().await;
     w.server_services().await;
-    let created = w.store.create(&w.api, "P", "1.21.1", Loader::Vanilla);
+    let created = w.store.create(&w.api, "P", "1.21.1", Loader::Vanilla, None);
     let pack = created.await.unwrap();
     let (made, zip) = w.make_server(&pack, true).await.unwrap();
     assert_eq!(made, ServerPack::default());
@@ -344,7 +344,7 @@ async fn downloads_the_server_once() {
 
     let w = World::new().await;
     w.server_services().await;
-    let created = w.store.create(&w.api, "P", "1.21.1", Loader::Vanilla);
+    let created = w.store.create(&w.api, "P", "1.21.1", Loader::Vanilla, None);
     let (_, zip) = w.make_server(&created.await.unwrap(), true).await.unwrap();
     let folder = w.dir.path().join("server");
     unzip(&zip, &folder);
@@ -388,7 +388,10 @@ async fn live_server(minecraft: &str, loader: Loader, java: u32, mods: &[&str]) 
     let dir = TempDir::new().unwrap();
     let api = Api::new(Endpoints::default()).unwrap();
     let store = Store::open(dir.path().join("packs")).unwrap();
-    let pack = store.create(&api, "Live", minecraft, loader).await.unwrap();
+    let pack = store
+        .create(&api, "Live", minecraft, loader, None)
+        .await
+        .unwrap();
     for project in mods {
         store
             .add(&api, &pack.id, Kind::Mod, project, false, &quiet)

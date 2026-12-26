@@ -89,3 +89,5 @@ dialog:has(.new-skin) { width: min(760px, 94vw); }
   .skins { grid-template-columns: minmax(0, 1fr) 280px; }
   .editor { grid-template-columns: minmax(0, 1fr) 290px; }
 }
+dialog:has(.ready-skins) { width: min(760px, 94vw); }
+.ready-skins { max-height: 60vh; overflow: auto; }

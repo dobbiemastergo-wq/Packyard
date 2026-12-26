@@ -4,6 +4,7 @@ import * as api from "./api";
 import { downloads, useJobs } from "./downloads/downloads";
 import { changing, type Task } from "./downloads/queue";
 import { Glyph } from "./icons";
+import { backUpPlayed } from "./history/api";
 import { LowMemory } from "./LowMemory";
 import { stopped, usePlaying } from "./playing";
 import { checkMemory, type MemoryCheck } from "./settings/api";
@@ -14,14 +15,22 @@ const playKey = (id: string) => `play ${id}`;
 
 /**
  * Most of the time this takes a moment. The first time with a mod loader can take
- * minutes, and then it's in the download list.
+ * minutes, and then it's in the download list. Worlds are backed up first.
  */
 export function prepareToPlay<T>(pack: api.Pack, task: Pick<Task<T>, "work" | "done">) {
   return downloads.run({
-    label: `Setting up ${api.loaderNames[pack.loader]} for ${pack.name}`,
+    label: `Getting ${pack.name} ready to play`,
     key: playKey(pack.id),
     hide: "at first",
-    ...task,
+    work: async (onStep) => {
+      const problem = await backUpPlayed(pack.id, "before", onStep);
+      return { problem, result: await task.work(onStep) };
+    },
+    done: async ({ problem, result }) => {
+      await task.done?.(result);
+      // No reason not to play, but the player has to know.
+      if (problem) downloads.onFailure(`${problem} You can still play.`);
+    },
   });
 }
 
@@ -212,7 +221,6 @@ export function PlayButton(props: {
   const starting = busy || launcher.busy;
   let text = "Play";
   if (busy && change) text = "Starts after download…";
-  else if (preparing && !preparing.hidden) text = `Setting up ${api.loaderNames[pack.loader]}…`;
   else if (starting || preparing) text = "Getting ready…";
   if (props.small) {
     return (

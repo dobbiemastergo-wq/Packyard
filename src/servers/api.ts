@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { reporting, type Step } from "../api";
+import { type Pack, reporting, type Step } from "../api";
 
 export interface Server {
   name: string;
@@ -36,6 +36,34 @@ export const saveServer = (id: string, old: string | null, name: string, address
   invoke<void>("save_server", { id, old, name, address });
 export const removeServer = (id: string, address: string) =>
   invoke<void>("remove_server", { id, address });
+export interface PublicServer {
+  project_id: string;
+  name: string;
+  summary: string;
+  icon_url: string | null;
+  address: string;
+  /** How many were on it when Modrinth last looked. */
+  players: number | null;
+  content:
+    | { kind: "modpack"; project: string; version: string; name: string }
+    | { kind: "vanilla"; minecraft: string };
+}
+
+export interface ServerPage {
+  hits: PublicServer[];
+  /** Where the next page starts. */
+  next: number;
+  total_hits: number;
+}
+
+export const publicServers = (text: string, offset: number) =>
+  invoke<ServerPage>("public_servers", { text, offset });
+/** Makes a pack with what the server is played with, and the server in it. */
+export const addPublicServer = (
+  { name, address, content }: PublicServer,
+  onStep: (step: Step) => void,
+) =>
+  invoke<Pack>("add_public_server", { name, address, content, progress: reporting(onStep) });
 /** Returns the name of the installation to pick in the official launcher. */
 export const joinServer = (id: string, { name, address }: Server, onStep: (step: Step) => void) =>
   invoke<string>("join_server", { id, name, address, progress: reporting(onStep) });
