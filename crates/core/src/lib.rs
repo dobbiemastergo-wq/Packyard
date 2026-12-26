@@ -40,6 +40,7 @@ mod modpacks;
 mod modrinth_app;
 mod mrpack;
 mod nbt;
+mod news;
 mod other_apps;
 mod other_packs;
 mod pack_format;
@@ -86,6 +87,7 @@ pub use link_type::LinkType;
 pub use model::{Dependency, DependencyKind, Loader, Pack, PackFile};
 pub use modrinth_app::ModrinthApp;
 pub use mrpack::{Preview, preview};
+pub use news::NewsItem;
 pub use other_apps::{App, AppPack, OtherApps};
 pub use packs_folder::{NewPlace, PacksFolder};
 pub use pages::{

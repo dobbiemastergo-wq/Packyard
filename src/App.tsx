@@ -9,6 +9,8 @@ import { downloads } from "./downloads/downloads";
 import { isActive } from "./downloads/queue";
 import { loadFavourites } from "./favourites/favourites";
 import { FindPacks, type FindStart } from "./FindPacks";
+import { NewsPage } from "./news/NewsPage";
+import { useReleases } from "./news/versions";
 import { backUpPlayed } from "./history/api";
 import { Logo } from "./icons";
 import { Library } from "./Library";
@@ -48,7 +50,7 @@ export interface ToPlay {
   world: string | null;
 }
 
-type Page = "packs" | "skins" | "screenshots" | "settings" | "storage";
+type Page = "packs" | "skins" | "screenshots" | "news" | "settings" | "storage";
 
 export function App() {
   const [packs, setPacks] = useState<api.Pack[] | null>(null);
@@ -247,6 +249,7 @@ export function App() {
     { title: "Import a pack", also: "file zip mrpack packyard curseforge", icon: "import", go: chooseImport },
     { title: "Use a code", also: "share friend", icon: "share", go: () => setUsingCode(true) },
     { title: "Skins", icon: "player", go: () => go("skins") },
+    { title: "News", also: "minecraft version update", icon: "copy", go: () => go("news") },
     { title: "Screenshots", also: "pictures", icon: "copy", go: () => go("screenshots") },
     { title: "Settings", also: "options", icon: "filter", go: () => go("settings") },
     { title: "Storage", also: "space backups clean", icon: "folder", go: () => go("storage") },
@@ -258,6 +261,7 @@ export function App() {
   }, [page]);
 
   const trials = useTrials(packs, fail);
+  const releases = useReleases();
   useOpened((opened) => {
     if (opened.kind === "play") {
       playPack(opened);
@@ -289,6 +293,9 @@ export function App() {
           </button>
           <button aria-pressed={page === "skins"} onClick={() => go("skins")}>
             Skins
+          </button>
+          <button aria-pressed={page === "news"} onClick={() => go("news")}>
+            News{releases.fresh && <span className="new-dot" aria-label="new Minecraft version" />}
           </button>
           <button aria-pressed={page === "screenshots"} onClick={() => go("screenshots")}>
             Screenshots
@@ -322,6 +329,14 @@ export function App() {
           <Suspense>
             <SkinsPage onNotice={setNotice} onError={fail} />
           </Suspense>
+        ) : page === "news" ? (
+          <NewsPage
+            packs={packs ?? []}
+            versions={releases.versions}
+            onSeen={releases.seen}
+            onOpenPack={openPack}
+            onError={fail}
+          />
         ) : page === "screenshots" ? (
           <ScreenshotsPage packs={packs ?? []} onNotice={setNotice} onError={fail} />
         ) : page === "storage" ? (
