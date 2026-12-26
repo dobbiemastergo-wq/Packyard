@@ -74,6 +74,18 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
     return () => observer.disconnect();
   }, [world]);
 
+  // Listened for here, as React's own can't keep the page from scrolling along.
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setZoom((z) => Math.min(zooms.length - 1, Math.max(0, z + Math.sign(e.deltaY))));
+    };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [world]);
+
   const left = middle[0] - (size.width / 2) * bpp;
   const top = middle[1] - (size.height / 2) * bpp;
   const visible: [number, number][] = [];
@@ -171,7 +183,6 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
           <div
             className="mapbox world-map"
             ref={box}
-            onWheel={(e) => closer(e.deltaY > 0 ? 1 : -1)}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { x: e.clientX, y: e.clientY, from: middle };

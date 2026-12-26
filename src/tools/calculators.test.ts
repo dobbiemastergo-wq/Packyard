@@ -1,10 +1,8 @@
 import { expect, test } from "vitest";
-import { blocks as palette, mainColours, matching } from "./palette";
 import { makeArt, needed, place } from "./mapArt";
 import { choose, mapBlocks, mapColours } from "./mapBlocks";
 import { blockColour } from "./blockColours";
 import { amount, blockName, visible } from "./builds";
-import { give as banner, patterns } from "./banner";
 import { give, summon } from "./commands";
 import { cheapest, clash, enchantments, items, steps } from "./anvil";
 import { across, finds } from "./portals";
@@ -84,13 +82,6 @@ test("writes commands the way each version wants them", () => {
   expect(summon({ mob: "cow", name: "", marks: [], baby: false }, "new")).toBe("/summon minecraft:cow ~ ~ ~");
 });
 
-test("writes a banner as a command", () => {
-  expect(banner("white", [])).toBe("/give @p minecraft:white_banner");
-  expect(banner("white", [{ pattern: "cross", colour: "red" }])).toBe(
-    '/give @p minecraft:white_banner[banner_patterns=[{pattern:"minecraft:cross",color:"red"}]]',
-  );
-  expect(Object.keys(patterns)).toHaveLength(32);
-});
 
 test("says what to carry", () => {
   expect(amount(5, 64)).toBe("5");
@@ -100,7 +91,7 @@ test("says what to carry", () => {
 });
 
 test("draws only the blocks that can be seen", () => {
-  const solid = { name: "", size: [3, 3, 3] as [number, number, number], palette: ["air", "stone"], blocks: Array(27).fill(1), materials: [] };
+  const solid = { name: "", size: [3, 3, 3] as [number, number, number], palette: ["air", "stone"], states: ["air", "stone"], blocks: Array(27).fill(1), materials: [] };
   expect(visible(solid, 3)).toHaveLength(26);
   expect(visible(solid, 1)).toHaveLength(9);
   expect(blockColour("minecraft:red_wool")).not.toBe(blockColour("redstone_block"));
@@ -133,13 +124,6 @@ test("turns a picture into blocks", () => {
   expect(clear.blocks[0]).toBe(-1);
 });
 
-test("finds blocks that look like a colour", () => {
-  expect(matching("#e9ecec", "farm", 1)[0].block).toBe("white_wool");
-  expect(matching("#62ede4", "survival", 3).some((m) => m.block === "diamond_block")).toBe(false);
-  expect(matching("#62ede4", "rare", 1)[0].block).toBe("diamond_block");
-  expect(mainColours([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 9, 9, 9, 0], 5)).toEqual(["#ff0000", "#0000ff"]);
-  expect(palette.every(([, colour]) => /^#[0-9a-f]{6}$/.test(colour))).toBe(true);
-});
 
 test("stepped art shades on a map as it does in the preview", () => {
   const blocks = choose("survival", "blocks", new Set());

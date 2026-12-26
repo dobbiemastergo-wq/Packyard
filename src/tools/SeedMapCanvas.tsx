@@ -35,6 +35,8 @@ interface Props {
   markers: { key: string; at: Point; place?: Place; content: ReactNode }[];
   /** The block and biome under the mouse. */
   onPoint: (at: Point, biome: number | undefined) => void;
+  /** A point that was right-clicked. */
+  onPick: (at: Point) => void;
   children: ReactNode;
 }
 
@@ -209,7 +211,12 @@ export function SeedMapCanvas(props: Props) {
         ref={canvas}
         tabIndex={0}
         aria-label="Map. Move with the arrow keys, zoom with plus and minus."
+        onContextMenu={(e) => {
+          e.preventDefault();
+          props.onPick(toWorld(e.nativeEvent.offsetX, e.nativeEvent.offsetY));
+        }}
         onPointerDown={(e) => {
+          if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, y: e.clientY, camera };
         }}

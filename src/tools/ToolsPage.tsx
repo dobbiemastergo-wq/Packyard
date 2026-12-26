@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { BannerPage } from "./BannerPage";
 import { BuildPage } from "./BuildPage";
 import type { Build } from "./builds";
 import { Circles } from "./Circles";
@@ -7,13 +6,12 @@ import { CommandsPage } from "./CommandsPage";
 import { Enchant } from "./Enchant";
 import { MapArtPage } from "./MapArtPage";
 import { Art } from "./Picture";
-import { PalettePage } from "./PalettePage";
 import { Portals } from "./PortalPage";
 import { SeedMap } from "./SeedMap";
 import { WorldMapPage } from "./WorldMapPage";
 import "./tools.css";
 
-type Tool = "seed" | "circles" | "portals" | "enchant" | "banner" | "commands" | "preview" | "materials" | "mapart" | "palette" | "world";
+type Tool = "seed" | "circles" | "portals" | "enchant" | "commands" | "preview" | "materials" | "mapart" | "world";
 
 const groups: { title: string; tools: { tool: Tool; art: string; name: string; about: string }[] }[] = [
   {
@@ -22,9 +20,7 @@ const groups: { title: string; tools: { tool: Tool; art: string; name: string; a
       { tool: "preview", art: "preview", name: "Schematic preview", about: "Turn a build around and look inside it." },
       { tool: "materials", art: "materials", name: "Material list", about: "How many stacks and shulker boxes a build needs." },
       { tool: "circles", art: "circles", name: "Circles and domes", about: "Where each block goes, layer by layer." },
-      { tool: "palette", art: "palette", name: "Block palette", about: "Blocks that match a colour or a picture." },
       { tool: "mapart", art: "mapart", name: "Map art", about: "Turn a picture into art on in-game maps." },
-      { tool: "banner", art: "banner", name: "Banner designer", about: "Design a banner and get the steps to make it." },
     ],
   },
   {
@@ -52,9 +48,7 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
   if (open === "preview" || open === "materials")
     return <BuildPage show={open} build={build} onBuild={setBuild} onShow={setOpen} onBack={back} onError={props.onError} />;
   if (open === "world") return <WorldMapPage onBack={back} onError={props.onError} />;
-  if (open === "palette") return <PalettePage onBack={back} onError={props.onError} />;
   if (open === "mapart") return <MapArtPage onBack={back} onError={props.onError} />;
-  if (open === "banner") return <BannerPage onBack={back} onError={props.onError} />;
   if (open === "commands") return <CommandsPage onBack={back} onError={props.onError} />;
   return (
     <main>
