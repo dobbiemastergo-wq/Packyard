@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ColourPicker } from "../ColourPicker";
 import { blockName } from "./builds";
+import { dataUrl } from "./dataUrl";
 import { presets, type Preset } from "./mapBlocks";
 import { mainColours, matching } from "./palette";
 import { ToolHead } from "./ToolHead";
@@ -14,9 +15,7 @@ export function PalettePage(props: { onBack: () => void; onError: (error: unknow
   const open = (file: File | undefined) => {
     if (!file) return;
     const image = new Image();
-    const url = URL.createObjectURL(file);
     image.onload = () => {
-      URL.revokeObjectURL(url);
       // Small is enough to see which colours there are most of.
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 64;
@@ -24,8 +23,8 @@ export function PalettePage(props: { onBack: () => void; onError: (error: unknow
       context.drawImage(image, 0, 0, 64, 64);
       setFromPicture(mainColours(context.getImageData(0, 0, 64, 64).data, 5));
     };
-    image.onerror = () => (URL.revokeObjectURL(url), props.onError("That file isn't a picture"));
-    image.src = url;
+    image.onerror = () => props.onError("That file isn't a picture");
+    dataUrl(file).then((url) => (image.src = url), props.onError);
   };
   const shown = fromPicture.length ? fromPicture : [colour];
 
