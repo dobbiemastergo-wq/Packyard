@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+import { give as banner, patterns } from "./banner";
+import { give, summon } from "./commands";
 import { cheapest, clash, enchantments, items, steps } from "./anvil";
 import { across, finds } from "./portals";
 import { blocksIn, layers, stacks } from "./shapes";
@@ -63,4 +65,24 @@ test("finds the cheapest anvil order", () => {
   expect(order.reduce((sum, s) => sum + s.levels, 0)).toBe(sword.total);
   expect(order.every((s) => s.levels <= 39)).toBe(true);
   expect(sword.result.item).toBe(true);
+});
+
+test("writes commands the way each version wants them", () => {
+  const sword = { target: "@p", item: "Diamond sword", count: 1, name: 'The "one"', enchantments: [{ key: "sharpness", level: 5 }], unbreakable: false };
+  expect(give(sword, "new")).toBe('/give @p minecraft:diamond_sword[enchantments={"minecraft:sharpness":5},custom_name="The \\"one\\""] 1');
+  expect(give(sword, "mid")).toBe(
+    `/give @p minecraft:diamond_sword[enchantments={levels:{"minecraft:sharpness":5}},custom_name='{"text":"The \\\\"one\\\\""}'] 1`,
+  );
+  expect(give({ ...sword, name: "" }, "old")).toBe('/give @p minecraft:diamond_sword{Enchantments:[{id:"minecraft:sharpness",lvl:5s}]} 1');
+  expect(give({ ...sword, item: "no[t" }, "new")).toBeNull();
+  expect(summon({ mob: "zombie", name: "", marks: ["NoAI"], baby: true }, "new")).toBe("/summon minecraft:zombie ~ ~ ~ {NoAI:1b,IsBaby:1b}");
+  expect(summon({ mob: "cow", name: "", marks: [], baby: false }, "new")).toBe("/summon minecraft:cow ~ ~ ~");
+});
+
+test("writes a banner as a command", () => {
+  expect(banner("white", [])).toBe("/give @p minecraft:white_banner");
+  expect(banner("white", [{ pattern: "cross", colour: "red" }])).toBe(
+    '/give @p minecraft:white_banner[banner_patterns=[{pattern:"minecraft:cross",color:"red"}]]',
+  );
+  expect(Object.keys(patterns)).toHaveLength(32);
 });
