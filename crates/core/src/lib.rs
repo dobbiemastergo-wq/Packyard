@@ -57,6 +57,7 @@ mod settings;
 mod share_code;
 mod shortcut;
 mod skins;
+mod speed;
 mod store;
 mod versions;
 
@@ -110,10 +111,10 @@ pub use store::{
     Origin, OwnPicture, PackChange, PackInfo, PackList, PackScreenshot, PackSettingsPage,
     PackVersion, PlayTime, PlayedWorld, Problem, RecentServer, RecentWorld, Removal, Repaired,
     Risk, RuleChange, RunState, Schematic, Screenshot, Search, SearchStep, SearchedMod, Server,
-    SettingsCopy, ShaderMod, ShareCode, SharedPack, Snapshot, Sorted, Source, StartFrom, Started,
-    Store, StoredBackup, StoredPack, Suggestion, Suspect, Switched, Trial, Unchecked, Update,
-    UpdateReport, Waiting, WholeApplied, WholeChoices, WholeReport, WorldBackup, WorldChanges,
-    WorldDetails, WorldInfo, WorldRule,
+    SettingsCopy, ShaderMod, ShareCode, SharedPack, SlowMod, Snapshot, Sorted, Source, SpeedRun,
+    StartFrom, Started, Store, StoredBackup, StoredPack, Suggestion, Suspect, Switched, Trial,
+    Unchecked, Update, UpdateReport, Waiting, WholeApplied, WholeChoices, WholeReport, WorldBackup,
+    WorldChanges, WorldDetails, WorldInfo, WorldRule,
 };
 
 /// Called with (files finished, files in total) while downloads run.

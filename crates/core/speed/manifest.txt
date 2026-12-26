@@ -1,0 +1,3 @@
+Agent-Class: packyard.speed.Agent
+Can-Retransform-Classes: true
+Boot-Class-Path: packyard-speed.jar
