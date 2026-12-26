@@ -28,7 +28,6 @@ pub(super) const BACKUPS: &str = "backups";
 pub(super) const INFO: &str = "backup.json";
 pub(super) const WORLDS: &str = "saves";
 /// Worlds can be large, so only this many automatic backups are kept.
-pub(super) const KEEP: usize = 5;
 const MAX_NAME: usize = 60;
 
 /// A change that is under way, and what is left to clean up after one.
@@ -122,7 +121,7 @@ impl Store {
             discard_snapshot(&folder, &backup);
         }
         put_back?;
-        clean_up(&folder);
+        clean_up(&folder, self.kept_backups());
         Ok(pack)
     }
 
@@ -253,9 +252,9 @@ pub(super) fn discard_snapshot(folder: &Path, snapshot: &Snapshot) {
 
 /// Deletes the oldest automatic backups. One that can't be deleted now is tried
 /// again next time.
-pub(super) fn clean_up(folder: &Path) {
+pub(super) fn clean_up(folder: &Path, keep: usize) {
     let all = list(folder).unwrap_or_default();
-    for old in all.iter().filter(|s| !s.stays()).skip(KEEP) {
+    for old in all.iter().filter(|s| !s.stays()).skip(keep) {
         discard_snapshot(folder, old);
     }
 }

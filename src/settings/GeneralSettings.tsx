@@ -19,8 +19,8 @@ export function GeneralSettings(props: {
     <>
       <About onError={props.onError} />
       <Setting
-        title="World backups"
-        text="Only of worlds that changed. The last five of each world stay."
+        title="Backups"
+        text="Worlds are only backed up when they changed. Your own backups are never deleted."
       >
         {backups && (
           <>
@@ -34,6 +34,19 @@ export function GeneralSettings(props: {
               checked={backups.after}
               onChange={(after) => setBackups({ ...backups, after })}
             />
+            <label>
+              Automatic backups to keep{" "}
+              <select
+                value={backups.keep}
+                onChange={(e) => setBackups({ ...backups, keep: Number(e.target.value) })}
+              >
+                {[3, 5, 10, 20, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
           </>
         )}
       </Setting>

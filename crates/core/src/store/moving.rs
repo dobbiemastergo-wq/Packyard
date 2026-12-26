@@ -209,7 +209,7 @@ impl Store {
             discard_snapshot(&folder, &backup);
             return Err(error);
         }
-        clean_up(&folder);
+        clean_up(&folder, self.kept_backups());
         let _ = fs::remove_dir_all(cache);
         Ok(Applied {
             pack: plan.after,
