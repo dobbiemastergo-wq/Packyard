@@ -2,11 +2,17 @@
 
 use std::{fs, path::Path};
 
-use modwright_core::{Error, LogFile, LogText, PlayTime, Result, Screenshot, WorldInfo};
-use tauri::{AppHandle, ipc::Response};
+use modwright_core::{
+    Error, LogFile, LogText, PlayBackups, PlayMoment, PlayTime, Result, Screenshot, Store,
+    WorldInfo,
+};
+use tauri::{
+    AppHandle,
+    ipc::{Channel, Response},
+};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::App;
+use crate::{App, Step, reporter};
 
 #[tauri::command]
 pub async fn list_worlds(app: App<'_>, id: String) -> Result<Vec<WorldInfo>> {
@@ -16,6 +22,35 @@ pub async fn list_worlds(app: App<'_>, id: String) -> Result<Vec<WorldInfo>> {
 #[tauri::command]
 pub async fn back_up_world(app: App<'_>, id: String, world: String) -> Result<()> {
     app.store.lock().await.back_up_world(&id, &world)
+}
+
+#[tauri::command]
+pub async fn play_backups(app: App<'_>) -> Result<PlayBackups> {
+    app.store.lock().await.play_backups()
+}
+
+#[tauri::command]
+pub async fn save_play_backups(app: App<'_>, choices: PlayBackups) -> Result<()> {
+    app.store.lock().await.save_play_backups(choices)
+}
+
+/// Backs up the worlds that changed, if the player wants that now. Returns what went
+/// wrong, because that is no reason not to play. Only stopping it is an error.
+#[tauri::command]
+pub async fn back_up_played(
+    app: App<'_>,
+    id: String,
+    moment: PlayMoment,
+    progress: Channel<Step>,
+) -> Result<Option<String>> {
+    let store = app.store.lock().await.claim(&id)?;
+    let report = reporter(progress.clone());
+    let work = move |store: &Store| store.back_up_played(&id, moment, &report);
+    match app.downloads.change(&progress, store, work).await {
+        Ok(()) => Ok(None),
+        Err(Error::Stopped) => Err(Error::Stopped),
+        Err(error) => Ok(Some(error.to_string())),
+    }
 }
 
 #[tauri::command]

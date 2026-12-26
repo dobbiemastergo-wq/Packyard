@@ -29,12 +29,12 @@ pub struct Carried {
 }
 
 /// The player that the game uses in a world you play on your own.
-struct Player {
+pub(super) struct Player {
     /// Inside the world's folder.
     file: PathBuf,
     path: &'static [&'static str],
     data: Vec<u8>,
-    about: Nbt,
+    pub about: Nbt,
     /// Goes up with nearly every version of Minecraft.
     version: Option<i64>,
 }
@@ -74,7 +74,7 @@ fn unreadable() -> Error {
     Error::msg("What the player carries couldn't be read. The world or the backup may be damaged.")
 }
 
-fn backup_of(pack: &Path, world: &str, backup: &str) -> Result<PathBuf> {
+pub(super) fn backup_of(pack: &Path, world: &str, backup: &str) -> Result<PathBuf> {
     let mut all = all_backups(pack)?.into_iter();
     let found = all.find(|(b, w, _)| b.id == backup && w == world);
     let (.., path) = found.ok_or_else(|| Error::msg("That backup no longer exists"))?;
@@ -82,7 +82,7 @@ fn backup_of(pack: &Path, world: &str, backup: &str) -> Result<PathBuf> {
 }
 
 impl Player {
-    fn of(world: &Path) -> Result<Self> {
+    pub fn of(world: &Path) -> Result<Self> {
         let file = PathBuf::from("level.dat");
         let data = nbt::unzipped(&world.join(&file)).ok_or_else(unreadable)?;
         let read = Nbt::parse(&data).ok_or_else(unreadable)?;

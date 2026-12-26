@@ -15,6 +15,7 @@ use super::*;
 use crate::{Endpoints, Kind, Launcher, Wanted};
 
 mod adding;
+mod area;
 mod bring_over;
 mod by_hand;
 mod changing_worlds;
@@ -39,6 +40,7 @@ mod moving;
 mod once;
 mod origin;
 mod pages;
+mod playing_backups;
 mod repairing;
 mod server_pack;
 mod servers;

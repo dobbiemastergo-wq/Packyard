@@ -11,6 +11,7 @@ import { loadFavourites } from "./favourites/favourites";
 import { FindPacks, type FindStart } from "./FindPacks";
 import { NewsPage } from "./news/NewsPage";
 import { useReleases } from "./news/versions";
+import { backUpPlayed } from "./history/api";
 import { Logo } from "./icons";
 import { Library } from "./Library";
 import type { Viewing } from "./modPage/ModPage";
@@ -19,6 +20,7 @@ import { OpenedFile } from "./OpenedFile";
 import { importedNotice, importPack } from "./packFilesApi";
 import { PacksAway } from "./PacksAway";
 import { type Place, QuickSearch } from "./quick/QuickSearch";
+import { onGamesEnded } from "./playing";
 import { ToSetting } from "./settings/controls";
 import { packsFolder } from "./settings/packsFolderApi";
 import { SettingsPage, type SettingsTab } from "./settings/SettingsPage";
@@ -103,6 +105,26 @@ export function App() {
     downloads.onFailure = fail;
     loadFavourites().catch(fail);
   }, [fail]);
+
+  const known = useRef(packs);
+  known.current = packs;
+  useEffect(
+    () =>
+      onGamesEnded((ids) => {
+        for (const pack of known.current?.filter((p) => ids.includes(p.id)) ?? []) {
+          downloads.run({
+            label: `Backing up the worlds of ${pack.name}`,
+            pack,
+            hide: "at first",
+            work: async (onStep) => {
+              const problem = await backUpPlayed(pack.id, "after", onStep);
+              if (problem) throw problem;
+            },
+          });
+        }
+      }),
+    [],
+  );
 
   // Counts what the player does, to know if they are only waiting.
   const actions = useRef(0);

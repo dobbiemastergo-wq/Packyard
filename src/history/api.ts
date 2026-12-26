@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { reporting, type Step } from "../api";
 
 export interface WorldBackup {
   id: string;
@@ -55,9 +56,27 @@ export interface PlayTime {
   last_played: number | null;
 }
 
+/** When worlds are backed up by themselves. */
+export interface PlayBackups {
+  before: boolean;
+  after: boolean;
+}
+
 export const listWorlds = (id: string) => invoke<World[]>("list_worlds", { id });
 export const backUpWorld = (id: string, world: string) =>
   invoke<void>("back_up_world", { id, world });
+export const playBackups = () => invoke<PlayBackups>("play_backups");
+export const savePlayBackups = (choices: PlayBackups) =>
+  invoke<void>("save_play_backups", { choices });
+/**
+ * Backs up the worlds that changed, if the player wants that at this moment. Gives
+ * what went wrong, and only fails when it is stopped or something else is busy.
+ */
+export const backUpPlayed = (
+  id: string,
+  moment: "before" | "after",
+  onStep: (step: Step) => void,
+) => invoke<string | null>("back_up_played", { id, moment, progress: reporting(onStep) });
 export const restoreWorld = (id: string, world: string, backup: string) =>
   invoke<void>("restore_world", { id, world, backup });
 /** Gives the name of the copy's folder. */

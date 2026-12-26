@@ -15,11 +15,11 @@ let timer: ReturnType<typeof setTimeout>;
 let round = 0;
 
 function set(now: readonly string[]) {
-  const ended = running.some((id) => !now.includes(id));
-  if (!ended && now.every((id) => running.includes(id))) return;
+  const ended = running.filter((id) => !now.includes(id));
+  if (!ended.length && now.every((id) => running.includes(id))) return;
   running = now;
   for (const listener of [...listeners]) listener();
-  if (ended) window.dispatchEvent(new Event(GAME_ENDED));
+  if (ended.length) window.dispatchEvent(new CustomEvent(GAME_ENDED, { detail: ended }));
 }
 
 async function check(mine: number) {
@@ -43,6 +43,20 @@ function subscribe(listener: () => void) {
 
 export const usePlaying = (id: string) =>
   useSyncExternalStore(subscribe, () => running.includes(id));
+
+/**
+ * Keeps looking, whatever page is open, and hears the packs whose game has stopped.
+ * Returns what ends it.
+ */
+export function onGamesEnded(hear: (ids: string[]) => void) {
+  const listener = (event: Event) => hear((event as CustomEvent<string[]>).detail);
+  window.addEventListener(GAME_ENDED, listener);
+  const unsubscribe = subscribe(() => {});
+  return () => {
+    window.removeEventListener(GAME_ENDED, listener);
+    unsubscribe();
+  };
+}
 
 /** Shows it right away after stopping a game, instead of at the next check. */
 export const stopped = (id: string) => set(running.filter((other) => other !== id));
