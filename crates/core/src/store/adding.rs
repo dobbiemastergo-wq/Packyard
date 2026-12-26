@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use super::{
     Store,
-    backups::{Change, clean_up, create, discard_snapshot},
+    backups::{Change, clean_up, create, discard_snapshot, only_looks},
     download_all,
     fitting::{Fit, make_fit},
     read_pack, resource_packs,
@@ -185,7 +185,7 @@ impl Store {
         let kind = wanted.kind.unwrap_or(Kind::Mod);
         let project = wanted.project.clone().unwrap_or_default();
         let version = wanted.version.clone();
-        let folder = self.ready(id)?;
+        let folder = self.ready_for(id, kind != Kind::Mod)?;
         let pack = read_pack(&folder)?;
         if resolve::installed(&pack, &project) {
             return Err(Error::msg(format!(
@@ -205,6 +205,10 @@ impl Store {
                 }
                 ShaderMod::Ready | ShaderMod::Unavailable => {}
             }
+        }
+        // Adding or switching on a shader mod has to wait for the game to close.
+        if wanted.len() > 1 || !switch_on.is_empty() {
+            self.ready(id)?;
         }
         let mut have = HashMap::new();
         if let Some(earlier) = &earlier {
@@ -238,19 +242,20 @@ impl Store {
     /// needed now. Then it has to be prepared again.
     pub fn finish_add(&self, adding: &Adding) -> Result<Option<AddOutcome>> {
         // The game may have been started while the download ran.
-        let folder = self.ready(&adding.before.id)?;
+        let gathered = &adding.gathered;
+        let changes = gathered.fit.changes(&adding.before);
+        let paths = gathered.files.iter().map(|f| f.path.as_str());
+        let folder = self.ready_for(&adding.before.id, changes.is_empty() && only_looks(paths))?;
         let mut pack = read_pack(&folder)?;
         if pack != adding.before {
             return Ok(None);
         }
         let game = folder.join("files");
-        let gathered = &adding.gathered;
         let others = gathered.files.iter();
         let others = others.filter(|f| f.project_id.as_ref() != Some(&adding.project));
         let also_added = others.map(|f| f.title.clone()).collect();
         let mut notes = gathered.notes.clone();
         notes.extend(gathered.fit.notes(&pack));
-        let changes = gathered.fit.changes(&pack);
         let backup = if changes.is_empty() {
             None
         } else {

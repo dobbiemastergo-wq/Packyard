@@ -388,7 +388,6 @@ async fn only_blames_the_internet_when_that_can_be_it() {
     }
 }
 
-#[cfg(unix)]
 #[tokio::test]
 async fn leaves_a_pack_alone_while_its_game_runs() {
     let w = World::new().await;
@@ -397,8 +396,25 @@ async fn leaves_a_pack_alone_while_its_game_runs() {
     w.titles(&["a", "b"]).await;
     let pack = w.pack().await;
     let pack = w.add(&pack, "a").await.unwrap().pack;
-    let mut game = std::process::Command::new("sh")
-        .args(["-c", "read wait; true", "sh", "--gameDir"])
+    // A resource pack, listed by hand.
+    let mut look = pack.files[0].clone();
+    look.path = "resourcepacks/r.zip".into();
+    fs::create_dir_all(w.file(&pack, "resourcepacks")).unwrap();
+    fs::write(w.file(&pack, &look.path), "r").unwrap();
+    let mut pack = pack;
+    pack.files.push(look);
+    let listed = w.dir.path().join("packs").join(&pack.id).join("pack.json");
+    fs::write(listed, serde_json::to_vec(&pack).unwrap()).unwrap();
+    let pack = w.store.get(&pack.id).unwrap();
+
+    // Stands in for the game: it waits, with a game folder on its command line.
+    let (shell, args): (_, &[&str]) = if cfg!(windows) {
+        ("cmd", &["/k", "rem", "--gameDir"])
+    } else {
+        ("sh", &["-c", "read wait; true", "sh", "--gameDir"])
+    };
+    let mut game = std::process::Command::new(shell)
+        .args(args)
         .arg(w.store.game_folder(&pack.id).unwrap())
         .stdin(std::process::Stdio::piped())
         .spawn()
@@ -416,6 +432,19 @@ async fn leaves_a_pack_alone_while_its_game_runs() {
     }
     assert_eq!(w.store.get(&pack.id).unwrap(), pack);
     assert!(w.file(&pack, "mods/a.jar").exists());
+
+    // Resource packs and shaders aren't needed to run, so those can change.
+    let look = "resourcepacks/r.zip".to_owned();
+    let on = std::slice::from_ref(&look);
+    w.store.switch(&pack.id, on, true).unwrap();
+    w.store.switch(&pack.id, on, false).unwrap();
+    assert!(w.file(&pack, "resourcepacks/r.zip.disabled").exists());
+    let off = "resourcepacks/r.zip.disabled".to_owned();
+    w.store.switch(&pack.id, &[off], true).unwrap();
+    w.store
+        .remove_file(&pack.id, "resourcepacks/r.zip")
+        .unwrap();
+    assert!(!w.file(&pack, "resourcepacks/r.zip").exists());
 
     game.kill().unwrap();
     game.wait().unwrap();

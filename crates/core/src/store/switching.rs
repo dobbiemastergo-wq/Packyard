@@ -5,9 +5,12 @@ use std::{fs, path::PathBuf};
 
 use serde::Serialize;
 
-use super::{Store, adding::is_shader_mod, read_pack, resource_packs, write_pack};
+use super::{
+    Store, adding::is_shader_mod, backups::only_looks, read_pack, resource_packs, write_pack,
+};
 use crate::{
-    Error, Kind, Pack, PackFile, Result, kind::OFF, paths::safe_relative, resolve::required,
+    Error, Kind, Pack, PackFile, Result, kind::OFF, paths::safe_relative, playing,
+    resolve::required,
 };
 
 #[derive(Debug, Serialize)]
@@ -22,7 +25,10 @@ impl Store {
     /// resource pack that is off keeps its name, so it can also be switched on in
     /// the game.
     pub fn switch(&self, id: &str, paths: &[String], on: bool) -> Result<Switched> {
-        let folder = self.ready(id)?;
+        let folder = self.ready_for(id, only_looks(paths.iter().map(String::as_str)))?;
+        // The running game overwrites its settings, so there the file itself has to
+        // be switched off.
+        let live = playing().iter().any(|p| p == id);
         let mut pack = read_pack(&folder)?;
         let game = folder.join("files");
         let is_look = |f: &PackFile| Kind::of(f) == Some(Kind::ResourcePack);
@@ -58,13 +64,18 @@ impl Store {
             }
         }
 
+        // A shader may need its shader mod, which can't change while the game runs.
+        if !only_looks(chosen.iter().map(|&i| pack.files[i].path.as_str())) {
+            self.ready(id)?;
+        }
+
         let mut moves = Moves::default();
         let mut looks = Vec::new();
         for i in chosen {
             let file = &mut pack.files[i];
             if is_look(file) {
                 looks.push(switched(&file.path, true));
-                if file.is_on() {
+                if file.is_on() && (on || !live) {
                     continue;
                 }
             }
@@ -131,7 +142,13 @@ impl Moves {
         if let Some(folder) = to.parent() {
             fs::create_dir_all(folder)?;
         }
-        fs::rename(&from, &to)?;
+        fs::rename(&from, &to).map_err(|error| {
+            let name = from.file_name().unwrap_or_default().to_string_lossy();
+            Error::msg(format!(
+                "Couldn't change {name}. Minecraft or another program may be using it. Turn it \
+                 off in the game or close the game, then try again. ({error})"
+            ))
+        })?;
         self.0.push((from, to));
         Ok(())
     }

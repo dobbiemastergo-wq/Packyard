@@ -136,6 +136,20 @@ impl Store {
         Ok(folder)
     }
 
+    /// Like `ready`, but shaders and resource packs can also be changed while the
+    /// game runs. It doesn't need them to start, unlike mods.
+    pub(super) fn ready_for(&self, id: &str, only_looks: bool) -> Result<PathBuf> {
+        if !only_looks {
+            return self.ready(id);
+        }
+        let folder = self.free(id)?;
+        if is_searching(&folder) {
+            return self.ready(id);
+        }
+        recover(&folder)?;
+        Ok(folder)
+    }
+
     /// The same, also while part of the pack is set aside to find a broken mod.
     pub(super) fn unused(&self, id: &str) -> Result<PathBuf> {
         let folder = self.free(id)?;
@@ -145,6 +159,11 @@ impl Store {
         recover(&folder)?;
         Ok(folder)
     }
+}
+
+/// Whether all of these paths are shaders or resource packs.
+pub(super) fn only_looks<'a>(mut paths: impl Iterator<Item = &'a str>) -> bool {
+    paths.all(|p| p.starts_with("resourcepacks/") || p.starts_with("shaderpacks/"))
 }
 
 /// Swaps the folders of a pack for those in a backup.
