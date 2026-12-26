@@ -1,12 +1,13 @@
 //! Commands for the servers a player has been on.
 
 use modwright_core::{
-    Address, Destination, Launcher, RecentServer, Result, Server, ServerStatus, open_launcher,
+    Address, Destination, Launcher, Loader, Pack, RecentServer, Result, Server, ServerContent,
+    ServerPage, ServerStatus, open_launcher,
 };
 
 use tauri::ipc::Channel;
 
-use crate::{App, Step};
+use crate::{App, Step, game_settings, reporter};
 
 #[tauri::command]
 pub async fn list_servers(app: App<'_>, id: String) -> Result<Vec<Server>> {
@@ -18,6 +19,48 @@ pub async fn list_servers(app: App<'_>, id: String) -> Result<Vec<Server>> {
 pub async fn recent_servers(app: App<'_>) -> Result<Vec<RecentServer>> {
     let store = app.store.lock().await.clone();
     in_background(move || store.recent_servers()).await
+}
+
+#[tauri::command]
+pub async fn public_servers(app: App<'_>, text: String, offset: u32) -> Result<ServerPage> {
+    app.api.public_servers(&text, offset).await
+}
+
+/// Makes a pack with what a public server is played with, and the server in it.
+#[tauri::command]
+pub async fn add_public_server(
+    app: App<'_>,
+    name: String,
+    address: String,
+    content: ServerContent,
+    progress: Channel<Step>,
+) -> Result<Pack> {
+    let store = app.store.lock().await.clone();
+    let report = reporter(progress.clone());
+    let work = async {
+        match &content {
+            ServerContent::Modpack { version, .. } => {
+                store
+                    .install_modpack_version(&app.api, version, &report)
+                    .await
+            }
+            ServerContent::Vanilla { minecraft } => {
+                store
+                    .create(&app.api, &name, minecraft, Loader::Vanilla, None)
+                    .await
+            }
+        }
+    };
+    let pack = app.downloads.run(&progress, work).await?;
+    let store = app.store.lock().await;
+    game_settings::start(&store, &pack);
+    // A modpack can come with the server in its list already.
+    let listed = store.servers(&pack.id)?;
+    let address: Address = address.parse()?;
+    if !listed.iter().any(|s| s.address == address.to_string()) {
+        store.save_server(&pack.id, None, &name, &address.to_string())?;
+    }
+    Ok(pack)
 }
 
 /// Who is on a server. Nothing if it doesn't answer.

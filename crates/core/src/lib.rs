@@ -33,6 +33,7 @@ mod level;
 #[cfg(windows)]
 mod link_type;
 mod loaders;
+mod log_link;
 mod minecraft;
 mod model;
 mod modpacks;
@@ -48,6 +49,7 @@ mod paths;
 mod players;
 mod privacy;
 mod project_page;
+mod public_servers;
 mod resolve;
 mod rules;
 mod search;
@@ -94,6 +96,7 @@ pub use players::{Players, WornSkin};
 pub use project_page::{
     Donation, Member, Organization, PageLicense, Picture, ProjectPage, VersionChoice,
 };
+pub use public_servers::{PublicServer, ServerContent, ServerPage};
 pub use resolve::Wanted;
 pub use search::{Filter, Sort};
 pub use server_pack::ServerPack;

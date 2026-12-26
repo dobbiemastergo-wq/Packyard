@@ -71,6 +71,7 @@ function LogDialog(props: {
   const [copied, setCopied] = useState(false);
   const [problems, setProblems] = useState(false);
   const [wanted, setWanted] = useState("");
+  const [link, setLink] = useState<"ask" | "uploading" | { url: string } | null>(null);
   const box = useRef<HTMLPreElement>(null);
 
   useEffect(() => {
@@ -91,6 +92,19 @@ function LogDialog(props: {
   useEffect(() => {
     if (isLog && box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [isLog, found, problems, wanted]);
+
+  async function upload() {
+    setLink("uploading");
+    setError("");
+    try {
+      const url = await api.shareLog(packId, log.name);
+      setLink({ url });
+      await navigator.clipboard.writeText(url).catch(() => {});
+    } catch (e) {
+      setLink(null);
+      setError(String(e));
+    }
+  }
 
   async function copy(text: string) {
     try {
@@ -152,7 +166,23 @@ function LogDialog(props: {
             </p>
           </>
         )}
+        {(link === "ask" || link === "uploading") && (
+          <div className="log-link" role="group" aria-label="Make a link">
+            <span>This puts the log on mclo.gs, where anyone with the link can read it.</span>
+            <button disabled={link === "uploading"} onClick={() => void upload()}>
+              {link === "uploading" ? "Uploading…" : "Upload"}
+            </button>
+          </div>
+        )}
+        {typeof link === "object" && link && (
+          <p className="log-link" role="status">
+            The link is copied: <code>{link.url}</code>
+          </p>
+        )}
         <div className="buttons">
+          <button disabled={!found || link !== null} onClick={() => setLink("ask")}>
+            Get a link
+          </button>
           <button disabled={!found} onClick={() => found && void copy(found.text)}>
             {copied ? "Copied" : "Copy to share"}
           </button>
