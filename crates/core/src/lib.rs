@@ -5,7 +5,6 @@
 mod advancements;
 mod api;
 mod archive;
-mod block_textures;
 mod build_file;
 mod collection;
 mod config;
@@ -69,7 +68,6 @@ mod versions;
 
 pub use advancements::{Advancement, AdvancementTab};
 pub use api::{Api, Endpoints, Project, SearchHit, SearchPage, Version};
-pub use block_textures::block_textures;
 pub use build_file::{Build, Material, Plan, open_build};
 pub use collection::{Collection, Item};
 pub use config::{ConfigSetting, ConfigValue};
