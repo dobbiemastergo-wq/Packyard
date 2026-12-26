@@ -21,8 +21,6 @@ export const deleteSkin = (id: string) => invoke<void>("delete_skin", { id });
 /** A skin as a player wears it now. */
 export type WornSkin = Omit<Skin, "id">;
 export const playerSkin = (name: string) => invoke<WornSkin>("player_skin", { name });
-export const playerCape = (name: string) =>
-  invoke<{ name: string; png: string }>("player_cape", { name });
 /** Gives the name of the saved file, or null when the player closed the file picker. */
 export const exportSkin = (id: string) => invoke<string | null>("export_skin", { id });
 export const showExportedSkin = () => invoke<void>("show_exported_skin");

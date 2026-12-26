@@ -22,7 +22,6 @@ import {
   type Face,
   type FaceName,
   type Layer,
-  faces as boxFaces,
   layout,
   type Part,
   type PartName,
@@ -100,8 +99,6 @@ export class SkinScene {
   );
   private raycaster = new Raycaster();
   private arms: Arms | null = null;
-  private capeTexture = new DataTexture(new Uint8Array(SIZE * SIZE * 4), SIZE, SIZE);
-  private cape: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
 
   private yaw = 0.5;
   private pitch = 0.12;
@@ -110,7 +107,6 @@ export class SkinScene {
 
   constructor() {
     this.texture.colorSpace = SRGBColorSpace;
-    this.capeTexture.colorSpace = SRGBColorSpace;
     this.outline.renderOrder = 1;
     this.scene.add(this.player);
   }
@@ -120,35 +116,9 @@ export class SkinScene {
       this.arms = arms;
       this.clear();
       for (const part of layout(arms)) this.add(part);
-      if (this.cape) this.player.add(this.cape);
     }
     (this.texture.image.data as Uint8Array).set(pixels);
     this.texture.needsUpdate = true;
-  }
-
-  /** Hangs a cape on the player's back, or takes it off. */
-  setCape(pixels: Pixels | null) {
-    if (pixels && !this.cape) {
-      const part: Part = {
-        name: "body",
-        layer: "base",
-        size: [10, 16, 1],
-        centre: [0, 0, 0],
-        faces: boxFaces([0, 0], [10, 16, 1]),
-      };
-      const material = new MeshBasicMaterial({ map: this.capeTexture, vertexColors: true });
-      this.cape = new Mesh(boxGeometry(part), material);
-      // Its outside faces backwards, and it hangs a little away from the legs.
-      // Turned around first, then tipped, so that the bottom swings backwards.
-      this.cape.rotation.set(-0.15, Math.PI, 0, "YXZ");
-      this.cape.position.set(0, 16.2, -3.8);
-      this.player.add(this.cape);
-    }
-    if (this.cape) this.cape.visible = pixels !== null;
-    if (pixels) {
-      (this.capeTexture.image.data as Uint8Array).set(pixels);
-      this.capeTexture.needsUpdate = true;
-    }
   }
 
   setVisible({ parts, outer, grid }: Visible) {
@@ -246,9 +216,6 @@ export class SkinScene {
   dispose() {
     this.canvas.remove();
     this.clear();
-    this.cape?.geometry.dispose();
-    this.cape?.material.dispose();
-    this.capeTexture.dispose();
     this.outline.geometry.dispose();
     for (const item of [this.texture, this.base, this.outer, this.lines, this.outline.material]) {
       item.dispose();

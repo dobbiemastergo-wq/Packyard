@@ -17,8 +17,8 @@ export const steps = [
     text: "Worlds that changed are backed up before and after you play. You can bring back a whole world or one area, or save a world as a zip for a friend.",
   },
   {
-    title: "Skins and capes",
-    text: "Under Skins you can make a skin, pick a ready-made one or copy a player's, and try a cape on it.",
+    title: "Skins",
+    text: "Under Skins you can make a skin, pick a ready-made one or copy a player's.",
   },
   {
     title: "When something goes wrong",
