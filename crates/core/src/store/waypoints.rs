@@ -1,0 +1,179 @@
+//! Puts places of the seed map in the waypoint files of Xaero's Minimap.
+
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+use serde::Deserialize;
+
+use super::{Store, worlds::existing};
+use crate::{Error, MapDimension, Result};
+
+/// A place to mark.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Waypoint {
+    pub name: String,
+    pub x: i32,
+    pub z: i32,
+}
+
+const HEADER: &str = "#\n#waypoint:name:initials:x:y:z:color:disabled:type:set:rotate_on_tp:tp_yaw:visibility_type:destination\n#\n";
+
+/// Whether the pack has the mod that shows them.
+fn has_minimap(game: &Path) -> bool {
+    let mods = fs::read_dir(game.join("mods")).into_iter().flatten();
+    mods.flatten().any(|file| {
+        let name = file.file_name().to_string_lossy().to_lowercase();
+        name.contains("xaero") && name.contains("minimap") && name.ends_with(".jar")
+    })
+}
+
+/// The mod's name for a world's folder.
+fn folder_of(world: &str) -> String {
+    world
+        .replace('_', "%us%")
+        .replace('/', "%fs%")
+        .replace('\\', "%bs%")
+        .replace('[', "%lb%")
+        .replace(']', "%rb%")
+}
+
+/// The file to add to. Older versions of the mod keep them somewhere else.
+fn file_of(game: &Path, world: &str, dimension: MapDimension) -> PathBuf {
+    let old = game.join("XaeroWaypoints");
+    let new = game.join("xaero").join("minimap");
+    let root = if !new.is_dir() && old.is_dir() {
+        old
+    } else {
+        new
+    };
+    let dimension = match dimension {
+        MapDimension::Overworld => "dim%0",
+        MapDimension::Nether => "dim%-1",
+        MapDimension::End => "dim%1",
+    };
+    let folder = root.join(folder_of(world)).join(dimension);
+    let usual = folder.join("mw$default_1.txt");
+    if usual.is_file() {
+        return usual;
+    }
+    let mut others: Vec<PathBuf> = fs::read_dir(&folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|file| file.path())
+        .filter(|path| path.extension().is_some_and(|e| e == "txt"))
+        .collect();
+    others.sort();
+    others.into_iter().next().unwrap_or(usual)
+}
+
+/// The file with these places added, and how many were new.
+fn add(mut text: String, places: &[Waypoint]) -> (String, usize) {
+    if text.is_empty() {
+        text = HEADER.into();
+    } else if !text.ends_with('\n') {
+        text.push('\n');
+    }
+    let mut added = 0;
+    for place in places {
+        // A colon would end the name.
+        let name = place.name.replace([':', '\n', '\r'], " ");
+        let there = text.lines().any(|line| {
+            let parts: Vec<&str> = line.split(':').collect();
+            parts.len() > 5
+                && parts[1] == name
+                && parts[3] == place.x.to_string()
+                && parts[5] == place.z.to_string()
+        });
+        if there {
+            continue;
+        }
+        let initial = name.chars().next().unwrap_or('X').to_uppercase();
+        // `~` is a height that isn't known, and 14 is yellow.
+        text.push_str(&format!(
+            "waypoint:{name}:{initial}:{}:~:{}:14:false:0:gui.xaero_default:false:0:0:false\n",
+            place.x, place.z
+        ));
+        added += 1;
+    }
+    (text, added)
+}
+
+impl Store {
+    /// Adds places to the minimap of a world. Returns how many weren't there yet.
+    pub fn send_waypoints(
+        &self,
+        id: &str,
+        world: &str,
+        dimension: MapDimension,
+        places: &[Waypoint],
+    ) -> Result<usize> {
+        let pack = self.folder(id)?;
+        existing(&pack, world)?;
+        let game = pack.join("files");
+        if !has_minimap(&game) {
+            return Err(Error::msg("Add Xaero's Minimap to this pack first"));
+        }
+        let file = file_of(&game, world, dimension);
+        let before = match fs::read_to_string(&file) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+            // Never written over if it can't be read.
+            Err(e) => return Err(Error::msg(format!("Couldn't read the waypoints: {e}"))),
+        };
+        let (after, added) = add(before, places);
+        if added > 0 {
+            if let Some(folder) = file.parent() {
+                fs::create_dir_all(folder)?;
+            }
+            fs::write(&file, after)?;
+        }
+        Ok(added)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn place(name: &str, x: i32) -> Waypoint {
+        Waypoint {
+            name: name.into(),
+            x,
+            z: -20,
+        }
+    }
+
+    #[test]
+    fn adds_each_place_once_and_keeps_what_was_there() {
+        let mine = "waypoint:Home:H:1:64:2:4:false:0:gui.xaero_default:false:0:0:false";
+        let (text, added) = add(mine.into(), &[place("Village", 100), place("A: b", 5)]);
+        assert_eq!(added, 2);
+        assert!(text.starts_with(mine));
+        assert!(text.contains("waypoint:Village:V:100:~:-20:14:"));
+        assert!(text.contains("waypoint:A  b:A:5:~:-20:14:"));
+        let (again, added) = add(text.clone(), &[place("Village", 100)]);
+        assert_eq!((again, added), (text, 0));
+        assert!(add(String::new(), &[]).0.starts_with("#\n#waypoint"));
+    }
+
+    #[test]
+    fn finds_the_file_of_old_and_new_versions() {
+        let game = tempfile::tempdir().unwrap();
+        let game = game.path();
+        assert!(!has_minimap(game));
+        fs::create_dir_all(game.join("mods")).unwrap();
+        fs::write(game.join("mods/Xaeros_Minimap_25.jar"), "").unwrap();
+        assert!(has_minimap(game));
+
+        let nether = MapDimension::Nether;
+        let new = file_of(game, "My_World", nether);
+        assert!(new.ends_with("xaero/minimap/My%us%World/dim%-1/mw$default_1.txt"));
+        fs::create_dir_all(game.join("XaeroWaypoints/w/dim%0")).unwrap();
+        fs::write(game.join("XaeroWaypoints/w/dim%0/waypoints.txt"), "").unwrap();
+        let old = file_of(game, "w", MapDimension::Overworld);
+        assert!(old.ends_with("XaeroWaypoints/w/dim%0/waypoints.txt"));
+    }
+}
