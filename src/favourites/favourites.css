@@ -22,3 +22,6 @@ form .add-favourites input { width: 20px; height: 20px; margin: 0; }
 .collection .list .off label { cursor: default; }
 .collection .list .icon { width: 40px; height: 40px; border-radius: var(--round); }
 .collection .list input { flex: none; width: 20px; height: 20px; margin: 0; }
+
+.collection-news { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--edge); border-radius: var(--round-l); background: var(--surface); }
+.collection-news p { min-width: 0; overflow-wrap: anywhere; }

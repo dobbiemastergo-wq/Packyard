@@ -103,7 +103,12 @@ function ChooseMods(props: {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    startPack(props.expectPack, name, minecraft, loader, chosen, loaderVersion || undefined);
+    startPack(props.expectPack, name, minecraft, loader, chosen, loaderVersion || undefined, {
+      id: collection.id,
+      name: collection.name,
+      // Also the ones left unticked: only what is added later is news.
+      seen: items.map((i) => i.project_id),
+    });
   }
 
   if (items.length === 0) {
@@ -163,6 +168,9 @@ function ChooseMods(props: {
         )}
         {collection.others > 0 &&
           ` ${collection.others === 1 ? "1 other project" : `${collection.others} other projects`} in this collection can't be in a pack.`}
+      </p>
+      <p className="collection-fit">
+        The pack keeps following this collection, and offers you mods that are added to it later.
       </p>
       <ul className="list">
         {sorted.map((item) => {

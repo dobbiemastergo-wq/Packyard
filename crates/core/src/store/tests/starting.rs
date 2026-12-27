@@ -1,5 +1,5 @@
 use super::*;
-use crate::Item;
+use crate::{Following, Item};
 
 fn item(kind: Kind, id: &str) -> Item {
     Item {
@@ -175,6 +175,93 @@ async fn asks_which_projects_fit() {
     assert!(none.unwrap().is_empty());
 }
 
+#[tokio::test]
+async fn offers_what_was_added_to_the_collection_later() {
+    let w = World::new().await;
+    for id in ["a", "b", "c", "d"] {
+        w.publish(id, json!([])).await;
+    }
+    w.titles(&["a", "b", "c", "d"]).await;
+    let pack = w.start(&mods(&["a"])).await.unwrap().pack;
+    let nothing = w.store.collection_news(&w.api, &pack.id).await.unwrap();
+    assert!(nothing.is_none());
+
+    w.store
+        .follow(
+            &pack.id,
+            &Following {
+                id: "Abc123".into(),
+                name: "Cosy".into(),
+                seen: ["a".to_owned()].into(),
+            },
+        )
+        .unwrap();
+    // The player already added one of the new ones.
+    w.add(&pack, "b").await.unwrap();
+    w.get(
+        "/v3/collection/Abc123",
+        json!({ "name": "Cosier", "projects": ["a", "b", "c", "d"] }),
+    )
+    .await;
+    let listed = |id: &str| json!({ "id": id, "title": id.to_uppercase(), "project_type": "mod", "icon_url": null });
+    Mock::given(path("/projects"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+            listed("a"),
+            listed("b"),
+            listed("c"),
+            listed("d")
+        ])))
+        .with_priority(1)
+        .mount(&w.server)
+        .await;
+    // There is no version of "d" for this pack yet.
+    w.get("/search", json!({ "hits": [{ "project_id": "c" }] }))
+        .await;
+
+    let news = async || {
+        let news = w.store.collection_news(&w.api, &pack.id).await.unwrap();
+        news.unwrap()
+    };
+    let found = news().await;
+    let offered: Vec<_> = found.items.iter().map(|i| i.project_id.as_str()).collect();
+    assert_eq!((found.name.as_str(), offered), ("Cosier", vec!["c"]));
+    assert_eq!((found.waiting, found.problem), (1, None));
+
+    w.store
+        .collection_seen(&pack.id, &["c".to_owned()])
+        .unwrap();
+    assert!(news().await.items.is_empty());
+
+    // A copy of the pack follows it too.
+    let copy = w
+        .store
+        .copy_pack(&pack.id, "Again", false, &quiet)
+        .await
+        .unwrap();
+    let copied = w.store.collection_news(&w.api, &copy.id).await.unwrap();
+    assert!(copied.is_some());
+
+    w.store.stop_following(&pack.id).unwrap();
+    let nothing = w.store.collection_news(&w.api, &pack.id).await.unwrap();
+    assert!(nothing.is_none());
+}
+
+#[tokio::test]
+async fn says_why_a_followed_collection_cant_be_looked_at() {
+    let w = World::new().await;
+    let pack = w.pack().await;
+    let following = Following {
+        id: "Gone".into(),
+        name: "Cosy".into(),
+        seen: Default::default(),
+    };
+    w.store.follow(&pack.id, &following).unwrap();
+    let news = w.store.collection_news(&w.api, &pack.id).await.unwrap();
+    let news = news.unwrap();
+    assert_eq!(news.name, "Cosy");
+    assert!(news.problem.unwrap().contains("private"));
+}
+
 /// Talks to the real services. Run with `cargo test -- --ignored live`.
 #[tokio::test]
 #[ignore = "needs the internet"]
@@ -218,4 +305,21 @@ async fn live_make_a_pack_from_a_collection() {
     let inside = items.iter().filter(|i| has(i)).count();
     assert_eq!(inside + made.left_out.len(), items.len());
     assert!(inside > 3);
+
+    // A pack that follows it and knows nothing of it yet is offered what fits.
+    let empty = store
+        .create(&api, "Empty", &minecraft, loader, None)
+        .await
+        .unwrap();
+    let following = Following {
+        id: found.id,
+        name: found.name,
+        seen: Default::default(),
+    };
+    store.follow(&empty.id, &following).unwrap();
+    let news = store.collection_news(&api, &empty.id).await.unwrap();
+    let news = news.unwrap();
+    println!("{} offered, {} waiting", news.items.len(), news.waiting);
+    assert!(news.problem.is_none(), "{news:?}");
+    assert!(news.items.len() > 3);
 }
