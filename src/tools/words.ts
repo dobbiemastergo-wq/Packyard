@@ -149,3 +149,20 @@ export function wayTo([x, z]: Point, [fromX, fromZ]: Point): string {
 export function scaleFor(blocksPerPixel: number): number {
   return [4, 16, 64, 256].find((scale) => scale >= blocksPerPixel / 1.5) ?? 256;
 }
+
+/**
+ * How far out each structure still shows, in blocks in one pixel: the further apart they are and
+ * the more they are looked for, the further out. Slime chunks are one too.
+ */
+export const zoomGroups: [number, string[]][] = [
+  [Infinity, ["stronghold"]],
+  [32, ["mansion"]],
+  [16, ["village", "monument", "city", "endcity"]],
+  [10, ["outpost", "desert", "jungle", "igloo", "hut", "fortress", "bastion"]],
+  // Trial chambers are common and deep down, so they wait with the small things.
+  [6, ["trial", "camp", "portal", "netherportal", "trail", "shipwreck", "oceanruin", "gateway"]],
+  [3, ["mineshaft", "treasure", "well", "geode", "fossil"]],
+  [2, ["slime"]],
+];
+
+export const shownUpTo = (kind: string): number => zoomGroups.find(([, kinds]) => kinds.includes(kind))?.[0] ?? 3;
