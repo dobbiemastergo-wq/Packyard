@@ -1,0 +1,11 @@
+.welcome { max-width: 640px; margin: 0 auto; }
+.welcome .about { margin: 8px 0 14px; color: var(--muted); }
+.welcome > .quiet { margin-left: -12px; }
+.welcome fieldset { margin: 14px 0 0; padding: 6px 16px 10px; border: 1px solid var(--edge); border-radius: var(--round-m); background: var(--surface); }
+.welcome legend { padding: 0 6px; font-weight: 600; }
+.welcome .check { flex-wrap: wrap; }
+.welcome .check .name { flex: 1; min-width: 0; }
+.welcome .check .what { color: var(--muted); font-size: var(--small); }
+/* Stays in reach under a long list. */
+.welcome .buttons { position: sticky; bottom: 0; justify-content: flex-end; margin-top: 14px; padding: 14px 0; background: var(--back); }
+.welcome .buttons span { flex: 1; color: var(--muted); font-size: var(--small); }
