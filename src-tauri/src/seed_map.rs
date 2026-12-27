@@ -2,11 +2,13 @@
 
 use modwright_core::{
     Error, MapDimension, MapInfo, Place, Places, Result, SeedView, SeedWorld, WorldTile, map_info,
-    map_places, map_spawn, map_tile, nearest_biome, nearest_structure, route_places, typed_seed,
+    map_places, map_spawn, map_tile, nearest_biome, nearest_structure, route_places, save_picture,
+    typed_seed,
 };
-use tauri::ipc::Response;
+use tauri::{AppHandle, ipc::Response};
+use tauri_plugin_dialog::DialogExt;
 
-use crate::App;
+use crate::{App, local};
 
 /// Working out a map is a lot of arithmetic, so it happens off the interface's thread.
 async fn work<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
@@ -76,6 +78,30 @@ pub async fn world_tile(
 ) -> Result<WorldTile> {
     let store = app.store.lock().await.clone();
     work(move || store.world_tile(&pack, &world, dimension, step, x, z)).await
+}
+
+/// Returns the file's name, or nothing when the player closes the file picker.
+#[tauri::command]
+pub async fn save_world_picture(
+    handle: AppHandle,
+    name: String,
+    picture: String,
+) -> Result<Option<String>> {
+    let legal: String = name
+        .chars()
+        .map(|c| if r#"<>:"/\|?*"#.contains(c) { '-' } else { c })
+        .collect();
+    let picker = handle
+        .dialog()
+        .file()
+        .add_filter("Picture", &["png"])
+        .set_file_name(format!("{legal}.png"));
+    let Some(file) = picker.blocking_save_file() else {
+        return Ok(None);
+    };
+    let file = local(file)?;
+    save_picture(&file, &picture)?;
+    Ok(file.file_name().map(|n| n.to_string_lossy().into_owned()))
 }
 
 #[tauri::command]

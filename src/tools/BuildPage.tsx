@@ -65,28 +65,64 @@ export function BuildPage(props: {
           <BuildView build={build} layers={shown} />
         </>
       )}
-      {build && show === "materials" && (
-        <section className="tool-panel">
-          <table className="materials">
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>How many</th>
-                <th>To carry</th>
-              </tr>
-            </thead>
-            <tbody>
-              {build.materials.map((m) => (
-                <tr key={m.item}>
-                  <td>{blockName(m.item)}</td>
-                  <td>{m.count}</td>
-                  <td>{amount(m.count, m.stack)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+      {build && show === "materials" && <Materials key={`${build.name} ${build.size.join("x")}`} build={build} />}
     </main>
+  );
+}
+
+/** What a build takes, with a tick for what has been collected. Ticks are kept for the next time. */
+function Materials({ build }: { build: Build }) {
+  const key = `materials-ticked ${build.name} ${build.size.join("x")}`;
+  const [ticked, setTicked] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? "[]");
+    } catch {
+      return [];
+    }
+  });
+  const keep = (now: string[]) => {
+    localStorage.setItem(key, JSON.stringify(now));
+    setTicked(now);
+  };
+  const done = build.materials.filter((m) => ticked.includes(m.item)).length;
+  return (
+    <section className="tool-panel">
+      <div className="all-none">
+        <span>
+          {done} of {build.materials.length} collected
+        </span>
+        {done > 0 && (
+          <button className="quiet" onClick={() => keep([])}>
+            Clear ticks
+          </button>
+        )}
+      </div>
+      <table className="materials">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>How many</th>
+            <th>To carry</th>
+          </tr>
+        </thead>
+        <tbody>
+          {build.materials.map((m) => {
+            const has = ticked.includes(m.item);
+            return (
+              <tr key={m.item} className={has ? "done" : undefined}>
+                <td>
+                  <label className="check">
+                    <input type="checkbox" checked={has} onChange={() => keep(has ? ticked.filter((i) => i !== m.item) : [...ticked, m.item])} />
+                    {blockName(m.item)}
+                  </label>
+                </td>
+                <td>{m.count}</td>
+                <td>{amount(m.count, m.stack)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
   );
 }
