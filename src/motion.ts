@@ -69,6 +69,11 @@ const PANELS = [
   "form",
 ].join(",");
 
+/** Rows and cards. One that is removed closes, but not the many that a search leaves out. */
+const ROWS = ".list > li, .grid > *";
+const MOST_ROWS = 3;
+let rows: HTMLElement[] = [];
+
 const TIME = 240;
 const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
@@ -137,7 +142,7 @@ function closing(element: HTMLElement) {
     : element.querySelector<HTMLElement>("dialog[open]");
   if (dialog) {
     closeDialog(dialog as HTMLDialogElement);
-  } else if (element.matches(PANELS)) {
+  } else if (element.matches(PANELS) || element.matches(ROWS)) {
     const move = frames(element).reverse();
     const copy = still(element);
     element.parentNode!.insertBefore(copy, element);
@@ -147,6 +152,14 @@ function closing(element: HTMLElement) {
     copy.animate(move, { duration: TIME, easing: EASE, fill: "forwards" }).onfinish = gone;
     // A window that isn't shown doesn't run animations.
     setTimeout(gone, TIME * 2);
+    if (!element.matches(ROWS)) return;
+    if (rows.length === 0) {
+      queueMicrotask(() => {
+        if (rows.length > MOST_ROWS) for (const row of rows) row.remove();
+        rows = [];
+      });
+    }
+    rows.push(copy);
   }
 }
 
