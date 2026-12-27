@@ -1,4 +1,4 @@
-.tool-card { display: flex; align-items: center; gap: 18px; max-width: 760px; padding: 18px 22px; border: 1px solid var(--edge); border-radius: var(--round-l); background: var(--surface); }
+.tool-card { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border: 1px solid var(--edge); border-radius: var(--round-l); background: var(--surface); }
 .tool-card > div { flex: 1; }
 .tool-card h2 { margin: 0; font-size: var(--title); }
 .tool-card p { margin: 4px 0 0; color: var(--muted); }
