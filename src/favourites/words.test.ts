@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Pack } from "../api";
 import type { Item } from "./api";
-import { fitWords, startedNotice } from "./words";
+import { fitWords, startedNotice, newsText } from "./words";
 
 const pack = { name: "Mine" } as Pack;
 
@@ -35,4 +35,10 @@ test("says which favourites fit", () => {
   expect(words("A")).toBe("1 of 3 work with Fabric 1.21.1. Not B, C.");
   expect(words()).toBe("None of them work with Fabric 1.21.1");
   expect(fitWords(all, null, "")).toBe("Checking which ones fit…");
+});
+
+test("says what was added to a followed collection", () => {
+  const item = { project_id: "a", kind: "mod" as const, title: "Sodium", icon_url: null };
+  expect(newsText("Cosy", [item])).toBe("Sodium was added to the collection Cosy.");
+  expect(newsText("Cosy", [item, item])).toBe("2 things were added to the collection Cosy.");
 });

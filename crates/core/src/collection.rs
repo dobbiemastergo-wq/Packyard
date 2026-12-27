@@ -19,6 +19,8 @@ pub struct Item {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Collection {
+    /// As in the address of its page.
+    pub id: String,
     pub name: String,
     pub description: String,
     pub icon_url: Option<String>,
@@ -77,6 +79,7 @@ impl Api {
             .collect();
         all.sort_by_key(|(kind, p)| (*kind as u8, p.title.to_lowercase()));
         Ok(Collection {
+            id,
             name: found.name,
             description: found.description.unwrap_or_default(),
             icon_url: found.icon_url,

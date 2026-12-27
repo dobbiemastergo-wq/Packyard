@@ -11,6 +11,8 @@ export interface Item {
 }
 
 export interface Collection {
+  /** As in the address of its page. */
+  id: string;
   name: string;
   description: string;
   icon_url: string | null;
@@ -19,6 +21,25 @@ export interface Collection {
   others: number;
   /** The Minecraft version and mod loader that most of it is for. */
   suggested: [string, Loader] | null;
+}
+
+/** The collection that a new pack keeps an eye on. */
+export interface Following {
+  id: string;
+  name: string;
+  /** Projects in it that the player has had the choice about. */
+  seen: string[];
+}
+
+/** What a collection has that the pack made from it doesn't know about yet. */
+export interface CollectionNews {
+  name: string;
+  link: string;
+  /** Added to it since, and working with this pack. */
+  items: Item[];
+  /** How many more were added but have no version for this pack yet. */
+  waiting: number;
+  problem: string | null;
 }
 
 export interface Started {
@@ -32,6 +53,12 @@ export const setFavourite = (item: Item, on: boolean) =>
   invoke<Item[]>("set_favourite", { item, on });
 /** By the address of its page on Modrinth. */
 export const findCollection = (link: string) => invoke<Collection>("find_collection", { link });
+/** Null if the pack doesn't follow a collection. */
+export const collectionNews = (id: string) =>
+  invoke<CollectionNews | null>("collection_news", { id });
+export const collectionSeen = (id: string, projects: string[]) =>
+  invoke("collection_seen", { id, projects });
+export const stopFollowing = (id: string) => invoke("stop_following", { id });
 /** Ids of the projects that work with this Minecraft version and mod loader. */
 export const whichFit = (items: readonly Item[], minecraft: string, loader: Loader) =>
   invoke<string[]>("which_fit", { items, minecraft, loader });
@@ -42,6 +69,7 @@ export const createPackWith = (
   items: readonly Item[],
   onStep: (step: Step) => void,
   loaderVersion?: string,
+  following?: Following,
 ) =>
   invoke<Started>("create_pack_with", {
     name,
@@ -49,5 +77,6 @@ export const createPackWith = (
     loader,
     loaderVersion,
     items,
+    following,
     progress: reporting(onStep),
   });
