@@ -24,6 +24,7 @@ import { Art } from "./Picture";
 import { type Camera, CLOSEST, FURTHEST, SeedMapCanvas, type Size } from "./SeedMapCanvas";
 import { type Route, RoutePanel } from "./RoutePanel";
 import { FindSeed } from "./FindSeed";
+import { canMakeWorlds, NewWorld } from "./NewWorld";
 import { SpotPopup } from "./SpotPopup";
 import { biomeColour, biomeName, hiddenAtFirst, prizes, prizeText, shownUpTo, structureNames, wayTo } from "./words";
 
@@ -53,6 +54,7 @@ export function SeedMap(props: { onBack: () => void; onError: (error: unknown) =
   const [version, setVersion] = useState(versions[0]);
   const [dimension, setDimension] = useState<Dimension>("overworld");
   const [finding, setFinding] = useState(false);
+  const [making, setMaking] = useState(false);
 
   useEffect(() => {
     seedWorlds().then((all) => {
@@ -127,6 +129,7 @@ export function SeedMap(props: { onBack: () => void; onError: (error: unknown) =
             <span className="seed-version">Minecraft {world.minecraft}</span>
           </div>
         )}
+        {view && canMakeWorlds(view.minecraft) && <button onClick={() => setMaking(true)}>New world</button>}
       </div>
       {finding && (
         <FindSeed
@@ -139,6 +142,7 @@ export function SeedMap(props: { onBack: () => void; onError: (error: unknown) =
           onError={props.onError}
         />
       )}
+      {making && view && <NewWorld view={view} onClose={() => setMaking(false)} onError={props.onError} />}
       {view ? (
         <Explorer
           key={`${view.minecraft} ${view.seed} ${world?.folder ?? ""}`}

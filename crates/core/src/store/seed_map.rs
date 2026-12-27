@@ -75,10 +75,6 @@ impl Store {
                     .unwrap_or_default();
                 let about = data.and_then(|d| about_player(d, &path));
                 let about = about.as_ref();
-                // Since Minecraft 26.1, how the world is made has a file of its own.
-                let settings = data
-                    .and_then(|d| d.get("WorldGenSettings").cloned())
-                    .or_else(|| part(&path, "world_gen_settings"));
                 let found = SeedWorld {
                     pack_id: pack.id.clone(),
                     pack_name: pack.name.clone(),
@@ -86,7 +82,8 @@ impl Store {
                     folder: world,
                     minecraft: pack.minecraft.clone(),
                     seed: seed.to_string(),
-                    large: large(data, settings.as_ref()),
+                    large: data.is_some_and(large)
+                        || part(&path, "world_gen_settings").is_some_and(|s| large_in(&s)),
                     player: about.and_then(player),
                     death: about.and_then(death),
                 };
@@ -98,15 +95,18 @@ impl Store {
     }
 }
 
-fn large(data: Option<&Nbt>, settings: Option<&Nbt>) -> bool {
-    let overworld = settings.and_then(|s| {
-        s.get("dimensions")?
-            .get("minecraft:overworld")?
-            .get("generator")
-    });
+fn large(data: &Nbt) -> bool {
     // Before Minecraft 1.16 it had another name.
+    data.get("WorldGenSettings").is_some_and(large_in)
+        || data.text("generatorName") == Some("largeBiomes")
+}
+
+/// Whether these settings for making a world have large biomes.
+fn large_in(settings: &Nbt) -> bool {
+    let overworld = settings
+        .get("dimensions")
+        .and_then(|d| d.get("minecraft:overworld")?.get("generator"));
     overworld.is_some_and(|g| g.text("settings") == Some("minecraft:large_biomes"))
-        || data.and_then(|d| d.text("generatorName")) == Some("largeBiomes")
 }
 
 /// What the world keeps about whoever plays it on their own.
@@ -194,9 +194,8 @@ mod tests {
             dimension: "nether",
         };
         assert_eq!(player(data.get("Player").unwrap()), Some(expected));
-        let settings = data.get("WorldGenSettings");
-        assert!(large(None, settings));
-        assert!(!large(Some(&compound(&[])), None));
+        assert!(large(&data));
+        assert!(!large(&compound(&[])));
     }
 
     #[test]
