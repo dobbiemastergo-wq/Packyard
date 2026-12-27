@@ -505,8 +505,10 @@ async fn live_open_a_new_world() {
         .unwrap();
         fs::write(folder.join("eula.txt"), "eula=true\n").unwrap();
 
-        let said = start(&folder, "seed\nstop\n", &java_folder(java)).await;
-        assert!(said.contains("Seed: [-4815162342]"), "{minecraft}: {said}");
+        // Anything that needs the world can't be typed this early, so the seed is read
+        // from what the game saves.
+        let said = start(&folder, "stop\n", &java_folder(java)).await;
+        assert!(said.contains("Done ("), "{minecraft}: {said}");
 
         // What the game saved, read the way Packyard reads any world.
         let back = saves.join(&made);
