@@ -40,6 +40,7 @@ mod mod_groups;
 mod mod_settings;
 mod modpacks;
 mod moving;
+mod new_world;
 pub use waypoints::Waypoint;
 mod once;
 mod origin;

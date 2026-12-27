@@ -41,6 +41,20 @@ pub async fn seed_find(minecraft: String, wants: Vec<Want>, within: u32) -> Resu
     work(move || find_seed(&minecraft, false, &wants, within, start, time)).await
 }
 
+/// Returns the name of the new world's folder.
+#[tauri::command]
+pub async fn create_world(
+    app: App<'_>,
+    pack: String,
+    name: String,
+    seed: String,
+    large: bool,
+    creative: bool,
+) -> Result<String> {
+    let store = app.store.lock().await;
+    store.create_world(&pack, &name, &seed, large, creative)
+}
+
 /// Returns how many places weren't in the minimap yet.
 #[tauri::command]
 pub async fn send_waypoints(

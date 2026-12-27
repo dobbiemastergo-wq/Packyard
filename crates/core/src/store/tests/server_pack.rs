@@ -1,5 +1,6 @@
 //! Making a server out of a pack, and starting it.
 
+use crate::nbt::Nbt;
 use std::{io::Read, process::Stdio};
 
 use tokio::io::AsyncWriteExt;
@@ -464,4 +465,74 @@ async fn live_start_an_old_forge_server() {
 #[ignore = "needs the internet"]
 async fn live_start_a_server_without_a_mod_loader() {
     live_server("1.21.1", Loader::Vanilla, 21, &[]).await;
+}
+
+/// Whether Minecraft really takes a world that Packyard made. Its server has to run
+/// for that, so this agrees with the EULA, which the project's owner allowed for
+/// GitHub's build machines and nowhere else.
+#[tokio::test]
+#[ignore = "needs the internet"]
+async fn live_open_a_new_world() {
+    if std::env::var_os("GITHUB_ACTIONS").is_none() {
+        return;
+    }
+    // The oldest version that worlds are made for, a common one, and the newest.
+    for (minecraft, java) in [("1.18.2", 17), ("1.21.1", 21), ("26.4", 25)] {
+        let dir = TempDir::new().unwrap();
+        let api = Api::new(Endpoints::default()).unwrap();
+        let store = Store::open(dir.path().join("packs")).unwrap();
+        let pack = store
+            .create(&api, "Live", minecraft, Loader::Vanilla, None)
+            .await
+            .unwrap();
+        let made = store
+            .create_world(&pack.id, "Made", "-4815162342", true, false)
+            .unwrap();
+        let zip = dir.path().join("server.zip");
+        store
+            .make_server(&api, &pack.id, None, true, &zip)
+            .await
+            .unwrap();
+        let folder = dir.path().join("a server");
+        unzip(&zip, &folder);
+
+        let saves = store.game_folder(&pack.id).unwrap().join("saves");
+        fs::create_dir_all(folder.join("world")).unwrap();
+        fs::copy(
+            saves.join(&made).join("level.dat"),
+            folder.join("world/level.dat"),
+        )
+        .unwrap();
+        fs::write(folder.join("eula.txt"), "eula=true\n").unwrap();
+
+        // Anything that needs the world can't be typed this early, so the seed is read
+        // from what the game saves.
+        let said = start(&folder, "stop\n", &java_folder(java)).await;
+        assert!(said.contains("Done ("), "{minecraft}: {said}");
+
+        // What the game saved, read the way Packyard reads any world.
+        let back = saves.join(&made);
+        fs::remove_dir_all(&back).unwrap();
+        copy_folder(&folder.join("world"), &back);
+        let level = Nbt::read(&back.join("level.dat")).unwrap();
+        let data = level.get("Data").unwrap();
+        assert!(data.number("DataVersion") >= Some(2975), "{minecraft}");
+        assert_eq!(data.text("LevelName"), Some("Made"), "{minecraft}");
+        let worlds = store.seed_worlds().unwrap();
+        assert_eq!(worlds[0].seed, "-4815162342", "{minecraft}: {said}");
+        assert!(worlds[0].large, "{minecraft}: {said}");
+        println!("{minecraft}: the game opened the made world");
+    }
+}
+
+fn copy_folder(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap().flatten() {
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_folder(&entry.path(), &target);
+        } else if entry.file_name() != "session.lock" {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
 }
