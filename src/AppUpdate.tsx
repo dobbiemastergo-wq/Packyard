@@ -43,7 +43,7 @@ export function AppUpdate({ onError }: { onError: (error: unknown) => void }) {
       <button className="app-update" aria-label="Update Packyard" onClick={() => askToUpdate(true)}>
         <Glyph name="import" />
         <span>
-          Update<span className="more"> Packyard</span>
+          Update<span className="app-update-name"> Packyard</span>
         </span>
       </button>
       {asking && (
