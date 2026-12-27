@@ -125,7 +125,7 @@ export function Editor(props: {
   return (
     <>
       <div className="editor-head">
-        <button className="quiet" onClick={props.onBack}>
+        <button className="quiet" data-back onClick={props.onBack}>
           <Glyph name="back" />
           Your skins
         </button>

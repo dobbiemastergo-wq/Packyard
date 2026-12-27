@@ -35,6 +35,20 @@ export function useContents(pack: Pack, onError: (error: unknown) => void) {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [pack, refresh]);
-  const contents = useMemo(() => found && fitTo(found, pack), [found, pack]);
+  // Asked apart, because it can take Modrinth, and the list doesn't wait for it.
+  const [yours, setYours] = useState<string[] | null>(null);
+  useEffect(() => {
+    let current = true;
+    api.addedByYou(id).then(
+      (paths) => current && setYours(paths),
+      // Offline, it just isn't shown.
+      () => {},
+    );
+    return () => void (current = false);
+  }, [pack, id]);
+  const contents = useMemo(
+    () => found && fitTo({ ...found, yours }, pack),
+    [found, yours, pack],
+  );
   return { contents, ready: found !== null || failed, refresh };
 }

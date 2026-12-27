@@ -804,3 +804,11 @@ async fn live_make_share_and_import_a_pack() {
     assert!(pack.files.iter().any(|f| f.title == "Sodium"));
     println!("Installed {} {}", pack.name, pack.version);
 }
+
+#[test]
+fn says_how_much_room_is_missing() {
+    assert!(room_for(1_000_000, SPARE + 1_000_000).is_ok());
+    let said = |needed, free| room_for(needed, free).unwrap_err().to_string();
+    assert!(said(400_000_000, 250_000_000).contains("Free up 250 MB more"));
+    assert!(said(3_000_000_000, 650_000_000).contains("Free up 2.5 GB more"));
+}
