@@ -1547,79 +1547,6 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await button("Done").click();
   });
 
-  await t.test("use every tool", async () => {
-    const main = page.locator("main");
-    const tool = async (name, title, use) => {
-      await main.getByRole("button", { name }).click();
-      await page.getByRole("heading", { level: 1, name: title }).waitFor();
-      await use?.();
-      await page.screenshot({ path: join(screenshots, `tool-${title.split(" ")[0].toLowerCase()}.png`) });
-      await page.locator("button.back").click();
-    };
-    const world = () => page.getByLabel("World", { exact: true });
-    await button("Tools").click();
-
-    await tool("Open seed map", "Seed map", async () => {
-      await world().getByRole("option", { name: /My house/ }).waitFor({ state: "attached" });
-    });
-    await tool("Open world map", "World map", async () => {
-      await world().getByRole("option", { name: /My house/ }).waitFor({ state: "attached" });
-      await button("Nether").click();
-      await button("End").click();
-      await button("Overworld").click();
-    });
-
-    // A structure of one block of stone, as a structure block saves it.
-    const text = (value) => {
-      const size = Buffer.alloc(2);
-      size.writeUInt16BE(value.length);
-      return Buffer.concat([size, Buffer.from(value)]);
-    };
-    const int = (value) => {
-      const data = Buffer.alloc(4);
-      data.writeInt32BE(value);
-      return data;
-    };
-    const tag = (kind, key, data) => Buffer.concat([Buffer.from([kind]), text(key), data]);
-    const list = (key, kind, all) => tag(9, key, Buffer.concat([Buffer.from([kind]), int(all.length), ...all]));
-    const compound = (...tags) => Buffer.concat([...tags, Buffer.from([0])]);
-    const build = join(shared, "one-block.nbt");
-    const structure = compound(
-      list("size", 3, [int(1), int(1), int(1)]),
-      list("palette", 10, [compound(tag(8, "Name", text("minecraft:stone")))]),
-      list("blocks", 10, [compound(list("pos", 3, [int(0), int(0), int(0)]), tag(3, "state", int(0)))]),
-    );
-    writeFileSync(build, gzipSync(tag(10, "", structure)));
-    await tool(/^Schematic preview/, "Schematic preview", async () => {
-      await button("Open a file").click();
-      chooseFile(build);
-      await page.getByText("1 wide, 1 high, 1 long").waitFor();
-    });
-    // The build that is open stays open.
-    await tool(/^Material list/, "Material list", async () => {
-      await page.getByRole("cell", { name: "Stone" }).waitFor();
-    });
-    await tool(/^Circles and domes/, "Circles and domes", async () => {
-      await button("Dome").click();
-      await page.getByText("on this layer", { exact: false }).waitFor();
-    });
-    await tool(/^Map art/, "Map art", async () => {
-      await page.locator("input[type=file]").setInputFiles("src-tauri/icons/128x128.png");
-      await page.getByRole("heading", { name: "What it takes" }).waitFor();
-    });
-    await tool(/^Nether portals/, "Nether portals", async () => {
-      await page.getByLabel("X of your portal").fill("800");
-      await page.getByLabel("Z of your portal").fill("-1600");
-      await page.getByText("X 100, Y 64, Z -200").waitFor();
-    });
-    await tool(/^Enchantment planner/, "Enchantment planner", async () => {
-      await page.getByRole("checkbox", { name: "Sharpness" }).check();
-      await page.getByText("levels in all", { exact: false }).waitFor();
-    });
-    await tool(/^Commands/, "Commands");
-    assert.deepEqual(await page.locator(".notice").allTextContents(), [], "no tool had a problem");
-  });
-
   await t.test("install over the old version, and keep everything", async () => {
     const mods = modsIn(id);
     await close();
@@ -2185,6 +2112,82 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     assert.deepEqual(packIds().sort(), before);
     assert.ok(!existsSync(moved));
     assert.equal(known(), gameOf(packs));
+  });
+
+  await t.test("use every tool", async () => {
+    // Nothing that was said during the tests before.
+    await close();
+    await open();
+    const main = page.locator("main");
+    const tool = async (name, title, use) => {
+      await main.getByRole("button", { name }).click();
+      await page.getByRole("heading", { level: 1, name: title }).waitFor();
+      await use?.();
+      await page.screenshot({ path: join(screenshots, `tool-${title.split(" ")[0].toLowerCase()}.png`) });
+      await page.locator("button.back").click();
+    };
+    const world = () => page.getByLabel("World", { exact: true });
+    await button("Tools").click();
+
+    await tool("Open seed map", "Seed map", async () => {
+      await world().getByRole("option", { name: /My house/ }).waitFor({ state: "attached" });
+    });
+    await tool("Open world map", "World map", async () => {
+      await world().getByRole("option", { name: /My house/ }).waitFor({ state: "attached" });
+      await button("Nether").click();
+      await button("End").click();
+      await button("Overworld").click();
+    });
+
+    // A structure of one block of stone, as a structure block saves it.
+    const text = (value) => {
+      const size = Buffer.alloc(2);
+      size.writeUInt16BE(value.length);
+      return Buffer.concat([size, Buffer.from(value)]);
+    };
+    const int = (value) => {
+      const data = Buffer.alloc(4);
+      data.writeInt32BE(value);
+      return data;
+    };
+    const tag = (kind, key, data) => Buffer.concat([Buffer.from([kind]), text(key), data]);
+    const list = (key, kind, all) => tag(9, key, Buffer.concat([Buffer.from([kind]), int(all.length), ...all]));
+    const compound = (...tags) => Buffer.concat([...tags, Buffer.from([0])]);
+    const build = join(shared, "one-block.nbt");
+    const structure = compound(
+      list("size", 3, [int(1), int(1), int(1)]),
+      list("palette", 10, [compound(tag(8, "Name", text("minecraft:stone")))]),
+      list("blocks", 10, [compound(list("pos", 3, [int(0), int(0), int(0)]), tag(3, "state", int(0)))]),
+    );
+    writeFileSync(build, gzipSync(tag(10, "", structure)));
+    await tool(/^Schematic preview/, "Schematic preview", async () => {
+      await button("Open a file").click();
+      chooseFile(build);
+      await page.getByText("1 wide, 1 high, 1 long").waitFor();
+    });
+    // The build that is open stays open.
+    await tool(/^Material list/, "Material list", async () => {
+      await page.getByRole("cell", { name: "Stone" }).waitFor();
+    });
+    await tool(/^Circles and domes/, "Circles and domes", async () => {
+      await button("Dome").click();
+      await page.getByText("on this layer", { exact: false }).waitFor();
+    });
+    await tool(/^Map art/, "Map art", async () => {
+      await page.locator("input[type=file]").setInputFiles("src-tauri/icons/128x128.png");
+      await page.getByRole("heading", { name: "What it takes" }).waitFor();
+    });
+    await tool(/^Nether portals/, "Nether portals", async () => {
+      await page.getByLabel("X of your portal").fill("800");
+      await page.getByLabel("Z of your portal").fill("-1600");
+      await page.getByText("X 100, Y 64, Z -200").waitFor();
+    });
+    await tool(/^Enchantment planner/, "Enchantment planner", async () => {
+      await page.getByRole("checkbox", { name: "Sharpness" }).check();
+      await page.getByText("levels in all", { exact: false }).waitFor();
+    });
+    await tool(/^Commands/, "Commands");
+    assert.deepEqual(await page.locator(".notice").allTextContents(), [], "no tool had a problem");
   });
 
   await t.test("uninstall, and keep the packs and skins", async () => {
