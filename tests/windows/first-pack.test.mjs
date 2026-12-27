@@ -7,7 +7,7 @@
 // on a build machine.
 
 import assert from "node:assert/strict";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import * as child from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -30,7 +30,16 @@ import { chromium } from "playwright-core";
 
 assert.ok(process.env.CI, "This test changes the PC it runs on. Run it on a build machine.");
 
+// A program that never ends would hang the whole run, because nothing else can
+// happen while the test waits for it here.
+const execFileSync = (file, args, options) =>
+  child.execFileSync(file, args, { timeout: 120_000, ...options });
+const spawnSync = (file, args) => child.spawnSync(file, args, { timeout: 120_000 });
+const { spawn } = child;
+
 const PORT = 9333;
+// Badge services turn the app away at times, which says nothing about Packyard.
+const BADGES = /^https:\/\/img\.shields\.io\//;
 const POLICY = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
 const installed = join(process.env.LOCALAPPDATA, "Packyard");
 const minecraft = join(process.env.APPDATA, ".minecraft");
@@ -206,15 +215,17 @@ before(async () => {
 });
 
 after(async () => {
-  await page?.screenshot({ path: join(screenshots, "end.png") }).catch(() => {});
+  await page?.screenshot({ path: join(screenshots, "end.png"), timeout: 10_000 }).catch(() => {});
   game?.kill();
   launcher?.kill();
-  await browser?.close();
+  await Promise.race([browser?.close(), sleep(10_000)]);
   spawnSync("taskkill", ["/F", "/IM", "packyard.exe"]);
   execFileSync("reg", ["delete", POLICY, "/v", "packyard.exe", "/f"]);
 });
 
-test("a new player can make, play, stop and keep a pack", async (t) => {
+const LIMIT = { timeout: 17 * 60_000 };
+
+test("a new player can make, play, stop and keep a pack", LIMIT, async (t) => {
   let id, code;
 
   await t.test("offer to bring packs from another launcher on the first start", async () => {
@@ -2077,7 +2088,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
         const answer = await fetch(from).catch(() => null);
         const exists = answer?.ok && answer.headers.get("content-type")?.startsWith("image/");
         t.diagnostic(`${title} misses ${from}, which ${exists ? "exists" : "is gone"}`);
-        if (exists) wrong.push(from);
+        if (exists && !BADGES.test(from)) wrong.push(from);
       }
 
       const gallery = page.getByRole("button", { name: /^Pictures \(/ });
