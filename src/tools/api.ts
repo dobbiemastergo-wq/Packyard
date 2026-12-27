@@ -45,6 +45,8 @@ export interface Places {
 export type Want = { structure: string } | { biome: number };
 export const seedFind = (minecraft: string, wants: Want[], within: number) =>
   invoke<{ seed: string | null; tried: number }>("seed_find", { minecraft, wants, within });
+export const createWorld = (pack: string, name: string, seed: string, large: boolean, creative: boolean) =>
+  invoke<string>("create_world", { pack, name, seed, large, creative });
 export const seedWorlds = () => invoke<SeedWorld[]>("seed_worlds");
 /** Null if worlds of this version can't be worked out. */
 export const seedInfo = (minecraft: string) => invoke<MapInfo | null>("seed_info", { minecraft });
