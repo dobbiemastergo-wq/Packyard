@@ -161,8 +161,10 @@ export const zoomGroups: [number, string[]][] = [
   [10, ["outpost", "desert", "jungle", "igloo", "hut", "fortress", "bastion"]],
   // Trial chambers are common and deep down, so they wait with the small things.
   [6, ["trial", "camp", "portal", "netherportal", "trail", "shipwreck", "oceanruin", "gateway"]],
-  [3, ["mineshaft", "treasure", "well", "geode", "fossil"]],
+  [3, ["mineshaft", "treasure", "well"]],
   [2, ["slime"]],
+  // Every few chunks, so only close up.
+  [1.2, ["geode", "fossil"]],
 ];
 
 export const shownUpTo = (kind: string): number => zoomGroups.find(([, kinds]) => kinds.includes(kind))?.[0] ?? 3;
