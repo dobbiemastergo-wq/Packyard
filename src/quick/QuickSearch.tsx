@@ -1,9 +1,8 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { loaderNames, type Pack, type SearchHit } from "../api";
 import * as content from "../contentApi";
 import type { FindStart } from "../FindPacks";
 import { Glyph } from "../icons";
-import { leave } from "../leave";
 import { lastPack } from "../lastPack";
 import type { Viewing } from "../modPage/ModPage";
 import { searchModpacks } from "../packsApi";
@@ -104,10 +103,6 @@ function Search(props: Props & { onClose: () => void }) {
   const online = useOnline(link ? "" : text.trim(), target);
 
   useEffect(() => dialog.current?.showModal(), []);
-  useLayoutEffect(() => {
-    const box = dialog.current!;
-    return () => leave(box);
-  }, []);
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [at]);

@@ -482,19 +482,37 @@ input.colour-hue {
   :is(main > *, .page-tabs ~ *, .grid > *, .list > li):nth-child(4) { animation-delay: 120ms; }
   :is(main > *, .page-tabs ~ *, .grid > *, .list > li):nth-child(n + 5) { animation-delay: 160ms; }
 
-  dialog[open] { animation: open 0.24s var(--glide) backwards; }
-  dialog[open]::backdrop { animation: fade 0.24s ease-out backwards; }
-  .pack-menu:popover-open, .colour-picker:popover-open, .downloads:popover-open { animation: open 0.18s var(--glide) backwards; }
-  .notice { animation: rise 0.34s var(--spring) backwards; }
+  dialog[open] { animation: open 0.26s ease-out backwards; }
+  dialog[open]::backdrop { animation: fade 0.26s ease-out backwards; }
   .badge, .new-dot { animation: pop 0.35s var(--spring) backwards; }
 
-  /* Closing. A menu stays just long enough, and ./leave.ts does the same for the rest. */
-  .pack-menu, .colour-picker, .downloads { transition: opacity 0.18s ease-in, translate 0.18s ease-in, overlay 0.18s allow-discrete, display 0.18s allow-discrete; }
-  :is(.pack-menu, .colour-picker, .downloads):not(:popover-open) { opacity: 0; translate: 0 8px; }
+  /* Closing a window: ./motion.ts leaves a copy of it, and does the same for panels. */
   .leaving { pointer-events: none; }
-  dialog.leaving { display: block; animation: close 0.18s ease-in forwards; }
-  dialog.leaving::backdrop { background: var(--behind); animation: fade 0.18s ease-in reverse forwards; }
-  .notice.leaving { inset: auto auto 22px 50%; margin: 0; color: inherit; animation: sink 0.18s ease-in forwards; }
+  .leaving, .leaving * { animation: none !important; transition: none !important; }
+  dialog.leaving[popover] { display: block; animation: close 0.24s ease-in forwards !important; }
+  dialog.leaving::backdrop { background: var(--behind); animation: fade 0.24s ease-in reverse forwards; }
+
+  /* Menus stay on the page when closed, so they can move both ways by themselves. */
+  .pack-menu, .colour-picker, .downloads { transition: opacity 0.24s ease, translate 0.24s ease, scale 0.24s ease, overlay 0.24s allow-discrete, display 0.24s allow-discrete; }
+  :is(.pack-menu, .colour-picker, .downloads):not(:popover-open) { opacity: 0; translate: 0 -14px; scale: 0.92; }
+  @starting-style {
+    :is(.pack-menu, .colour-picker, .downloads):popover-open { opacity: 0; translate: 0 -14px; scale: 0.92; }
+  }
+
+  /* Text that folds away. */
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.24s ease, opacity 0.24s ease, content-visibility 0.24s allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; }
+  .glyph { transition: rotate 0.24s ease; }
+
+  /* The lists to choose from. */
+  @supports (appearance: base-select) {
+    ::picker(select) { opacity: 0; translate: 0 -10px; transition: opacity 0.2s ease, translate 0.2s ease, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+    select:open::picker(select) { opacity: 1; translate: 0; }
+    @starting-style {
+      select:open::picker(select) { opacity: 0; translate: 0 -10px; }
+    }
+  }
 
   /* The mark under or behind the chosen tab slides to the next one. */
   @supports (anchor-scope: --chosen) {
@@ -517,9 +535,7 @@ input.colour-hue {
 }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
 @keyframes open { from { opacity: 0; transform: translateY(8px) scale(0.95); } }
-@keyframes rise { from { opacity: 0; transform: translateY(100%); } }
 @keyframes close { to { opacity: 0; transform: translateY(8px) scale(0.95); } }
-@keyframes sink { to { opacity: 0; transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { scale: 0; } }
 .new-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--mark); vertical-align: middle; }
