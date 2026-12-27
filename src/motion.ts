@@ -183,10 +183,10 @@ export function startMotion() {
     if (fresh) opening(node);
     return node;
   };
-  Node.prototype.insertBefore = function <T extends Node>(node: T, before: Node | null) {
+  Node.prototype.insertBefore = function <T extends Node>(node: T, next: Node | null) {
     // React also moves what is already there, which isn't opening.
     const fresh = !node.isConnected;
-    insertBefore.call(this, node, before);
+    insertBefore.call(this, node, next);
     if (fresh && !(node instanceof Element && node.classList.contains("leaving"))) opening(node);
     return node;
   };
