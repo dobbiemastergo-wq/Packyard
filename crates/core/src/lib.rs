@@ -110,8 +110,9 @@ pub use public_servers::{PublicServer, ServerContent, ServerPage};
 pub use resolve::Wanted;
 pub use search::{Filter, Sort};
 pub use seed_map::{
-    MapBiome, MapDimension, MapInfo, MapStructure, Place, Places, SeedView, TILE, map_info,
-    map_places, map_spawn, map_tile, nearest_biome, nearest_structure, route_places, typed_seed,
+    MapBiome, MapDimension, MapInfo, MapStructure, Place, Places, SeedSearch, SeedView, TILE, Want,
+    find_seed, map_info, map_places, map_spawn, map_tile, nearest_biome, nearest_structure,
+    route_places, typed_seed,
 };
 pub use server_pack::ServerPack;
 pub use server_status::{ServerStatus, server_status};

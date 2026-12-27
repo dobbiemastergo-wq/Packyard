@@ -1,6 +1,9 @@
 //! What the seed map shows: the biomes and structures that a seed makes.
 
-use std::sync::Mutex;
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use packyard_seeds::{Area, Dimension, STRUCTURES, Version, World, is_slime_chunk, seed_of};
 use serde::{Deserialize, Serialize};
@@ -328,6 +331,118 @@ pub fn nearest_biome(view: &SeedView, biome: u8, from: (i32, i32)) -> Result<Opt
     Ok(None)
 }
 
+/// Something that has to be near spawn.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Want {
+    Structure(String),
+    Biome(u8),
+}
+
+/// How a search for a seed went.
+#[derive(Debug, Clone, Serialize)]
+pub struct SeedSearch {
+    /// The first seed found that has everything, as text.
+    pub seed: Option<String>,
+    pub tried: u32,
+}
+
+/// The next number of a row that looks like chance.
+fn scramble(n: u64) -> u64 {
+    let n = n.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let n = (n ^ (n >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    let n = (n ^ (n >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    n ^ (n >> 31)
+}
+
+/// Whether a world has a structure within this many blocks of a point.
+fn has_structure(world: &mut World, kind: &str, from: (i32, i32), within: i32) -> bool {
+    let around = |at: i32| (at - within, at + within);
+    let found = if kind == "stronghold" {
+        world.strongholds()
+    } else {
+        world.structures(
+            kind,
+            Area {
+                x: around(from.0),
+                z: around(from.1),
+            },
+        )
+    };
+    let most = i64::from(within).pow(2);
+    found.into_iter().any(|at| distance(at, from) <= most)
+}
+
+fn has_biome(world: &World, biome: u8, from: (i32, i32), within: i32) -> bool {
+    const SCALE: i32 = 16;
+    let side = within * 2 / SCALE + 1;
+    let first = ((from.0 - within) / SCALE, (from.1 - within) / SCALE);
+    let cells = world.biomes(SCALE, first, side as u32, MapDimension::Overworld.height());
+    cells.is_some_and(|cells| {
+        cells.iter().enumerate().any(|(i, &id)| {
+            let i = i as i32;
+            let at = (
+                (first.0 + i % side) * SCALE + SCALE / 2,
+                (first.1 + i / side) * SCALE + SCALE / 2,
+            );
+            id == biome && distance(at, from) <= i64::from(within).pow(2)
+        })
+    })
+}
+
+/// Tries one seed after another for a time, until one has everything within
+/// `within` blocks of spawn in the Overworld. `start` picks where the row of seeds begins.
+pub fn find_seed(
+    minecraft: &str,
+    large: bool,
+    wants: &[Want],
+    within: u32,
+    start: u64,
+    time: Duration,
+) -> Result<SeedSearch> {
+    let version = Version::of(minecraft).ok_or_else(|| {
+        Error::msg(format!(
+            "Packyard can't work out Minecraft {minecraft} worlds yet"
+        ))
+    })?;
+    if wants.is_empty() {
+        return Err(Error::msg("Choose what has to be near spawn"));
+    }
+    let within = within.clamp(100, 3000).cast_signed();
+    // Spawn is worked out only for seeds that have it all around the middle, as that
+    // takes the longest.
+    let roughly = within + 512;
+    let began = Instant::now();
+    let mut tried = 0;
+    let mut next = start;
+    while tried == 0 || began.elapsed() < time {
+        next = scramble(next);
+        let seed = next.cast_signed();
+        tried += 1;
+        let mut world = World::new(version, large, seed, Dimension::Overworld);
+        let mut fits = |from: (i32, i32), within: i32| {
+            wants.iter().all(|want| match want {
+                Want::Structure(kind) => has_structure(&mut world, kind, from, within),
+                Want::Biome(_) => true,
+            }) && wants.iter().all(|want| match want {
+                Want::Structure(_) => true,
+                &Want::Biome(id) => has_biome(&world, id, from, within),
+            })
+        };
+        if !fits((0, 0), roughly) {
+            continue;
+        }
+        let spawn = World::new(version, large, seed, Dimension::Overworld).spawn();
+        if fits(spawn, within) {
+            return Ok(SeedSearch {
+                seed: Some(seed.to_string()),
+                tried,
+            });
+        }
+    }
+    Ok(SeedSearch { seed: None, tried })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -339,6 +454,31 @@ mod tests {
             seed: "4815162342108".into(),
             dimension,
         }
+    }
+
+    #[test]
+    fn finds_a_seed_with_what_is_wanted() {
+        let cherry = map_info("1.21.1")
+            .unwrap()
+            .biomes
+            .iter()
+            .find(|b| b.key == "cherry_grove")
+            .unwrap()
+            .id;
+        let wants = [Want::Structure("village".into()), Want::Biome(cherry)];
+        let long = Duration::from_secs(60);
+        let found = find_seed("1.21.1", false, &wants, 1000, 7, long).unwrap();
+        let seed = found.seed.unwrap();
+        let view = SeedView {
+            seed,
+            ..view(MapDimension::Overworld)
+        };
+        let spawn = map_spawn(&view).unwrap();
+        let village = nearest_structure(&view, "village", spawn, false)
+            .unwrap()
+            .unwrap();
+        assert!(distance(village, spawn) <= 1000 * 1000);
+        assert!(find_seed("1.21.1", false, &[], 1000, 7, long).is_err());
     }
 
     #[test]

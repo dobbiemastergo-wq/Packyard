@@ -10,6 +10,8 @@
 .seed-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
 .seed-head h1 { margin: 0; }
 .seed-head select { width: 270px; }
+.wants { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.within { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
 .seed-number { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); }
 .seed-number b { color: var(--text); }
 .seed-version { margin-left: 6px; padding: 2px 10px; border-radius: var(--round-s); background: var(--raised); font-size: var(--small); }
