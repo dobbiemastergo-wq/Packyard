@@ -270,7 +270,7 @@ impl Chunk {
             }
             _ => 0,
         };
-        palette.get(index)?.text("Name")
+        palette.get(index)?.block_name()
     }
 
     /// The highest block of a column, and its height. With `under_roof`, the first
@@ -359,6 +359,21 @@ mod tests {
         assert_eq!(chunk.top(3, 5, Some(15)), Some(("minecraft:stone", 0)));
         assert_eq!(chunk.block(3, 15, 5), Some("minecraft:stone"));
         assert_eq!(chunk.block(3, 1, 5), Some("minecraft:air"));
+    }
+
+    #[test]
+    fn reads_block_names_as_every_version_writes_them() {
+        let text = |t: &str| Nbt::Text(t.into());
+        let named = |key: &str| Nbt::Compound(vec![(key.into(), text("minecraft:stone"))]);
+        // Before 26.4, then as 26.4 does in a mixed list, and on its own.
+        for block in [
+            named("Name"),
+            named("id"),
+            named(""),
+            text("minecraft:stone"),
+        ] {
+            assert_eq!(block.block_name(), Some("minecraft:stone"), "{block:?}");
+        }
     }
 
     #[test]

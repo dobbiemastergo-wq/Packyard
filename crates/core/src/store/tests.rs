@@ -42,6 +42,7 @@ mod once;
 mod origin;
 mod pages;
 mod playing_backups;
+mod real_game;
 mod repairing;
 mod server_pack;
 mod servers;
