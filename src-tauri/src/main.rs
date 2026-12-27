@@ -133,31 +133,43 @@ async fn delete_pack(app: App<'_>, id: String) -> Result<()> {
     Ok(())
 }
 
-/// Adds the pack to the official Minecraft Launcher and opens it.
+/// Adds the pack to the official Minecraft Launcher and opens it. Returns whether
+/// it was open already, and then it may have another pack selected.
 #[tauri::command]
-async fn play(app: App<'_>, id: String, progress: Channel<Step>) -> Result<()> {
+async fn play(app: App<'_>, id: String, progress: Channel<Step>) -> Result<bool> {
     app.downloads.run(&progress, hand_over(&app, &id)).await
 }
 
-pub(crate) async fn hand_over(app: &App<'_>, id: &str) -> Result<()> {
+pub(crate) async fn hand_over(app: &App<'_>, id: &str) -> Result<bool> {
     let _turn = app.launcher.lock().await;
     let store = app.store.lock().await.clone();
     store.check_free(id)?;
-    Launcher::find()?
-        .add(
-            &app.api,
-            &store.get(id)?,
-            &store.game_folder(id)?,
-            &store.launch_options(id)?,
-        )
-        .await?;
-    open_launcher()
+    let launcher = Launcher::find()?;
+    let (pack, game) = (store.get(id)?, store.game_folder(id)?);
+    let options = store.launch_options(id)?;
+    let ready = modwright_core::launcher_is_open() && launcher.knows(&pack, &game, &options);
+    if !ready {
+        launcher.add(&app.api, &pack, &game, &options).await?;
+    }
+    open_launcher()?;
+    Ok(ready)
 }
 
-/// Whether the official launcher is in the way of playing, and may be closed.
-#[tauri::command(async)]
-fn can_close_launcher() -> bool {
-    modwright_core::can_close_launcher()
+/// Whether the official launcher is in the way of playing, and may be closed. It
+/// isn't when only this pack is played, and it knows the pack as it is now.
+#[tauri::command]
+async fn can_close_launcher(app: App<'_>, id: Option<String>) -> Result<bool> {
+    if !modwright_core::can_close_launcher() {
+        return Ok(false);
+    }
+    let Some(id) = id else { return Ok(true) };
+    let store = app.store.lock().await.clone();
+    let knows = || -> Result<bool> {
+        let options = store.launch_options(&id)?;
+        Ok(Launcher::find()?.knows(&store.get(&id)?, &store.game_folder(&id)?, &options))
+    };
+    // Playing itself says what is wrong.
+    Ok(!knows().unwrap_or(false))
 }
 
 #[tauri::command]

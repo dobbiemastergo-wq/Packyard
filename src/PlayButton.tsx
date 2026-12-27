@@ -40,7 +40,7 @@ export function prepareToPlay<T>(pack: api.Pack, task: Pick<Task<T>, "work" | "d
  */
 export function useLauncher(pack: api.Pack, onError: (error: unknown) => void) {
   const [next, setNext] = useState<(() => void) | null>(null);
-  const [low, setLow] = useState<{ memory: MemoryCheck; go: () => void } | null>(null);
+  const [low, setLow] = useState<{ memory: MemoryCheck; ask: () => Promise<void> } | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function run(action: () => Promise<void>) {
@@ -53,17 +53,20 @@ export function useLauncher(pack: api.Pack, onError: (error: unknown) => void) {
       setBusy(false);
     }
   }
-  const askToClose = async (go: () => void) => {
-    if (await api.canCloseLauncher()) setNext(() => go);
-    else go();
-  };
-  /** Does nothing if the player changes their mind at one of the questions. */
-  const whenClosed = (go: () => void) =>
+  /**
+   * Does nothing if the player changes their mind at one of the questions. The
+   * launcher may stay open for only the pack itself, if it knows that already.
+   */
+  const whenClosed = (go: () => void, only: "the pack" | "a place" = "a place") =>
     run(async () => {
+      const ask = async () => {
+        if (await api.canCloseLauncher(only === "the pack" ? pack.id : null)) setNext(() => go);
+        else go();
+      };
       // If it can't be checked, that is no reason not to play.
       const memory = await checkMemory(pack.id).catch(() => null);
-      if (memory && !memory.enough) setLow({ memory, go });
-      else await askToClose(go);
+      if (memory && !memory.enough) setLow({ memory, ask });
+      else await ask();
     });
   const close = (go: () => void) =>
     run(async () => {
@@ -78,7 +81,7 @@ export function useLauncher(pack: api.Pack, onError: (error: unknown) => void) {
       memory={low.memory}
       onPlay={() => {
         setLow(null);
-        void run(() => askToClose(low.go));
+        void run(low.ask);
       }}
       onClose={() => setLow(null)}
     />
@@ -167,12 +170,15 @@ export function PlayButton(props: {
         prepareToPlay(pack, {
           work: async (onStep) => {
             if (world !== null) return pickText(await playWorld(pack.id, world, onStep));
-            await api.play(pack.id, onStep);
+            const wasOpen = await api.play(pack.id, onStep);
+            if (wasOpen) {
+              return `The Minecraft Launcher was open already. Pick “${pack.name}” next to its Play button if it isn't selected, then press Play.`;
+            }
             return `The Minecraft Launcher is opening with ${pack.name} selected. Just press Play there.`;
           },
           done: (text) => props.onNotice({ text, stay: true }),
         });
-      });
+      }, world === null ? "the pack" : "a place");
     });
   const stop = () =>
     run(async () => {

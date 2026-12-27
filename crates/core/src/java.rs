@@ -1,14 +1,19 @@
 //! Finds the copies of Java on this PC, and knows which one Minecraft needs.
 
 use std::{
+    collections::{BTreeMap, HashMap},
     fs,
     path::{Path, PathBuf},
 };
 
-use serde::Serialize;
+use futures_util::{StreamExt, TryStreamExt, stream};
+use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
 
-use crate::minecraft::release_of;
+use crate::{Api, Error, Result, minecraft::release_of, paths::safe_relative};
+
+/// Most of its files are small.
+const PARALLEL_DOWNLOADS: usize = 12;
 
 /// Where installers of Java put it, inside Program Files.
 const MAKERS: [&str; 6] = [
@@ -112,19 +117,90 @@ pub(crate) fn needed(minecraft: &str) -> u32 {
     }
 }
 
+/// What Mojang calls the Java that this Minecraft plays with.
+fn mojangs_name(minecraft: &str) -> Option<&'static str> {
+    Some(match needed(minecraft) {
+        8 => "jre-legacy",
+        16 => "java-runtime-alpha",
+        17 => "java-runtime-gamma",
+        21 => "java-runtime-delta",
+        25 => "java-runtime-epsilon",
+        _ => return None,
+    })
+}
+
+#[derive(Deserialize)]
+struct Offered {
+    manifest: Part,
+}
+
+#[derive(Deserialize)]
+struct Part {
+    url: String,
+    sha1: String,
+}
+
+#[derive(Deserialize)]
+struct Contents {
+    files: BTreeMap<String, Entry>,
+}
+
+/// A folder or a link has no downloads. Java for Windows has no links.
+#[derive(Deserialize)]
+struct Entry {
+    downloads: Option<Downloads>,
+}
+
+#[derive(Deserialize)]
+struct Downloads {
+    raw: Part,
+}
+
+impl Api {
+    /// Gets the Java that the official launcher would get for this Minecraft, and
+    /// returns its program. It is around 100 MB.
+    pub(crate) async fn download_java(&self, minecraft: &str, to: &Path) -> Result<PathBuf> {
+        let missing = || {
+            Error::msg(format!(
+                "Packyard couldn't find Java for Minecraft {minecraft}. Play it once without mods \
+                 in the Minecraft Launcher, close it, then try again."
+            ))
+        };
+        let name = mojangs_name(minecraft).ok_or_else(missing)?;
+        let mut all: HashMap<String, HashMap<String, Vec<Offered>>> =
+            self.get(self.endpoints.java.clone(), &[]).await?;
+        let offered = all
+            .remove("windows-x64")
+            .and_then(|mut all| all.remove(name));
+        let offered = offered.and_then(|all| all.into_iter().next());
+        let Part { url, sha1 } = offered.ok_or_else(missing)?.manifest;
+
+        let list = to.join("packyard-files.json");
+        self.checked_part(&url, &sha1, &list).await?;
+        let contents: Contents = serde_json::from_slice(&fs::read(&list)?)?;
+        let mut jobs = Vec::new();
+        for (path, entry) in contents.files {
+            if let Some(Downloads { raw }) = entry.downloads {
+                let file = to.join(safe_relative(&path)?);
+                jobs.push(async move { self.checked_part(&raw.url, &raw.sha1, &file).await });
+            }
+        }
+        stream::iter(jobs)
+            .buffer_unordered(PARALLEL_DOWNLOADS)
+            .try_collect::<()>()
+            .await?;
+        programs(&[to.to_owned()]).next().ok_or_else(missing)
+    }
+}
+
 /// Where the official launcher keeps its Java programs in this folder: every one
 /// that is there, and the one it is going to download for this Minecraft.
 pub(crate) fn launchers_own(runtime: &Path, minecraft: Option<&str>) -> Vec<PathBuf> {
     let mut all: Vec<PathBuf> = programs(&[runtime.to_owned()])
         .map(|program| program.with_file_name("javaw.exe"))
         .collect();
-    let name = match minecraft.map(needed) {
-        Some(8) => "jre-legacy",
-        Some(16) => "java-runtime-alpha",
-        Some(17) => "java-runtime-gamma",
-        Some(21) => "java-runtime-delta",
-        Some(25) => "java-runtime-epsilon",
-        _ => return all,
+    let Some(name) = minecraft.and_then(mojangs_name) else {
+        return all;
     };
     let next = runtime.join(name).join("windows-x64").join(name);
     let next = next.join("bin").join("javaw.exe");

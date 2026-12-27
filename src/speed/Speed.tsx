@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Pack } from "../api";
 import { Glyph } from "../icons";
 import { usePlaying } from "../playing";
-import { Dialog } from "../ui";
+import { Dialog, Problem } from "../ui";
 import { measureSpeed, type SpeedRun, speedRuns, stopMeasuring } from "./api";
 import { changes, difference } from "./words";
 import "./speed.css";
@@ -66,7 +66,11 @@ function SpeedDialog({ pack, onClose }: { pack: Pack; onClose: () => void }) {
               ? "Stand somewhere in your world, then measure. It takes a minute."
               : "Start the game and open a world first."}
         </p>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert">
+            <Problem text={error} />
+          </p>
+        )}
         {now && (
           <>
             <p className="numbers" role="status">

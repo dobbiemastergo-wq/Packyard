@@ -45,6 +45,8 @@ pub struct Endpoints {
     pub quilt: String,
     /// Mojang's list of Minecraft versions. Installing Forge needs the game itself.
     pub minecraft: String,
+    /// Mojang's list of the Java that each Minecraft plays with.
+    pub java: String,
     /// The only hosts files may come from. The `.mrpack` format defines this list.
     pub download_hosts: Vec<String>,
     pub allow_http: bool,
@@ -62,6 +64,7 @@ impl Default for Endpoints {
             forge_files: "https://maven.minecraftforge.net".into(),
             quilt: "https://meta.quiltmc.org/v3".into(),
             minecraft: "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json".into(),
+            java: "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json".into(),
             download_hosts: [
                 "cdn.modrinth.com",
                 "github.com",

@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import * as api from "./api";
+import { Problem } from "../ui";
 
 /** The player's friends, which are the same in every pack. */
 export function FriendList({ onCount }: { onCount?: (count: number) => void }) {
@@ -47,7 +48,7 @@ export function FriendList({ onCount }: { onCount?: (count: number) => void }) {
       </form>
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       {friends && friends.length > 0 && (

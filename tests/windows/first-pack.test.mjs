@@ -1006,9 +1006,17 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     const java = join(process.env.JAVA_HOME, "bin");
     const program = join(java, "MinecraftLauncher.exe");
     copyFileSync(join(java, "java.exe"), program);
-    launcher = spawn(program, ["tests/windows/FakeGame.java"]);
-    const closed = new Promise((resolve) => launcher.once("exit", resolve));
-    await opened(launcher);
+    const open = async () => {
+      launcher = spawn(program, ["tests/windows/FakeGame.java"]);
+      const closed = new Promise((resolve) => launcher.once("exit", resolve));
+      await opened(launcher);
+      return { closed };
+    };
+    // It has the pack from before something was changed.
+    const old = JSON.parse(readFileSync(list, "utf8"));
+    old.profiles[`modwright-${id}`].name = "Old name";
+    writeFileSync(list, JSON.stringify(old));
+    const { closed } = await open();
     await button("Play").click();
     const question = page.getByRole("dialog", { name: "Close the Minecraft Launcher?" });
     await question.waitFor();
@@ -1024,6 +1032,15 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
       return entries()[`modwright-${id}`].lastUsed !== before;
     });
     await button("Play").waitFor();
+
+    // It knows the pack now, so it can stay open.
+    const again = await open();
+    await button("Play").click();
+    await page.getByText("The Minecraft Launcher was open already", { exact: false }).waitFor();
+    assert.equal(await question.count(), 0);
+    assert.equal(launcher.exitCode, null);
+    launcher.kill();
+    await again.closed;
   });
 
   await t.test("show Playing, and stop the game", async () => {
@@ -1758,7 +1775,9 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await cancel.waitFor({ state: "detached" });
     await page.keyboard.press("Escape");
     const left = () => readdirSync(packs).filter((name) => name !== ".updates").sort().join();
-    await until("the cancelled install to be gone", () => left() === before.join());
+    await until("the cancelled install to be gone", () => left() === before.join(), 120).catch(
+      (error) => assert.fail(`${error.message}. Left: ${left()}, before: ${before.join()}`),
+    );
 
     await button("Install Fabulously Optimized").click();
     // The rest of the app keeps working meanwhile.

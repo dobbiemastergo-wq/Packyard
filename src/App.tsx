@@ -29,6 +29,7 @@ import { StoragePage } from "./storage/StoragePage";
 import { ToolsPage } from "./tools/ToolsPage";
 import { TrialQuestion, useTrials } from "./trying/Trials";
 import { UseCode } from "./UseCode";
+import { Problem } from "./ui";
 import { useOpened } from "./useOpened";
 import { useWelcome, Welcome } from "./welcome/Welcome";
 
@@ -460,7 +461,9 @@ export function App() {
       )}
       {notice && (
         <div className={`notice ${notice.bad ? "bad" : ""}`} role={notice.bad ? "alert" : "status"}>
-          <span>{notice.text}</span>
+          <span>
+            <Problem text={notice.text} />
+          </span>
           {notice.action && (
             <button
               onClick={() => {

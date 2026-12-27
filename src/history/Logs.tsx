@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Dialog, Status } from "../ui";
+import { Dialog, Problem, Status } from "../ui";
 import * as api from "./api";
 import { type SectionProps, useFresh } from "./HistoryPage";
 import { read } from "./lines";
@@ -118,7 +118,11 @@ function LogDialog(props: {
   return (
     <div className="wide-dialog">
       <Dialog title={props.title} onClose={props.onClose}>
-        {error && <p className="error">{error}</p>}
+        {error && (
+          <p className="error">
+            <Problem text={error} />
+          </p>
+        )}
         {found?.crashed && (
           <div className="log-cause">
             <strong>

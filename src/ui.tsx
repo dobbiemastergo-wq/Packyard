@@ -96,6 +96,28 @@ export function Dialog(props: {
     instead of being cut off. */
 export const Chosen = () => <button type="button">{createElement("selectedcontent")}</button>;
 
+/** What comes after this in an error only helps someone who looks into it. */
+const DETAILS = "\n\nDetails: ";
+
+/** An error without its details, for where there is no room to show them. */
+export const plainly = (error: string) => error.split(DETAILS)[0];
+
+/** What went wrong, with the technical part only for who asks for it. */
+export function Problem({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const [plain, ...details] = text.split(DETAILS);
+  if (details.length === 0) return plain;
+  return (
+    <>
+      {plain}{" "}
+      <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Details
+      </button>
+      {open && <small className="technical">{details.join(" ")}</small>}
+    </>
+  );
+}
+
 export function Confirm(props: {
   title: string;
   text: string;

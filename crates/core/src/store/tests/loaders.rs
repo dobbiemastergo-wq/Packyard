@@ -261,12 +261,20 @@ async fn installs_forge_by_running_its_tools() {
     let (folder, launcher) = w.launcher();
     let without = Launcher::with_java(folder.clone(), None);
     let error = w.play(&without, &pack).await.unwrap_err().to_string();
-    assert!(error.contains("needs Java"), "{error}");
+    assert!(
+        error.contains("doesn't have this"),
+        "Java can't be downloaded: {error}"
+    );
     assert!(!folder.join(format!("versions/{ID}")).exists());
     drop(launcher);
 
     let java = w.dir.path().join("java/bin/java");
     fake_java(&java);
+    fs::write(
+        w.dir.path().join("java/release"),
+        "JAVA_VERSION=\"21.0.7\"\n",
+    )
+    .unwrap();
     let launcher = Launcher::with_java(folder.clone(), Some(w.dir.path().join("java")));
     w.play(&launcher, &pack).await.unwrap();
     assert_eq!(chosen_version(&folder, &pack), ID);
@@ -281,6 +289,77 @@ async fn installs_forge_by_running_its_tools() {
     w.play(&launcher, &pack).await.unwrap();
     let runs = fs::read_to_string(w.dir.path().join("java/bin/java.log")).unwrap();
     assert_eq!(runs, "run\n");
+}
+
+#[tokio::test]
+async fn gets_the_java_that_minecraft_plays_with() {
+    let w = World::new().await;
+    let program = if cfg!(windows) {
+        "bin/java.exe"
+    } else {
+        "bin/java"
+    };
+    let part = |at: &str, body: &[u8]| json!({ "url": format!("{}{at}", w.server.uri()), "sha1": sha1(body) });
+    let list = json!({ "files": {
+        "bin": { "type": "directory" },
+        program: { "type": "file", "downloads": { "raw": part("/program", b"java") } },
+        "release": { "type": "file", "downloads": { "raw": part("/release", b"JAVA_VERSION=\"21.0.7\"") } },
+    } })
+    .to_string();
+    let offered = |sha1_of: &[u8]| {
+        json!({ "windows-x64": {
+            "java-runtime-delta": [{ "manifest": part("/list.json", sha1_of) }],
+            "java-runtime-epsilon": [],
+        } })
+    };
+    w.get("/java.json", offered(list.as_bytes())).await;
+    w.bytes("/list.json", list.clone().into()).await;
+    w.bytes("/release", b"JAVA_VERSION=\"21.0.7\"".to_vec())
+        .await;
+    let to = w.dir.path().join("java");
+    assert!(
+        w.api.download_java("1.21.1", &to).await.is_err(),
+        "a part is missing"
+    );
+    w.bytes("/program", b"java".to_vec()).await;
+    let java = w.api.download_java("1.21.1", &to).await.unwrap();
+    assert_eq!(java, to.join(program));
+    assert_eq!(fs::read(&java).unwrap(), b"java");
+    // Only a Java that is new enough is used, and otherwise the right one is downloaded.
+    let says = w
+        .api
+        .download_java("26.1", &to)
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(
+        says.contains("couldn't find Java for Minecraft 26.1"),
+        "{says}"
+    );
+
+    w.server.reset().await;
+    w.get("/java.json", offered(b"other")).await;
+    w.bytes("/list.json", list.into()).await;
+    let says = w.api.download_java("1.21.1", &w.dir.path().join("b")).await;
+    assert!(says.unwrap_err().to_string().contains("damaged"));
+}
+
+/// Mojang's real one, for every Java that Minecraft has needed.
+#[tokio::test]
+#[ignore = "needs the internet"]
+async fn live_downloads_java() {
+    let api = Api::new(Endpoints::default()).unwrap();
+    for minecraft in ["1.12.2", "1.17.1", "1.20.1", "1.21.1", "26.1"] {
+        let dir = TempDir::new().unwrap();
+        let java = api.download_java(minecraft, dir.path()).await.unwrap();
+        let found = crate::Java::at(&java);
+        assert_eq!(found.major, crate::java::needed(minecraft), "{minecraft}");
+        if cfg!(windows) {
+            let ran = std::process::Command::new(&java).arg("-version").output();
+            assert!(ran.unwrap().status.success(), "{minecraft}");
+        }
+        println!("Java {} for {minecraft}", found.version);
+    }
 }
 
 #[tokio::test]

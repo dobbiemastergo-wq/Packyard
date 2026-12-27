@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { listPacks, type Pack } from "../api";
-import { Dialog, Status } from "../ui";
+import { Dialog, Problem, Status } from "../ui";
 import { Check, Setting } from "./controls";
 import * as api from "./gameSettingsApi";
 import { useSaved } from "./useSaved";
@@ -143,7 +143,7 @@ function CopyDialog(props: { pack: Pack; others: Pack[]; onClose: () => void }) 
       <Check label="Also add the servers to their lists" checked={servers} onChange={setServers} />
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

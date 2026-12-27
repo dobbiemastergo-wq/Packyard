@@ -134,8 +134,8 @@ impl Api {
         Ok(tokio::fs::write(to, jar).await?)
     }
 
-    /// Gets a file Forge needs, unless it is already there and undamaged.
-    async fn forge_part(&self, url: &str, sha1: &str, to: &Path) -> Result<()> {
+    /// Gets a file with a known hash, unless it is already there and undamaged.
+    pub(crate) async fn checked_part(&self, url: &str, sha1: &str, to: &Path) -> Result<()> {
         if has_sha1(to, sha1) {
             return Ok(());
         }
@@ -147,9 +147,7 @@ impl Api {
         };
         let body = self.fetch(self.http.get(url)).await?;
         if !hex::encode(Sha1::digest(&body)).eq_ignore_ascii_case(sha1) {
-            return Err(Error::msg(
-                "A file Forge needs was damaged on the way. Try again.",
-            ));
+            return Err(Error::msg("A file was damaged on the way. Try again."));
         }
         write_whole(to, &body)
     }
@@ -177,7 +175,7 @@ impl Api {
     async fn minecraft_jar(&self, minecraft: &str, to: &Path) -> Result<()> {
         let details = self.minecraft_details(minecraft).await?;
         let client: Download = serde_json::from_value(details["downloads"]["client"].clone())?;
-        self.forge_part(&client.url, &client.sha1, to).await
+        self.checked_part(&client.url, &client.sha1, to).await
     }
 }
 
@@ -265,6 +263,7 @@ pub async fn install(
     api: &Api,
     pack: &Pack,
     folder: &Path,
+    // Without one, it gets a Java for as long as it takes.
     java: Option<PathBuf>,
 ) -> Result<String> {
     let build = safe_file_name(&pack.loader_version)?;
@@ -386,13 +385,13 @@ impl Installer<'_> {
         if processors.is_empty() {
             return Ok(version);
         }
-        let java = self.java.as_ref().ok_or_else(|| {
-            Error::msg(format!(
-                "Forge needs Java, which the Minecraft Launcher downloads. Play Minecraft {} \
-                 there once without mods, close it, then try again.",
-                self.pack.minecraft
-            ))
-        })?;
+        let java = match &self.java {
+            Some(java) => java.clone(),
+            None => {
+                let to = self.temp.join("java");
+                self.api.download_java(&profile.minecraft, &to).await?
+            }
+        };
         let game = self.folder.join("versions").join(&profile.minecraft);
         let game = game.join(format!("{}.jar", profile.minecraft));
         self.api.minecraft_jar(&profile.minecraft, &game).await?;
@@ -414,7 +413,7 @@ impl Installer<'_> {
             data.insert(key, value);
         }
         for processor in &processors {
-            self.process(java, processor, &data).await?;
+            self.process(&java, processor, &data).await?;
         }
         Ok(version)
     }
@@ -455,7 +454,7 @@ impl Installer<'_> {
             let download = library.downloads.as_ref().and_then(|d| d.artifact.as_ref());
             // Without an address it is one the installer brings or makes.
             if let Some(file) = download.filter(|d| !d.url.is_empty()) {
-                jobs.push(async move { self.api.forge_part(&file.url, &file.sha1, &to).await });
+                jobs.push(async move { self.api.checked_part(&file.url, &file.sha1, &to).await });
             }
         }
         stream::iter(jobs)

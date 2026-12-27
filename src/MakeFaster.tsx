@@ -6,7 +6,7 @@ import { downloads, useJob, waitingFor } from "./downloads/downloads";
 import "./faster.css";
 import { addFasterMods, type Faster, fasterMods } from "./fasterApi";
 import { Glyph } from "./icons";
-import { Dialog, Icon, Progress } from "./ui";
+import { Dialog, Icon, Problem, Progress } from "./ui";
 
 const KEY = "faster";
 
@@ -132,7 +132,7 @@ function FasterMods({ pack, onChange, onBackup, onNotice, onClose }: Props & { o
         )}
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
       </div>

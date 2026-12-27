@@ -4,7 +4,7 @@ import { listPacks, type Pack, type PackFile } from "../api";
 import { neededBy } from "../contentApi";
 import { downloads } from "../downloads/downloads";
 import { size } from "../history/words";
-import { Dialog, Status } from "../ui";
+import { Dialog, Problem, Status } from "../ui";
 import * as api from "./api";
 import { list, touched } from "./removal";
 import "./trying.css";
@@ -114,7 +114,11 @@ export function RemoveFile(props: {
           </label>
         )}
         {!found && !failed && <p role="status">Checking your worlds…</p>}
-        {failed && <p className="error">Your worlds couldn't be checked. {failed}</p>}
+        {failed && (
+          <p className="error">
+            Your worlds couldn't be checked. <Problem text={failed} />
+          </p>
+        )}
         {titles.length > 0 &&
           (undo ? (
             <p>Also removes {list(titles)}.</p>

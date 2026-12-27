@@ -10,7 +10,7 @@ import { openLink } from "../modPage/api";
 import { FilterChoices, SearchTools } from "../search/FilterTools";
 import { useFilter } from "../search/filters";
 import "../trying/trying.css";
-import { Dialog, Icon } from "../ui";
+import { Dialog, Icon, Problem } from "../ui";
 import * as api from "./api";
 
 /** The data packs in one world, and those on Modrinth to add. */
@@ -106,7 +106,7 @@ export function DataPacks(props: {
       </p>
       {message && (
         <p className={message.bad ? "error" : "good"} role={message.bad ? "alert" : "status"}>
-          {message.text}
+          <Problem text={message.text} />
         </p>
       )}
       {have && have.length > 0 && (
@@ -257,7 +257,7 @@ export function RemoveDataPack(props: {
       </div>
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

@@ -3,7 +3,7 @@ import type { Pack } from "../api";
 import type { World } from "../history/api";
 import { when } from "../history/words";
 import { Glyph } from "../icons";
-import { Progress } from "../ui";
+import { Problem, Progress } from "../ui";
 import * as api from "./api";
 
 const difficulties = ["Peaceful", "Easy", "Normal", "Hard"];
@@ -70,7 +70,7 @@ export function AboutWorld(props: {
     <>
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       {details && (

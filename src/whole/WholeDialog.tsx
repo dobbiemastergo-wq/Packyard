@@ -3,7 +3,7 @@ import type { Notice } from "../App";
 import { loaderNames, type Pack } from "../api";
 import { downloads, useJob, waitingFor } from "../downloads/downloads";
 import "../share.css";
-import { Dialog, Icon, Progress } from "../ui";
+import { Dialog, Icon, Problem, Progress } from "../ui";
 import * as api from "./api";
 
 export type Task =
@@ -154,7 +154,7 @@ export function WholeDialog(props: {
       )}
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

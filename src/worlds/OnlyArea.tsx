@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Pack } from "../api";
 import type { World, WorldBackup } from "../history/api";
 import { when } from "../history/words";
-import { Dialog, Progress } from "../ui";
+import { Dialog, Problem, Progress } from "../ui";
 import { type Area, type AreaChoices, areaChoices } from "./api";
 
 /** In chunks to every side of the middle one, which is 16 blocks wide itself. */
@@ -112,7 +112,7 @@ export function OnlyArea(props: {
       )}
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

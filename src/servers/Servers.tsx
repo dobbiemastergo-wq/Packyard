@@ -4,7 +4,7 @@ import type { Pack } from "../api";
 import { useFresh } from "../history/HistoryPage";
 import { Glyph } from "../icons";
 import { useStraightTo } from "../PlayButton";
-import { Dialog, Icon } from "../ui";
+import { Dialog, Icon, Problem } from "../ui";
 import { ago } from "./ago";
 import * as api from "./api";
 import "./servers.css";
@@ -208,7 +208,7 @@ function EditServer(props: {
       </form>
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

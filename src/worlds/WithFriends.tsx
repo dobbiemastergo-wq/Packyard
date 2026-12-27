@@ -4,7 +4,7 @@ import type { Pack } from "../api";
 import type { World } from "../history/api";
 import { openLink } from "../modPage/api";
 import { pickText, prepareToPlay } from "../PlayButton";
-import { Dialog } from "../ui";
+import { Dialog, Problem } from "../ui";
 import { playWithFriends } from "./api";
 import { FriendList } from "./FriendList";
 
@@ -101,7 +101,7 @@ export function WithFriends(props: {
         </ol>
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
         <div className="buttons">

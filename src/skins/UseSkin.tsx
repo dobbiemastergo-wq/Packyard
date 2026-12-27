@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dialog } from "../ui";
+import { Dialog, Problem } from "../ui";
 import * as api from "./api";
 
 /** Packyard can't sign in yet, so the player adds the file themselves. */
@@ -50,7 +50,7 @@ export function UseSkin({ skin, onClose }: { skin: api.Skin; onClose: () => void
       </p>
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

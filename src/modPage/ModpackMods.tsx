@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { kinds } from "../contentApi";
 import { Glyph } from "../icons";
-import { Icon } from "../ui";
+import { Icon, Problem } from "../ui";
 import * as api from "./api";
 import type { Destination } from "./pages";
 
@@ -39,7 +39,7 @@ export function ModpackMods(props: {
   if (error) {
     return (
       <p className="none" role="alert">
-        {error}
+        <Problem text={error} />
       </p>
     );
   }

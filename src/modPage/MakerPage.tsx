@@ -6,7 +6,7 @@ import { type Kind, kinds } from "../contentApi";
 import type { Item } from "../favourites/api";
 import { useFit } from "../favourites/start";
 import { Glyph } from "../icons";
-import { Icon } from "../ui";
+import { Icon, Problem } from "../ui";
 import { useAddContent } from "../useAddContent";
 import * as api from "./api";
 import "./modPage.css";
@@ -89,7 +89,7 @@ export function MakerPage(props: {
       </section>
       {error ? (
         <p className="none" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       ) : (
         !maker && <p className="none">Loading…</p>

@@ -6,7 +6,7 @@ import { fitWords } from "./favourites/words";
 import { startPack, useFit } from "./favourites/start";
 import { LoaderVersion, useLoaderVersion } from "./LoaderVersion";
 import { MinecraftVersion } from "./MinecraftVersion";
-import { Dialog } from "./ui";
+import { Dialog, Problem } from "./ui";
 import { loaderChoices, useLoaders } from "./useLoaders";
 
 export function CreatePack(props: {
@@ -105,7 +105,7 @@ export function CreatePack(props: {
         )}
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
         <div className="buttons">

@@ -8,7 +8,7 @@ import type { Viewing } from "../modPage/ModPage";
 import { searchModpacks } from "../packsApi";
 import { appSettings, packSettings } from "../settings/settingsList";
 import type { SettingsTab } from "../settings/SettingsPage";
-import { Icon } from "../ui";
+import { Icon, plainly } from "../ui";
 import { find, isCollection, startsWords } from "./find";
 import "./quick.css";
 
@@ -187,7 +187,7 @@ function Search(props: Props & { onClose: () => void }) {
             {waiting
               ? "Searching Modrinth…"
               : online?.error
-                ? `Packyard couldn't search Modrinth. ${online.error}`
+                ? `Packyard couldn't search Modrinth. ${plainly(online.error)}`
                 : entries.length === 0 && "Nothing found."}
           </p>
         </div>

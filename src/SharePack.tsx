@@ -3,7 +3,7 @@ import type { Pack } from "./api";
 import { exportPack } from "./packFilesApi";
 import "./share.css";
 import { type ShareCode, sharePack } from "./shareApi";
-import { Dialog, Progress } from "./ui";
+import { Dialog, Problem, Progress } from "./ui";
 
 export function SharePack({ pack, onClose }: { pack: Pack; onClose: () => void }) {
   const [shared, setShared] = useState<ShareCode | null>(null);
@@ -87,7 +87,7 @@ export function SharePack({ pack, onClose }: { pack: Pack; onClose: () => void }
       )}
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">
