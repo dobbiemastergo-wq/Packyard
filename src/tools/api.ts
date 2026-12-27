@@ -20,6 +20,7 @@ export interface SeedWorld {
   seed: string;
   large: boolean;
   player: { x: number; z: number; dimension: Dimension } | null;
+  death: { x: number; y: number; z: number; dimension: Dimension } | null;
 }
 
 export interface MapInfo {

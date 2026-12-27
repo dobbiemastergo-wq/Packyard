@@ -63,6 +63,8 @@
 .marker .spawn, .marker .you { font-size: var(--small); font-weight: 600; color: var(--text); text-shadow: 0 0 3px var(--back), 0 0 3px var(--back), 0 0 3px var(--back); white-space: nowrap; pointer-events: none; text-align: center; translate: -50% -6px; }
 .marker .you::before, .marker .spawn::before { content: ""; display: block; width: 8px; height: 8px; margin: 0 auto 2px; border: 2px solid var(--back); border-radius: 50%; background: var(--mark); }
 .marker .you::before { background: var(--text); }
+.marker .died { translate: -50% -8px; font-size: var(--small); font-weight: 600; color: var(--text); text-shadow: 0 0 3px var(--back), 0 0 3px var(--back), 0 0 3px var(--back); white-space: nowrap; pointer-events: none; text-align: center; }
+.marker .died::before { content: "✕"; display: grid; place-items: center; width: 16px; height: 16px; margin: 0 auto 2px; border-radius: 50%; background: var(--danger); color: var(--on-danger); text-shadow: none; }
 
 .popup { position: absolute; left: 12px; top: 66px; width: 300px; padding: 14px; border: 1px solid var(--edge); border-radius: var(--round-m); background: var(--surface); box-shadow: var(--shadow); }
 .popup .title { display: flex; align-items: center; gap: 10px; }
