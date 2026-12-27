@@ -30,6 +30,7 @@ import { ToSetting } from "./settings/controls";
 import { PackSettings } from "./settings/PackSettings";
 import { groupOf, type PackGroup } from "./settings/settingsList";
 import { SharePack } from "./SharePack";
+import { saveHelpFile } from "./packFilesApi";
 import { PackSize } from "./storage/Parts";
 import { RemoveFile } from "./trying/RemoveFile";
 import { PackTrials, type Trials } from "./trying/Trials";
@@ -204,6 +205,18 @@ export function PackPage(props: {
             <button className="big" onClick={() => setSharing(true)}>
               <Glyph name="share" />
               Share
+            </button>
+            <button
+              className="big"
+              title="Save the mod list, game log and settings in one file, to send to whoever is helping you"
+              onClick={() =>
+                void saveHelpFile(pack.id).then(
+                  (name) => name && props.onNotice({ text: `Saved ${name}. Send it to whoever is helping you.`, stay: true }),
+                  props.onError,
+                )
+              }
+            >
+              Help file
             </button>
             <ExportPack pack={pack} onNotice={props.onNotice} onError={props.onError} />
             <PlayButton

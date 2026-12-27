@@ -289,6 +289,7 @@ fn main() {
             pack_files::import_pack,
             pack_files::export_extras,
             pack_files::export_pack,
+            pack_files::save_help_file,
             pack_files::missing_files,
             pack_files::skip_missing,
             pack_files::open_missing,

@@ -41,6 +41,8 @@ export interface Extra {
   included: boolean;
 }
 
+/** The file's name, or nothing when the player closes the file picker. */
+export const saveHelpFile = (id: string) => invoke<string | null>("save_help_file", { id });
 export const exportExtras = (id: string) => invoke<Extra[]>("export_extras", { id });
 /**
  * Resolves to the names of files that couldn't be put in. Without `extras`, the

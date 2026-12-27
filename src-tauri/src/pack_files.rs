@@ -49,6 +49,26 @@ pub fn legal(name: &str) -> String {
     name.chars().map(allowed).collect()
 }
 
+/// Saves what a helper needs to know. Returns the file's name, or nothing when the
+/// player closes the file picker.
+#[tauri::command]
+pub async fn save_help_file(handle: AppHandle, app: App<'_>, id: String) -> Result<Option<String>> {
+    let name = app.store.lock().await.get(&id)?.name;
+    let picker = handle
+        .dialog()
+        .file()
+        .add_filter("Zip file", &["zip"])
+        .set_file_name(format!("{} help.zip", legal(&name)));
+    let Some(file) = picker.blocking_save_file() else {
+        return Ok(None);
+    };
+    let file = local(file)?;
+    let version = handle.package_info().version.to_string();
+    let store = app.store.lock().await.clone();
+    store.help_file(&id, &version, &file)?;
+    Ok(file.file_name().map(|n| n.to_string_lossy().into_owned()))
+}
+
 /// What the player can choose to put in a pack file.
 #[tauri::command]
 pub async fn export_extras(app: App<'_>, id: String) -> Result<Vec<Extra>> {
