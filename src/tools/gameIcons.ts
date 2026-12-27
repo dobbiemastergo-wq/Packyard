@@ -60,7 +60,10 @@ export const icons: Record<string, Part[]> = {
   bastion: whole("item/gold_ingot"),
   fossil: whole("item/bone"),
   netherportal: whole("block/crying_obsidian"),
-  endcity: whole("item/elytra"),
+  endcity: whole("block/purpur_block"),
+  // What some of them hold.
+  elytra: whole("item/elytra"),
+  apple: whole("item/golden_apple"),
   gateway: whole("item/ender_pearl"),
 };
 

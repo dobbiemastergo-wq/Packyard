@@ -2,6 +2,13 @@
 #include "finders.h"
 #include "biomes.h"
 #include "util.h"
+#include "features/end_city.h"
+#include "loot/items.h"
+#include "loot/loot_table_context.h"
+#include "loot/loot_tables/chests/desert_pyramid_1_20.h"
+#include "loot/loot_tables/chests/desert_pyramid_1_21_6.h"
+#include "loot/loot_tables/chests/desert_pyramid_1_21_9.h"
+#include "loot/loot_tables/chests/desert_pyramid_1_21_11.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -181,6 +188,47 @@ int py_structures(World *w, int type, int x0, int z0, int x1, int z1, int *out, 
         }
     }
     return n;
+}
+
+// Whether this End city has a ship, and so an elytra.
+int py_end_ship(const World *w, int x, int z)
+{
+    Piece *pieces = malloc(END_CITY_PIECES_MAX * sizeof(Piece));
+    if (!pieces)
+        return 0;
+    int n = getEndCityPieces(pieces, w->g.seed, x >> 4, z >> 4), found = 0;
+    for (int i = 0; i < n && !found; i++)
+        found = pieces[i].type == END_SHIP;
+    free(pieces);
+    return found;
+}
+
+// The enchanted golden apples in the four chests of this desert pyramid. Minus one
+// for versions whose chests can't be worked out.
+int py_desert_apples(const World *w, int x, int z)
+{
+    int mc = w->g.mc;
+    StructureSaltConfig salt;
+    if (mc < MC_1_20 || !getStructureSaltConfig(Desert_Pyramid, mc, desert, &salt))
+        return -1;
+    Piece pyramid = {0};
+    if (getStructurePieces(&pyramid, 1, Desert_Pyramid, salt, NULL, mc, w->g.seed, x, z) != 1)
+        return -1;
+    const LootTableContext *table = mc < MC_1_21_6 ? init_desert_pyramid_1_20()
+        : mc < MC_1_21_9 ? init_desert_pyramid_1_21_6()
+        : mc < MC_1_21_11 ? init_desert_pyramid_1_21_9()
+        : init_desert_pyramid_1_21_11();
+    int apples = 0;
+    for (int i = 0; i < pyramid.chestCount; i++) {
+        LootTableState chest = {0};
+        set_loot_prng_type(&chest, JAVA_RANDOM);
+        set_loot_seed(&chest, pyramid.lootSeeds[i]);
+        generate_loot(table, &chest);
+        for (int s = 0; s < chest.generated_item_count; s++)
+            if (get_global_item_id(table, chest.generated_items[s].item) == ITEM_ENCHANTED_GOLDEN_APPLE)
+                apples += chest.generated_items[s].count;
+    }
+    return apples;
 }
 
 // How far apart these are at most tried, in blocks. Zero if there are none here.

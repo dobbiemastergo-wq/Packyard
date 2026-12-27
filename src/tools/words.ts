@@ -168,3 +168,17 @@ export const zoomGroups: [number, string[]][] = [
 ];
 
 export const shownUpTo = (kind: string): number => zoomGroups.find(([, kinds]) => kinds.includes(kind))?.[0] ?? 3;
+
+/** What can be found in some structures, by what it is worked out for. */
+export const prizes: Record<string, { name: string; icon: string; dimension: string }> = {
+  endcity: { name: "Elytra", icon: "elytra", dimension: "end" },
+  desert: { name: "Enchanted golden apple", icon: "apple", dimension: "overworld" },
+};
+
+/** What a structure's popup says of its prize. Nothing where it can't be worked out. */
+export function prizeText(kind: string, count: number | null | undefined): string | undefined {
+  if (count == null) return;
+  if (kind === "endcity") return count ? "Has an End ship with an elytra." : "No End ship, so no elytra.";
+  if (!count) return "No enchanted golden apples in its chests.";
+  return `${count} enchanted golden apple${count === 1 ? "" : "s"} in its chests.`;
+}

@@ -78,6 +78,8 @@ pub struct Place {
     pub kind: &'static str,
     pub x: i32,
     pub z: i32,
+    /// Elytra or enchanted golden apples there, where that can be worked out.
+    pub prize: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -182,8 +184,12 @@ pub fn map_places(
                 _ => continue,
             }
         };
-        all.places
-            .extend(found.into_iter().map(|(x, z)| Place { kind, x, z }));
+        all.places.extend(found.into_iter().map(|(x, z)| Place {
+            kind,
+            x,
+            z,
+            prize: world.prize(kind, (x, z)),
+        }));
     }
     let slimes = view.dimension == MapDimension::Overworld && kinds.iter().any(|k| k == "slime");
     if slimes && widest <= 8192 {
@@ -208,11 +214,13 @@ fn distance((x, z): (i32, i32), (a, b): (i32, i32)) -> i64 {
     x * x + z * z
 }
 
-/// The closest structure of a kind, looking further and further.
+/// The closest structure of a kind, looking further and further. `with_prize` asks
+/// for one that has elytra or enchanted golden apples.
 pub fn nearest_structure(
     view: &SeedView,
     kind: &str,
     from: (i32, i32),
+    with_prize: bool,
 ) -> Result<Option<(i32, i32)>> {
     let (mut world, _) = open(view)?;
     let closest = |all: Vec<(i32, i32)>| all.into_iter().min_by_key(|&at| distance(at, from));
@@ -231,7 +239,11 @@ pub fn nearest_structure(
         };
         // One in a corner can be further than one just outside, so only what is
         // within reach counts.
-        let found = closest(world.structures(kind, area));
+        let mut found = world.structures(kind, area);
+        found.sort_by_key(|&at| distance(at, from));
+        let found = found
+            .into_iter()
+            .find(|&at| !with_prize || world.prize(kind, at).is_some_and(|n| n > 0));
         if let Some(at) = found.filter(|&at| distance(at, from) <= i64::from(reach).pow(2)) {
             return Ok(Some(at));
         }
@@ -299,7 +311,7 @@ mod tests {
         assert!(all.places.iter().any(|p| p.kind == "village"));
         assert!(!all.slime.is_empty());
 
-        let village = nearest_structure(&view, "village", (0, 0))
+        let village = nearest_structure(&view, "village", (0, 0), false)
             .unwrap()
             .unwrap();
         assert!(

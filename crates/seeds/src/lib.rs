@@ -19,6 +19,8 @@ mod ffi {
         pub fn py_structure_type(name: *const c_char) -> c_int;
         pub fn py_open(mc: c_int, large: c_int, seed: u64, dim: c_int) -> *mut World;
         pub fn py_close(world: *mut World);
+        pub fn py_end_ship(world: *const World, x: c_int, z: c_int) -> c_int;
+        pub fn py_desert_apples(world: *const World, x: c_int, z: c_int) -> c_int;
         pub fn py_biomes(
             world: *const World,
             scale: c_int,
@@ -212,6 +214,26 @@ impl World {
             ffi::py_biomes(self.pointer, scale, x, z, side, side, y, out.as_mut_ptr()) != 0
         };
         (!failed).then_some(out)
+    }
+
+    /// What is worth going to a structure for, counted: the elytra of an End city
+    /// with a ship, and the enchanted golden apples in the chests of a desert
+    /// pyramid. Nothing for other structures, or if it can't be worked out.
+    pub fn prize(&self, structure: &str, (x, z): (i32, i32)) -> Option<u32> {
+        // The loot tables are made when first asked for, which is not safe to do
+        // twice at once.
+        static TABLES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        // SAFETY: the world is open, and any place may be asked about.
+        match structure {
+            "endcity" => Some(unsafe { ffi::py_end_ship(self.pointer, x, z) }.unsigned_abs()),
+            "desert" => {
+                let _one = TABLES
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                u32::try_from(unsafe { ffi::py_desert_apples(self.pointer, x, z) }).ok()
+            }
+            _ => None,
+        }
     }
 
     /// How large the squares are that have one of these at most, in blocks.

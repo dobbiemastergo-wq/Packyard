@@ -22,7 +22,7 @@ import { useGameIcons } from "./gameIcons";
 import { Art } from "./Picture";
 import { type Camera, CLOSEST, FURTHEST, SeedMapCanvas, type Size } from "./SeedMapCanvas";
 import { SpotPopup } from "./SpotPopup";
-import { biomeColour, biomeName, hiddenAtFirst, shownUpTo, structureNames, wayTo } from "./words";
+import { biomeColour, biomeName, hiddenAtFirst, prizes, prizeText, shownUpTo, structureNames, wayTo } from "./words";
 
 const dimensions: [Dimension, string][] = [
   ["overworld", "Overworld"],
@@ -253,20 +253,24 @@ function Explorer(props: {
   }
 
   const choices = [
-    ...structures.map((s) => ({ name: structureNames[s.kind], kind: s.kind, biome: undefined })),
-    ...biomes.map((b) => ({ name: biomeName(b.key), kind: undefined, biome: b.id })),
+    ...structures.map((s) => ({ name: structureNames[s.kind], kind: s.kind, biome: undefined, prize: false })),
+    ...structures.flatMap((s) =>
+      prizes[s.kind] ? [{ name: prizes[s.kind].name, kind: s.kind, biome: undefined, prize: true }] : [],
+    ),
+    ...biomes.map((b) => ({ name: biomeName(b.key), kind: undefined, biome: b.id, prize: false })),
   ];
   async function find(name: string) {
     const choice = choices.find((c) => c.name.toLowerCase() === name.trim().toLowerCase());
     if (!choice) return;
     try {
       const at = choice.kind
-        ? await nearestStructure(view, choice.kind, from)
+        ? await nearestStructure(view, choice.kind, from, choice.prize)
         : await nearestBiome(view, choice.biome!, from);
       if (!at) return props.onError(`No ${choice.name.toLowerCase()} was found nearby.`);
       setCamera({ x: at[0], z: at[1], zoom: Math.min(camera.zoom, 4) });
       if (choice.kind) {
         show(hidden.filter((k) => k !== choice.kind));
+        // The map then says how many there are.
         setPicked({ kind: choice.kind, x: at[0], z: at[1] });
       } else {
         setOnly(choice.biome!);
@@ -280,6 +284,8 @@ function Explorer(props: {
   if (info === null) return <p className="seed-hint">Packyard can't work out Minecraft {view.minecraft} worlds yet.</p>;
 
   const places = picked && !found.places.some((p) => id(p) === id(picked)) ? [...found.places, picked] : found.places;
+  /** What was found nearby says nothing of its prize until the map has it too. */
+  const prize = picked && (found.places.find((p) => id(p) === id(picked)) ?? picked).prize;
   const markers = [
     ...places.map((p) => ({
       key: id(p),
@@ -287,11 +293,16 @@ function Explorer(props: {
       content: (
         <button
           className={`place ${visited.includes(id(p)) ? "visited" : ""} ${picked && id(picked) === id(p) ? "picked" : ""}`}
-          aria-label={`${structureNames[p.kind]} at X ${p.x}, Z ${p.z}`}
-          title={structureNames[p.kind]}
+          aria-label={`${structureNames[p.kind]} at X ${p.x}, Z ${p.z}${p.prize ? `, with ${prizes[p.kind].name.toLowerCase()}` : ""}`}
+          title={[structureNames[p.kind], prizeText(p.kind, p.prize)].filter(Boolean).join(". ")}
           onClick={() => (setSpot(undefined), setPicked(p))}
         >
           <Art name={p.kind} icons={icons} />
+          {!!p.prize && (
+            <span className="prize">
+              <Art name={prizes[p.kind].icon} icons={icons} />
+            </span>
+          )}
         </button>
       ),
     })),
@@ -398,6 +409,7 @@ function Explorer(props: {
             <p>
               X {picked.x}, Z {picked.z} · {wayTo([picked.x, picked.z], from)} of {fromWhat}
             </p>
+            {prizeText(picked.kind, prize) && <p>{prizeText(picked.kind, prize)}</p>}
             {view.dimension === "overworld" && (
               <p>
                 Nether side of a portal here: X {Math.floor(picked.x / 8)}, Z {Math.floor(picked.z / 8)}
