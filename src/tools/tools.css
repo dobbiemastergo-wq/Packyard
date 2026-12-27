@@ -47,7 +47,7 @@
 .marker .place.picked { border: 3px solid var(--mark); }
 .marker .place .prize { position: absolute; right: -7px; bottom: -7px; pointer-events: none; }
 .marker .place .prize .art, .marker .place .prize .art.game { width: 20px; height: 20px; }
-.marker .stop { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 2px solid var(--back); border-radius: 10px; background: var(--mark); color: var(--back); font-size: var(--small); font-weight: 700; translate: -100% -100%; pointer-events: none; z-index: 1; }
+.marker .stop { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 2px solid var(--back); border-radius: 10px; background: var(--mark); color: var(--back); font-size: var(--small); font-weight: 700; pointer-events: none; z-index: 1; }
 .route form { display: grid; grid-template-columns: 72px 1fr; gap: 6px; margin: 12px 0 0; }
 .route form input, .route form select { width: 100%; min-width: 0; }
 .route form button { grid-column: 1 / -1; justify-content: center; }
