@@ -46,6 +46,9 @@ export interface Places {
 export type Want = { structure: string } | { biome: number };
 export const seedFind = (minecraft: string, wants: Want[], within: number) =>
   invoke<{ seed: string | null; tried: number }>("seed_find", { minecraft, wants, within });
+/** Marks places in Xaero's Minimap, and says how many weren't there yet. */
+export const sendWaypoints = ([pack, world]: [string, string], dimension: Dimension, places: { name: string; x: number; z: number }[]) =>
+  invoke<number>("send_waypoints", { pack, world, dimension, places });
 export const seedWorlds = () => invoke<SeedWorld[]>("seed_worlds");
 /** Null if worlds of this version can't be worked out. */
 export const seedInfo = (minecraft: string) => invoke<MapInfo | null>("seed_info", { minecraft });

@@ -2,7 +2,7 @@
 
 use modwright_core::{
     Error, MapDimension, MapInfo, Place, Places, Result, SeedSearch, SeedView, SeedWorld, Want,
-    WorldTile, find_seed, map_info, map_places, map_spawn, map_tile, nearest_biome,
+    Waypoint, WorldTile, find_seed, map_info, map_places, map_spawn, map_tile, nearest_biome,
     nearest_structure, route_places, save_picture, typed_seed,
 };
 use tauri::{AppHandle, ipc::Response};
@@ -39,6 +39,19 @@ pub async fn seed_find(minecraft: String, wants: Vec<Want>, within: u32) -> Resu
     let start = now.as_nanos() as u64;
     let time = std::time::Duration::from_millis(500);
     work(move || find_seed(&minecraft, false, &wants, within, start, time)).await
+}
+
+/// Returns how many places weren't in the minimap yet.
+#[tauri::command]
+pub async fn send_waypoints(
+    app: App<'_>,
+    pack: String,
+    world: String,
+    dimension: MapDimension,
+    places: Vec<Waypoint>,
+) -> Result<usize> {
+    let store = app.store.lock().await;
+    store.send_waypoints(&pack, &world, dimension, &places)
 }
 
 /// With a world of the player's, what it already has shows as it really is.

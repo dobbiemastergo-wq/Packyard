@@ -393,6 +393,7 @@ fn main() {
             seed_map::seed_info,
             seed_map::seed_from_text,
             seed_map::seed_tile,
+            seed_map::send_waypoints,
             seed_map::seed_find,
             seed_map::seed_explored,
             seed_map::world_tile,
