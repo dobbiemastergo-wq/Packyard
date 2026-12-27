@@ -396,6 +396,7 @@ fn main() {
             seed_map::seed_tile,
             seed_map::send_waypoints,
             seed_map::seed_find,
+            seed_map::create_world,
             seed_map::seed_explored,
             seed_map::world_tile,
             seed_map::save_world_picture,
