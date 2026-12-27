@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ExpectPack, Notice, ToPlay } from "./App";
 import * as api from "./api";
 import { ChangeVersion } from "./ChangeVersion";
@@ -124,6 +124,7 @@ export function PackPage(props: {
   const updates = useUpdates(props);
   const followed = useCollection(pack, props.onError);
   const adding = useAddFiles(props);
+  const menu = useId();
   /** Goes up when a map was added, so that the worlds are read again. */
   const [mapsAdded, setMapsAdded] = useState(0);
   const maps = useMaps({
@@ -204,29 +205,9 @@ export function PackPage(props: {
             <PackSize pack={pack} tab={tab} />
           </div>
           <div className="buttons">
-            <button
-              className="quiet big pack-more"
-              aria-label="Delete"
-              title="Delete this pack"
-              onClick={() => setDeleting(true)}
-            >
-              <Glyph name="bin" />
-            </button>
             <button className="big" onClick={() => setSharing(true)}>
               <Glyph name="share" />
               Share
-            </button>
-            <button
-              className="big"
-              title="Save the mod list, game log and settings in one file, to send to whoever is helping you"
-              onClick={() =>
-                void saveHelpFile(pack.id).then(
-                  (name) => name && props.onNotice({ text: `Saved ${name}. Send it to whoever is helping you.`, stay: true }),
-                  props.onError,
-                )
-              }
-            >
-              Help file
             </button>
             <ExportPack pack={pack} onNotice={props.onNotice} onError={props.onError} />
             <PlayButton
@@ -236,6 +217,34 @@ export function PackPage(props: {
               onNotice={props.onNotice}
               onError={props.onError}
             />
+            <button className="pack-more" aria-label="More for this pack" popoverTarget={menu}>
+              <Glyph name="more" />
+            </button>
+            <div className="pack-menu" id={menu} popover="auto">
+              <button
+                popoverTarget={menu}
+                popoverTargetAction="hide"
+                title="Save the mod list, game log and settings in one file, to send to whoever is helping you"
+                onClick={() =>
+                  void saveHelpFile(pack.id).then(
+                    (name) => name && props.onNotice({ text: `Saved ${name}. Send it to whoever is helping you.`, stay: true }),
+                    props.onError,
+                  )
+                }
+              >
+                <Glyph name="import" />
+                Save help file
+              </button>
+              <button
+                className="delete"
+                popoverTarget={menu}
+                popoverTargetAction="hide"
+                onClick={() => setDeleting(true)}
+              >
+                <Glyph name="bin" />
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       </section>
