@@ -18,6 +18,7 @@ import {
   type SeedWorld,
   type View,
 } from "./api";
+import { useGameIcons } from "./gameIcons";
 import { Art } from "./Picture";
 import { type Camera, CLOSEST, FURTHEST, SeedMapCanvas, type Size } from "./SeedMapCanvas";
 import { SpotPopup } from "./SpotPopup";
@@ -150,6 +151,7 @@ function Explorer(props: {
   onError: (error: unknown) => void;
 }) {
   const { view, player } = props;
+  const icons = useGameIcons();
   const [info, setInfo] = useState<MapInfo | null>();
   const [camera, setCamera] = useState<Camera>(
     player?.dimension === view.dimension ? { ...START, x: player.x, z: player.z } : START,
@@ -298,7 +300,7 @@ function Explorer(props: {
           title={structureNames[p.kind]}
           onClick={() => (setSpot(undefined), setPicked(p))}
         >
-          <Art name={p.kind} />
+          <Art name={p.kind} icons={icons} />
         </button>
       ),
     })),
@@ -396,7 +398,7 @@ function Explorer(props: {
         {picked && (
           <div className="popup">
             <div className="title">
-              <Art name={picked.kind} />
+              <Art name={picked.kind} icons={icons} />
               <h3>{structureNames[picked.kind]}</h3>
               <button className="quiet" aria-label="Close" onClick={() => setPicked(undefined)}>
                 <Glyph name="cross" />
@@ -473,7 +475,7 @@ function Explorer(props: {
                       show(hidden.includes(kind) ? hidden.filter((k) => k !== kind) : [...hidden, kind])
                     }
                   >
-                    <Art name={kind} />
+                    <Art name={kind} icons={icons} />
                     {structureNames[kind]}
                   </button>
                 ))}

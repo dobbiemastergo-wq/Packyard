@@ -388,6 +388,7 @@ fn main() {
             builds::choose_build,
             builds::save_build,
             block_models::block_models,
+            block_models::game_textures,
             seed_map::seed_worlds,
             seed_map::seed_info,
             seed_map::seed_from_text,
