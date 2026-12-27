@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { seedWorlds, type Dimension, type SeedWorld } from "./api";
+import { seedWorlds, type Dimension, type Point, type SeedWorld } from "./api";
 import { blockColour } from "./blockColours";
 import { blockName } from "./builds";
+import { SpotPopup } from "./SpotPopup";
 import { ToolHead } from "./ToolHead";
 
 /** Cells on each side of a tile, as the app's core cuts them. */
@@ -46,6 +47,8 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [loaded, setLoaded] = useState(0);
   const [under, setUnder] = useState("");
+  /** A point of the map that was right-clicked. */
+  const [spot, setSpot] = useState<Point>();
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tiles = useRef(new Map<string, Tile | null>());
@@ -65,6 +68,7 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
   useEffect(() => {
     const at = world?.player?.dimension === dimension ? world.player : undefined;
     setMiddle(at ? [at.x, at.z] : [0, 0]);
+    setSpot(undefined);
   }, [world, dimension]);
   useLayoutEffect(() => {
     const element = box.current;
@@ -130,10 +134,15 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
     }
   }, [loaded, size, middle, zoom, world, dimension]);
 
-  const point = (clientX: number, clientY: number) => {
+  /** The block under a point of the window. */
+  const blockAt = (clientX: number, clientY: number): Point => {
     const area = box.current!.getBoundingClientRect();
-    const x = Math.floor(left + (clientX - area.left) * bpp);
-    const z = Math.floor(top + (clientY - area.top) * bpp);
+    return [Math.floor(left + (clientX - area.left) * bpp), Math.floor(top + (clientY - area.top) * bpp)];
+  };
+  const you = world?.player?.dimension === dimension ? world.player : undefined;
+
+  const point = (clientX: number, clientY: number) => {
+    const [x, z] = blockAt(clientX, clientY);
     const tile = tiles.current.get(key(Math.floor(x / span), Math.floor(z / span)));
     const cell = (n: number) => Math.floor((((n % span) + span) % span) / step);
     const at = cell(z) * CELLS + cell(x);
@@ -183,7 +192,14 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
           <div
             className="mapbox world-map"
             ref={box}
+            onContextMenu={(e) => {
+              if (e.target !== canvas.current) return;
+              e.preventDefault();
+              setSpot(blockAt(e.clientX, e.clientY));
+            }}
             onPointerDown={(e) => {
+              // Not on what lies on the map, nor with the right button.
+              if (e.button !== 0 || e.target !== canvas.current) return;
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { x: e.clientX, y: e.clientY, from: middle };
             }}
@@ -195,6 +211,21 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
             onPointerUp={() => (drag.current = undefined)}
           >
             <canvas ref={canvas} />
+            {spot && (
+              <>
+                <div className="marker" style={{ left: (spot[0] - left) / bpp, top: (spot[1] - top) / bpp }}>
+                  <span className="spot" />
+                </div>
+                <SpotPopup
+                  at={spot}
+                  dimension={dimension}
+                  from={you ? [you.x, you.z] : [0, 0]}
+                  fromWhat={you ? "you" : "the middle"}
+                  onClose={() => setSpot(undefined)}
+                  onError={props.onError}
+                />
+              </>
+            )}
           </div>
         </>
       )}

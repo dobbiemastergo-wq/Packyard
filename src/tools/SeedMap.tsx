@@ -20,6 +20,7 @@ import {
 } from "./api";
 import { Art } from "./Picture";
 import { type Camera, CLOSEST, FURTHEST, SeedMapCanvas, type Size } from "./SeedMapCanvas";
+import { SpotPopup } from "./SpotPopup";
 import { biomeColour, biomeName, hiddenAtFirst, structureNames, wayTo } from "./words";
 
 const dimensions: [Dimension, string][] = [
@@ -307,14 +308,6 @@ function Explorer(props: {
     ...(you ? [{ key: "you", at: you, content: <span className="you">You</span> }] : []),
     ...(spot ? [{ key: "spot", at: spot, content: <span className="spot" /> }] : []),
   ];
-  const copy = (text: string) => void navigator.clipboard.writeText(text).catch(props.onError);
-  /** Where the other side of a portal at a point is. */
-  const across = ([x, z]: Point) =>
-    view.dimension === "overworld"
-      ? `Nether: X ${Math.floor(x / 8)}, Z ${Math.floor(z / 8)}`
-      : view.dimension === "nether"
-        ? `Overworld: X ${x * 8}, Z ${z * 8}`
-        : undefined;
   const chosenBiome = biomes.find((b) => b.id === only);
   const pointedBiome = biomes.find((b) => b.id === pointed?.biome);
   const zoomBy = (by: number) => setCamera({ ...camera, zoom: Math.min(Math.max(camera.zoom * by, CLOSEST), FURTHEST) });
@@ -437,27 +430,14 @@ function Explorer(props: {
           </div>
         )}
         {spot && !picked && (
-          <div className="popup">
-            <div className="title">
-              <h3>
-                X {spot[0]}, Z {spot[1]}
-              </h3>
-              <button className="quiet" aria-label="Close" onClick={() => setSpot(undefined)}>
-                <Glyph name="cross" />
-              </button>
-            </div>
-            {across(spot) && <p>{across(spot)}</p>}
-            <p>
-              {wayTo(spot, from)} of {fromWhat}
-            </p>
-            <div className="buttons">
-              <button className="primary" onClick={() => copy(`/tp @s ${spot[0]} ~ ${spot[1]}`)}>
-                <Glyph name="copy" />
-                Copy /tp
-              </button>
-              <button onClick={() => copy(`${spot[0]} ${spot[1]}`)}>Copy X and Z</button>
-            </div>
-          </div>
+          <SpotPopup
+            at={spot}
+            dimension={view.dimension}
+            from={from}
+            fromWhat={fromWhat}
+            onClose={() => setSpot(undefined)}
+            onError={props.onError}
+          />
         )}
       </SeedMapCanvas>
       <aside>
