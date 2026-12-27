@@ -1,6 +1,9 @@
 //! The worlds that the seed map can show.
 
+use std::path::Path;
+
 use serde::Serialize;
+use uuid::Uuid;
 
 use super::{
     Store,
@@ -19,6 +22,16 @@ pub struct Position {
     pub dimension: &'static str,
 }
 
+/// Where the player last died.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Death {
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+    /// `overworld`, `nether` or `end`.
+    pub dimension: &'static str,
+}
+
 /// A world of the player's, with what the map needs to know about it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SeedWorld {
@@ -32,6 +45,8 @@ pub struct SeedWorld {
     pub large: bool,
     /// Where the player was when the world was last saved.
     pub player: Option<Position>,
+    /// Kept by Minecraft since 1.19.
+    pub death: Option<Death>,
 }
 
 impl Store {
@@ -58,6 +73,8 @@ impl Store {
                 let played = data
                     .and_then(|d| d.number("LastPlayed"))
                     .unwrap_or_default();
+                let about = data.and_then(|d| about_player(d, &path));
+                let about = about.as_ref();
                 let found = SeedWorld {
                     pack_id: pack.id.clone(),
                     pack_name: pack.name.clone(),
@@ -66,7 +83,8 @@ impl Store {
                     minecraft: pack.minecraft.clone(),
                     seed: seed.to_string(),
                     large: data.is_some_and(large),
-                    player: data.and_then(player),
+                    player: about.and_then(player),
+                    death: about.and_then(death),
                 };
                 all.push((played, found));
             }
@@ -87,8 +105,39 @@ fn large(data: &Nbt) -> bool {
         || data.text("generatorName") == Some("largeBiomes")
 }
 
-fn player(data: &Nbt) -> Option<Position> {
-    let player = data.get("Player")?;
+/// What the world keeps about whoever plays it on their own.
+fn about_player(data: &Nbt, world: &Path) -> Option<Nbt> {
+    if let Some(player) = data.get("Player") {
+        return Some(player.clone());
+    }
+    // Since Minecraft 26.1, every player has a file, and the world says whose.
+    let Some(Nbt::Ints(parts)) = data.get("singleplayer_uuid") else {
+        return None;
+    };
+    let bytes: Vec<u8> = parts.iter().flat_map(|n| n.to_be_bytes()).collect();
+    let uuid = Uuid::from_slice(&bytes).ok()?;
+    Nbt::read(&world.join(format!("players/data/{uuid}.dat")))
+}
+
+/// A death in a mod's own dimension isn't on any of the map's three.
+fn death(player: &Nbt) -> Option<Death> {
+    let last = player.get("LastDeathLocation")?;
+    let Nbt::Ints(at) = last.get("pos")? else {
+        return None;
+    };
+    let [x, y, z] = at[..] else {
+        return None;
+    };
+    let dimension = match last.text("dimension")? {
+        "minecraft:overworld" => "overworld",
+        "minecraft:the_nether" => "nether",
+        "minecraft:the_end" => "end",
+        _ => return None,
+    };
+    Some(Death { x, y, z, dimension })
+}
+
+fn player(player: &Nbt) -> Option<Position> {
     let Nbt::List(at) = player.get("Pos")? else {
         return None;
     };
@@ -140,8 +189,28 @@ mod tests {
             z: 12,
             dimension: "nether",
         };
-        assert_eq!(player(&data), Some(expected));
+        assert_eq!(player(data.get("Player").unwrap()), Some(expected));
         assert!(large(&data));
         assert!(!large(&compound(&[])));
+    }
+
+    #[test]
+    fn finds_where_the_player_died() {
+        let died = |dimension: &str| {
+            let last = Nbt::Compound(vec![
+                ("pos".into(), Nbt::Ints(vec![-12, -59, 340])),
+                ("dimension".into(), Nbt::Text(dimension.into())),
+            ]);
+            death(&Nbt::Compound(vec![("LastDeathLocation".into(), last)]))
+        };
+        let expected = Death {
+            x: -12,
+            y: -59,
+            z: 340,
+            dimension: "end",
+        };
+        assert_eq!(died("minecraft:the_end"), Some(expected));
+        assert_eq!(died("twilightforest:twilight_forest"), None);
+        assert_eq!(death(&Nbt::Compound(Vec::new())), None);
     }
 }
