@@ -98,8 +98,9 @@ pub async fn seed_nearest_structure(
     view: SeedView,
     kind: String,
     from: (i32, i32),
+    with_prize: bool,
 ) -> Result<Option<(i32, i32)>> {
-    work(move || nearest_structure(&view, &kind, from)).await
+    work(move || nearest_structure(&view, &kind, from, with_prize)).await
 }
 
 #[tauri::command]

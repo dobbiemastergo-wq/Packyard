@@ -31,6 +31,8 @@ export interface Place {
   kind: string;
   x: number;
   z: number;
+  /** Elytra or enchanted golden apples there, where that can be worked out. */
+  prize?: number | null;
 }
 
 export interface Places {
@@ -55,7 +57,7 @@ export const seedExplored = ([pack, world]: [string, string], dimension: Dimensi
 export const seedPlaces = (view: View, kinds: string[], x: Point, z: Point) =>
   invoke<Places>("seed_places", { view, kinds, x, z });
 export const seedSpawn = (view: View) => invoke<Point>("seed_spawn", { view });
-export const nearestStructure = (view: View, kind: string, from: Point) =>
-  invoke<Point | null>("seed_nearest_structure", { view, kind, from });
+export const nearestStructure = (view: View, kind: string, from: Point, withPrize = false) =>
+  invoke<Point | null>("seed_nearest_structure", { view, kind, from, withPrize });
 export const nearestBiome = (view: View, biome: number, from: Point) =>
   invoke<Point | null>("seed_nearest_biome", { view, biome, from });

@@ -45,6 +45,8 @@
 .marker .place:has(.game) { width: 32px; min-height: 32px; border: 0; background: none; }
 .marker .place .art.game { width: 32px; height: 32px; }
 .marker .place.picked { border: 3px solid var(--mark); }
+.marker .place .prize { position: absolute; right: -7px; bottom: -7px; pointer-events: none; }
+.marker .place .prize .art, .marker .place .prize .art.game { width: 20px; height: 20px; }
 .marker .place.visited { opacity: 0.45; }
 .marker .spawn, .marker .you { font-size: var(--small); font-weight: 600; color: var(--text); text-shadow: 0 0 3px var(--back), 0 0 3px var(--back), 0 0 3px var(--back); white-space: nowrap; pointer-events: none; text-align: center; translate: -50% -6px; }
 .marker .you::before, .marker .spawn::before { content: ""; display: block; width: 8px; height: 8px; margin: 0 auto 2px; border: 2px solid var(--back); border-radius: 50%; background: var(--mark); }

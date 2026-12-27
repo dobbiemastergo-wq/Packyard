@@ -2,7 +2,12 @@ use std::{fs, path::Path};
 
 fn main() {
     let mut build = cc::Build::new();
-    for folder in ["cubiomes", "cubiomes/features"] {
+    for folder in [
+        "cubiomes",
+        "cubiomes/features",
+        "cubiomes/loot",
+        "cubiomes/loot/loot_tables/chests",
+    ] {
         for file in fs::read_dir(folder).unwrap() {
             let file = file.unwrap().path();
             if file.extension().is_some_and(|e| e == "c") {
