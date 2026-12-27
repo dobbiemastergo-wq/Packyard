@@ -80,7 +80,7 @@ pub use extras::Extra;
 #[cfg(windows)]
 pub use file_type::FileType;
 pub use friends::{E4MC, Friend, FriendList};
-pub use game::{playing, stop};
+pub use game::{force_stop, playing, stop};
 pub use graphics::cards as graphics_cards;
 pub use halt::Stop;
 pub use halving::Answer;

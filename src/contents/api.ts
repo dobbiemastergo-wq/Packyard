@@ -24,8 +24,12 @@ export interface Contents {
   added: Record<string, number>;
   /** Null when the pack has no mod for them. */
   schematics: Schematic[] | null;
+  /** The paths of what the player added to a modpack. Found out separately. */
+  yours?: string[] | null;
 }
 
+/** The paths of what the player added to a modpack. Null if it isn't one. */
+export const addedByYou = (id: string) => invoke<string[] | null>("added_by_you", { id });
 export const contents = (id: string) => invoke<Contents>("contents", { id });
 /** Gives the new order. */
 export const orderResourcePacks = (id: string, paths: string[]) =>

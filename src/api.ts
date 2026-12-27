@@ -114,7 +114,10 @@ export const canCloseLauncher = (id: string | null) =>
 export const closeLauncher = () => invoke<void>("close_launcher");
 /** Ids of the packs whose game is running. */
 export const playing = () => invoke<string[]>("playing");
-export const stop = (id: string) => invoke<void>("stop", { id });
+/** Says whether the game closed. */
+export const stop = (id: string) => invoke<boolean>("stop", { id });
+/** Ends a game that doesn't close, without saving. */
+export const forceStop = (id: string) => invoke<void>("force_stop", { id });
 /** A newer Packyard that is ready to install. */
 export interface NewVersion {
   version: string;

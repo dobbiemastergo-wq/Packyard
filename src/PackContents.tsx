@@ -274,6 +274,7 @@ export function PackContents(props: Props) {
         switching={chosen.has(key)}
         sort={sort}
         added={contents?.added[file.path]}
+        yours={contents?.yours?.includes(file.path) ?? false}
         up={inOrder && at >= 0 && last > 0 ? at > 0 : null}
         down={at < last}
         onFlip={onFlip}
@@ -322,7 +323,10 @@ export function PackContents(props: Props) {
           value={filter}
           onChange={(e) => setFilter(e.target.value as arranging.Filter)}
         >
-          {Object.entries(arranging.filters).map(([value, label]) => (
+          {Object.entries(arranging.filters)
+            // Only a modpack has files that didn't come with it.
+            .filter(([value]) => value !== "yours" || contents?.yours)
+            .map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
@@ -559,6 +563,8 @@ const FileRow = memo(function FileRow(props: {
   switching: boolean;
   sort: arranging.Sort;
   added: number | undefined;
+  /** The player added it to a modpack. */
+  yours: boolean;
   /** Whether a resource pack can go up. Null without buttons for that. */
   up: boolean | null;
   down: boolean;
@@ -601,6 +607,7 @@ const FileRow = memo(function FileRow(props: {
           {sort === "size" && `${size(file.size)} · `}
           {sort === "added" && added !== undefined && `added ${ago(added)} · `}
           {file.version_number ?? file.path}
+          {props.yours && " · added by you"}
           {!file.project_id && " · not from Modrinth"}
           {file.automatic && " · needed by something else"}
           {file.pinned && " · won't be updated"}

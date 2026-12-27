@@ -11,6 +11,13 @@ pub async fn contents(app: App<'_>, id: String) -> Result<Contents> {
     store.contents(&id)
 }
 
+/// Nothing if the pack didn't come from a modpack or a friend.
+#[tauri::command]
+pub async fn added_by_you(app: App<'_>, id: String) -> Result<Option<Vec<String>>> {
+    let store = app.store.lock().await.clone();
+    store.added_by_you(&app.api, &id).await
+}
+
 /// The one that wins comes first.
 #[tauri::command]
 pub async fn order_resource_packs(
