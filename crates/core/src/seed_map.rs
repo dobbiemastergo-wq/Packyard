@@ -251,6 +251,57 @@ pub fn nearest_structure(
     Ok(None)
 }
 
+/// The places of a kind around a point for a route to choose from: far enough out to hold
+/// twice what is wanted, if there is that much. `want` counts places, or with `with_prize`
+/// the elytra or enchanted golden apples in them, and places without are left out then.
+pub fn route_places(
+    view: &SeedView,
+    kind: &str,
+    from: (i32, i32),
+    want: u32,
+    with_prize: bool,
+) -> Result<Vec<Place>> {
+    let (mut world, _) = open(view)?;
+    let Some(&kind) = STRUCTURES.iter().find(|k| **k == kind) else {
+        return Ok(Vec::new());
+    };
+    let place = |world: &mut World, (x, z): (i32, i32)| Place {
+        kind,
+        x,
+        z,
+        prize: world.prize(kind, (x, z)),
+    };
+    let weight = |p: &Place| if with_prize { p.prize.unwrap_or(0) } else { 1 };
+    let mut found: Vec<Place> = Vec::new();
+    if kind == "stronghold" {
+        let all = strongholds(view, &world);
+        found.extend(all.into_iter().map(|at| place(&mut world, at)));
+    } else if let Some(size) = world.spacing(kind) {
+        for squares in [4, 8, 16, 32, 64, 128] {
+            let reach = size.saturating_mul(squares);
+            let around = |at: i32| (at.saturating_sub(reach), at.saturating_add(reach));
+            let area = Area {
+                x: around(from.0),
+                z: around(from.1),
+            };
+            let near = world.structures(kind, area);
+            found = near
+                .into_iter()
+                .filter(|&at| distance(at, from) <= i64::from(reach).pow(2))
+                .map(|at| place(&mut world, at))
+                .filter(|p| weight(p) > 0)
+                .collect();
+            if found.iter().map(weight).sum::<u32>() >= want.saturating_mul(2) {
+                break;
+            }
+        }
+    }
+    found.sort_by_key(|p| distance((p.x, p.z), from));
+    // More than enough to choose from.
+    found.truncate(600);
+    Ok(found)
+}
+
 /// About the closest place with a biome, up to some 65,000 blocks away.
 pub fn nearest_biome(view: &SeedView, biome: u8, from: (i32, i32)) -> Result<Option<(i32, i32)>> {
     let (world, _) = open(view)?;
@@ -311,6 +362,8 @@ mod tests {
         assert!(all.places.iter().any(|p| p.kind == "village"));
         assert!(!all.slime.is_empty());
 
+        let five = route_places(&view, "village", (0, 0), 5, false).unwrap();
+        assert!(five.len() >= 10);
         let village = nearest_structure(&view, "village", (0, 0), false)
             .unwrap()
             .unwrap();

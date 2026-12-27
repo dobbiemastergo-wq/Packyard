@@ -59,5 +59,7 @@ export const seedPlaces = (view: View, kinds: string[], x: Point, z: Point) =>
 export const seedSpawn = (view: View) => invoke<Point>("seed_spawn", { view });
 export const nearestStructure = (view: View, kind: string, from: Point, withPrize = false) =>
   invoke<Point | null>("seed_nearest_structure", { view, kind, from, withPrize });
+export const routePlaces = (view: View, kind: string, from: Point, want: number, withPrize: boolean) =>
+  invoke<Place[]>("seed_route_places", { view, kind, from, want, withPrize });
 export const nearestBiome = (view: View, biome: number, from: Point) =>
   invoke<Point | null>("seed_nearest_biome", { view, biome, from });

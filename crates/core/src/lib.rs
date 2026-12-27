@@ -109,7 +109,7 @@ pub use resolve::Wanted;
 pub use search::{Filter, Sort};
 pub use seed_map::{
     MapBiome, MapDimension, MapInfo, MapStructure, Place, Places, SeedView, TILE, map_info,
-    map_places, map_spawn, map_tile, nearest_biome, nearest_structure, typed_seed,
+    map_places, map_spawn, map_tile, nearest_biome, nearest_structure, route_places, typed_seed,
 };
 pub use server_pack::ServerPack;
 pub use server_status::{ServerStatus, server_status};

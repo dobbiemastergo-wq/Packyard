@@ -398,6 +398,7 @@ fn main() {
             seed_map::seed_places,
             seed_map::seed_spawn,
             seed_map::seed_nearest_structure,
+            seed_map::seed_route_places,
             seed_map::seed_nearest_biome,
             crashed::last_crash,
             crashed::dismiss_crash,
