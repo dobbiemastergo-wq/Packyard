@@ -69,7 +69,7 @@ mod versions;
 
 pub use advancements::{Advancement, AdvancementTab};
 pub use api::{Api, Endpoints, Project, SearchHit, SearchPage, Version};
-pub use block_models::{BlockModels, block_models};
+pub use block_models::{BlockModels, block_models, game_textures};
 pub use build_file::{Build, Material, Plan, open_build};
 pub use collection::{Collection, Item};
 pub use config::{ConfigSetting, ConfigValue};

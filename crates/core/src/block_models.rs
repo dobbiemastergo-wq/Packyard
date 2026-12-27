@@ -96,6 +96,22 @@ pub fn block_models(folder: &Path, blocks: &[String]) -> Result<BlockModels> {
     Ok(found)
 }
 
+/// These pictures, by names such as `item/bone`, from the same game. Those that it doesn't
+/// have are left out, all of them without a game.
+pub fn game_textures(folder: &Path, names: &[String]) -> Result<HashMap<String, Vec<u8>>> {
+    let mut found = HashMap::new();
+    let Some(jar) = newest_jar(&folder.join("versions")) else {
+        return Ok(found);
+    };
+    let mut zip = ZipArchive::new(File::open(jar)?)?;
+    for name in names {
+        if let Some(data) = read(&mut zip, &format!("{ASSETS}/textures/{name}.png")) {
+            found.insert(name.clone(), data);
+        }
+    }
+    Ok(found)
+}
+
 fn plain(name: &str) -> String {
     name.strip_prefix("minecraft:").unwrap_or(name).to_owned()
 }
@@ -192,5 +208,9 @@ mod tests {
         assert_eq!(found.states.len(), 1);
         assert_eq!(found.models.len(), 2);
         assert_eq!(found.textures["block/stone"], b"a picture");
+        let named = ["block/stone", "item/nothing"].map(str::to_owned);
+        let pictures = game_textures(folder.path(), &named).unwrap();
+        assert_eq!(pictures.len(), 1);
+        assert_eq!(pictures["block/stone"], b"a picture");
     }
 }
