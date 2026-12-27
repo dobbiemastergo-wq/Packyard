@@ -1,196 +1,478 @@
 /**
- * The icons of the structures: a badge in a colour of its own, with a white picture on it, so
- * that each can be told apart by colour and by shape on any biome.
+ * The icons of the structures: each is the structure itself, built small out of blocks and seen
+ * from a corner, standing on the ground it is found on.
  *
- * Drawn on 32 by 32. `currentColor` is the badge's colour, for details cut out of the picture.
+ * A model is a list of boxes, `[x, y, z, wide, high, deep, colour]`, with y going up. A later
+ * box takes the place of an earlier one, and a box without a colour carves out. The sides that
+ * face the viewer are those at the highest x and z.
  */
-const cut = 'fill="currentColor"';
-const line = (d: string, width: number, colour = "#fff") =>
-  `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const path = (d: string, extra = "") => `<path d="${d}" ${extra}/>`;
+type Box = [number, number, number, number, number, number, string?];
 
-/** A portal's frame, block by block: some are gone, and one has fallen beside it. */
-const blocks = [[0, 0], [1, 0], [2, 0], [0, 1], [3, 1], [0, 2], [0, 3], [3, 3], [0, 4], [1, 4], [2, 4], [3, 4]];
-const portal =
-  path("M11.500 11h7v13h-7z", 'fill="#e9a6ff" opacity=".55"') +
-  blocks.map(([x, y]) => `<rect x="${6.5 + x * 4.6}" y="${4.5 + y * 4.6}" width="4.3" height="4.3" rx=".8"/>`).join("") +
-  '<rect x="23" y="11" width="4.3" height="4.3" rx=".8" transform="rotate(24 25 13)" opacity=".75"/>';
+// Ground.
+const grass = "#6aa63c";
+const sand = "#e3d08c";
+const snow = "#eef4f8";
+const water = "#3d6fd6";
+const podzol = "#7a5a34";
+const rock = "#8a8d90";
+const netherrack = "#7d3230";
+const soulsand = "#5a4438";
+const endstone = "#dfe0a0";
+// Blocks.
+const oak = "#b8905a";
+const log = "#6b4f30";
+const darkOak = "#4a2f1b";
+const spruce = "#7a5732";
+const cobble = "#8d8d8d";
+const darkStone = "#55565a";
+const glass = "#a8e0f0";
+const sandstone = "#d9c27e";
+const orange = "#d9782d";
+const blue = "#3450b8";
+const mossy = "#6f8a5a";
+const vine = "#2f6b25";
+const leaves = "#3f8a2e";
+const obsidian = "#241539";
+const crying = "#a63cf0";
+const gold = "#ffd13f";
+const lava = "#ff7a18";
+const prismarine = "#63b3a0";
+const darkPrismarine = "#2f6e62";
+const lantern = "#e4f7e6";
+const deepslate = "#3b3d45";
+const sculk = "#0b2d36";
+const soul = "#35e0e6";
+const copper = "#c4704a";
+const terracotta = "#a65a3c";
+const amethyst = "#a577e6";
+const calcite = "#e6e4dc";
+const basalt = "#4a474d";
+const slimeGreen = "#7ccf5a";
+const netherBrick = "#4a2228";
+const blackstone = "#35303a";
+const bone = "#e8e2c8";
+const purpur = "#ab7bab";
+const bedrock = "#4b4b4b";
 
-export const art: Record<string, { colour: string; picture: string }> = {
-  village: {
-    colour: "#c0661f",
-    picture:
-      path("M5.5 16 11 10.5l5.5 5.5H15v9H7v-9z", 'opacity=".72"') +
-      path("M12 17.5 19.5 10l7.5 7.5h-2V26H14v-8.500z") +
-      path("M18 26v-5h3v5z", cut),
-  },
-  outpost: {
-    colour: "#55636f",
-    picture:
-      path("M8 9.500 16 5l8 4.500V11H8zM9 16.500h14v2.500H9z") +
-      line("M11 11v5.500M21 11v5.500M16 11v5.500", 1.8) +
-      line("M11.500 19 9 26.500M20.500 19l2.500 7.500M11 23.500h10", 2.2),
-  },
-  mansion: {
-    colour: "#7c3a2d",
-    picture:
-      path("M5 15l3-4h4.500L16 7l3.500 4H24l3 4h-1.500v11h-19V15z") +
-      path("M9 17h3v3H9zM20 17h3v3h-3zM14.500 13.500h3v3h-3zM14 26v-5.500a2 2 0 014 0V26z", cut),
-  },
-  camp: {
-    colour: "#4b7a46",
-    picture:
-      path("M16 8 27 25H5z") +
-      path("M16 15l5 10H11z", cut) +
-      line("M13.500 5.500 16 8.500l2.500-3", 1.8),
-  },
-  desert: {
-    colour: "#c4921c",
-    picture:
-      path("M5 26v-4h3v-4h3v-4h3v-4h4v4h3v4h3v4h3v4z") +
-      path("M13.500 26v-5h5v5z", cut) +
-      '<circle cx="24" cy="9" r="2.6"/>',
-  },
-  jungle: {
-    colour: "#2f7436",
-    picture:
-      path("M5 26v-6h4v-6h3V8h8v6h3v6h4v6z") +
-      path("M14 11h4v3h-4zM14 26v-5h4v5z", cut) +
-      line("M9 14.500v3.500M23 20.500V24M11.500 20.500V23", 1.5, "currentColor"),
-  },
-  igloo: {
-    colour: "#3f93bd",
-    picture:
-      path("M5 24.500a11 12 0 0122 0z") +
-      line("M7 19.500h18M11 15h10M16 12.500V15M12 15v4.500M20 15v4.500", 1.1, "currentColor") +
-      path("M12 25v-3.500a4 4 0 018 0V25z", 'fill="currentColor" stroke="#fff" stroke-width="1.6"'),
-  },
-  hut: {
-    colour: "#5b4590",
-    picture:
-      path("M24.500 8.500C21 5 17 4.500 15.500 7L9.500 21.500h13L18.500 10c2-1.500 4-1.500 6-1.500z") +
-      path("M3.500 23c3-2 7-2.500 12.500-2.500s9.500.5 12.500 2.500c-2.500 2.500-7 3.800-12.500 3.800S6 25.500 3.500 23z") +
-      path("M11.600 16.500h8.800l1.200 3.500H10.200z", cut) +
-      path("M14 16.300h4.200v4H14z", 'fill="#ffd34d" stroke="currentColor" stroke-width="1"'),
-  },
-  portal: { colour: "#8a3fb5", picture: portal },
-  stronghold: {
-    colour: "#1f7a5c",
-    picture:
-      path("M3.500 16C7 9.500 11 7.500 16 7.500s9 2 12.500 8.500c-3.500 6.500-7.500 8.500-12.500 8.500S7 22.500 3.500 16z") +
-      `<circle cx="16" cy="16" r="6.6" ${cut}/>` +
-      path("M16 10.500c3.200 3.500 3.200 7.500 0 11-3.200-3.500-3.200-7.500 0-11z", 'fill="#d5ff9a"') +
-      '<circle cx="12.9" cy="13" r="1.4"/>',
-  },
-  mineshaft: {
-    colour: "#6f6154",
-    picture:
-      line("M20.500 11.500 8 24", 3.4) +
-      path("M10.500 6.500c6-1.500 11.500.5 14.500 4.500 2 3 2.500 7 1.500 10.500-1.500-4-3.500-6.500-6-8.500s-6-4.500-10-6.500z"),
-  },
-  city: {
-    colour: "#0f3f4d",
-    picture:
-      path("M5 6c5 0 7.500 2.500 7.500 6.500h7C19.500 8.500 22 6 27 6c0 5-1.500 8.500-4.500 10v7a3 3 0 01-3 3h-7a3 3 0 01-3-3v-7C6.500 14.500 5 11 5 6z") +
-      path("M12.500 17.500h2.500v2.500h-2.500zM17 17.500h2.500v2.500H17z", 'fill="#19d3da"') +
-      line("M13 23h6", 1.5, "currentColor"),
-  },
-  trial: {
-    colour: "#b3562f",
-    picture:
-      path("M11 5.500l6.500 6.500-6.500 6.500L4.500 12zM11 9.500 8.500 12l2.500 2.500 2.500-2.500z", 'fill-rule="evenodd"') +
-      line("M15 16l10.500 10.500M20.500 21.500l3-3M24 25l3-3", 2.8),
-  },
-  trail: {
-    colour: "#9a5a3c",
-    picture:
-      path("M11.500 6h9v3h-1.500v2c4 1.500 6 4.500 6 8 0 3-1.500 5.500-3.500 7h-11C8.500 24.500 7 22 7 19c0-3.500 2-6.500 6-8V9h-1.500z") +
-      line("M9 17.500h14", 1.4, "currentColor") +
-      path("M16 19.500l2.500 2.500-2.500 2.500-2.500-2.500z", cut),
-  },
-  treasure: {
-    colour: "#b23a3a",
-    picture:
-      path("M6 14c0-4 2.500-6 5-6h10c2.500 0 5 2 5 6v1H6zM6 16.500h20V25H6z") +
-      path("M13.500 13h5v7h-5z", 'fill="#ffd34d" stroke="currentColor" stroke-width="1.4"'),
-  },
-  monument: {
-    colour: "#13808a",
-    picture:
-      line("M16 9v17.500M8.500 8.500V13c0 3.500 3 5 7.500 5s7.500-1.500 7.500-5V8.500", 2.5) +
-      path("M16 3.500 19 9h-6zM8.500 4.500 11 9.500H6zM23.500 4.500 26 9.500h-5z"),
-  },
-  oceanruin: {
-    colour: "#3567b8",
-    picture:
-      path("M7 8h6v2h-1v11H8V10H7zM19 14l2-2 1.500 2 2.500-1v2h-1v6h-4v-6h-1z") +
-      line("M5 24.500c2.700-2.500 4.600-2.500 7.300 0s4.600 2.500 7.400 0 4.600-2.500 7.300 0", 2.2),
-  },
-  shipwreck: {
-    colour: "#2e5578",
-    picture:
-      path("M4.500 17.500 12 19l2-2.500 2.500 3L27 15.500l-3.500 8h-15z") +
-      line("M15 17 12.500 5.500", 1.9) +
-      path("M13.500 6.500 23 10l-8 3.500-.5-2.500 2.500-1z") +
-      line("M5 26.500c2.700-2 4.600-2 7.300 0s4.600 2 7.400 0 4.600-2 7.3 0", 1.7),
-  },
-  well: {
-    colour: "#a9803f",
-    picture:
-      path("M8 9.500 16 5l8 4.500V12H8zM6.500 19h19v7h-19z") +
-      line("M10.500 12v7M21.500 12v7", 2.2) +
-      path("M10 19h12v2.500H10z", 'fill="#3fa7e0"'),
-  },
-  geode: {
-    colour: "#8653c4",
-    picture:
-      path("M16 4.500l4.500 6V24h-9V10.500z") +
-      path("M5 14l5 2 2 8H7zM27 14l-5 2-2 8h5z", 'opacity=".75"') +
-      line("M16 6v18", 1.1, "currentColor") +
-      path("M5 24h22v2.500H5z"),
-  },
-  slime: {
-    colour: "#479c34",
-    picture:
-      '<rect x="6" y="7" width="20" height="19" rx="4"/>' +
-      path("M9.500 13h4.500v4.500H9.500zM18 13h4.500v4.500H18zM15 20.500h3.500V23H15z", cut),
-  },
-  fortress: {
-    colour: "#8f2b2b",
-    picture: path(
-      "M5 26V8h3v2.500h2V8h3v6h6V8h3v2.500h2V8h3v18h-6v-3.500a4 4 0 00-8 0V26z",
+const ground = (colour: string): Box => [0, 0, 0, 9, 1, 9, colour];
+
+/** A roof that steps in from both sides along z. */
+const gable = (y: number, x: number, wide: number, z: number, deep: number, steps: number, colour: string): Box[] =>
+  Array.from({ length: steps }, (_, i): Box => [x, y + i, z + i, wide, 1, deep - 2 * i, colour]);
+
+const portal: Box[] = [
+  ground(netherrack),
+  [0, 1, 5, 3, 1, 3, lava],
+  [1, 1, 3, 7, 2, 2, obsidian],
+  [1, 3, 3, 2, 7, 2, obsidian],
+  [6, 3, 3, 2, 4, 2, obsidian],
+  [3, 8, 3, 3, 2, 2, obsidian],
+  [3, 3, 3, 3, 5, 1, "#8b2fd0"],
+  [1, 5, 4, 1, 2, 1, crying],
+  [7, 4, 4, 1, 1, 1, crying],
+  [4, 9, 4, 1, 1, 1, crying],
+  [6, 1, 6, 2, 2, 2, obsidian],
+  [7, 2, 7, 1, 1, 1, gold],
+];
+
+export const models: Record<string, Box[]> = {
+  village: [
+    ground(grass),
+    [6, 1, 0, 2, 1, 9, "#b89c62"],
+    [1, 1, 2, 5, 3, 5, oak],
+    ...[[1, 2], [5, 2], [1, 6], [5, 6]].map(([x, z]): Box => [x, 1, z, 1, 3, 1, log]),
+    [1, 1, 2, 5, 1, 5, cobble],
+    [3, 1, 6, 1, 2, 1, darkOak],
+    [5, 2, 4, 1, 1, 1, glass],
+    ...gable(4, 0, 7, 1, 7, 4, "#a4472f"),
+    [1, 4, 3, 5, 1, 3, oak],
+    [1, 5, 4, 5, 1, 1, oak],
+  ],
+  outpost: [
+    ground(grass),
+    ...[[2, 2], [6, 2], [2, 6], [6, 6]].map(([x, z]): Box => [x, 1, z, 1, 5, 1, log]),
+    [2, 1, 2, 5, 2, 5, cobble],
+    [3, 1, 6, 1, 2, 1, darkStone],
+    [1, 6, 1, 7, 1, 7, darkOak],
+    ...[[1, 1], [7, 1], [1, 7], [7, 7], [4, 7], [7, 4]].map(([x, z]): Box => [x, 7, z, 1, 2, 1, log]),
+    [1, 9, 1, 7, 1, 7, darkOak],
+    [2, 10, 2, 5, 1, 5, darkStone],
+    [8, 5, 4, 1, 4, 1, "#e8e8e8"],
+    [8, 6, 4, 1, 2, 1, "#3a3f46"],
+  ],
+  mansion: [
+    ground(grass),
+    [0, 1, 1, 9, 5, 6, darkOak],
+    [0, 1, 1, 9, 1, 6, cobble],
+    ...[0, 4, 8].map((x): Box => [x, 2, 6, 1, 4, 1, log]),
+    ...[1, 3, 5, 7].map((x): Box => [x, 4, 6, 1, 1, 1, glass]),
+    [8, 2, 3, 1, 1, 2, glass],
+    [8, 4, 3, 1, 1, 2, glass],
+    [3, 1, 6, 3, 2, 1, "#2a180c"],
+    [2, 1, 7, 5, 1, 1, cobble],
+    ...gable(6, 0, 9, 0, 8, 3, "#33231a"),
+    [3, 6, 4, 3, 2, 3, darkOak],
+    [4, 6, 6, 1, 1, 1, glass],
+    [3, 8, 4, 3, 1, 3, "#33231a"],
+  ],
+  camp: [
+    ground(podzol),
+    ...gable(1, 0, 6, 0, 8, 4, "#e2d2a8"),
+    [0, 4, 3, 6, 1, 2, "#b9503c"],
+    [5, 1, 2, 1, 2, 4, "#2a1c10"],
+    [5, 3, 3, 1, 1, 2, "#2a1c10"],
+    [6, 1, 7, 3, 1, 1, log],
+    [7, 1, 6, 1, 1, 3, log],
+    [7, 2, 7, 1, 2, 1, lava],
+    [6, 2, 7, 1, 1, 1, lava],
+    [8, 2, 7, 1, 1, 1, lava],
+    [7, 4, 7, 1, 1, 1, gold],
+  ],
+  desert: [
+    ground(sand),
+    [0, 1, 0, 9, 2, 9, sandstone],
+    [1, 3, 1, 7, 2, 7, sandstone],
+    [2, 5, 2, 5, 1, 5, sandstone],
+    [3, 6, 3, 3, 1, 3, sandstone],
+    [4, 7, 4, 1, 1, 1, orange],
+    ...[0, 6].flatMap((x): Box[] => [
+      [x, 1, 6, 3, 7, 3, sandstone],
+      [x + 1, 5, 8, 1, 2, 1, orange],
+      [x + 1, 6, 8, 1, 1, 1, blue],
+      [x, 8, 6, 3, 1, 3, orange],
+    ]),
+    [3, 1, 8, 3, 4, 1, sandstone],
+    [4, 1, 8, 1, 2, 1, "#4a3a20"],
+    [4, 4, 8, 1, 1, 1, blue],
+  ],
+  jungle: [
+    ground(grass),
+    [1, 1, 1, 7, 3, 7, mossy],
+    [2, 4, 2, 5, 2, 5, cobble],
+    [3, 6, 3, 3, 2, 3, mossy],
+    [3, 1, 7, 3, 1, 2, cobble],
+    [4, 1, 7, 1, 3, 1, "#1f2a18"],
+    [7, 2, 3, 1, 2, 1, vine],
+    [1, 2, 7, 1, 2, 1, vine],
+    [6, 4, 6, 1, 2, 1, vine],
+    [2, 3, 7, 1, 1, 1, vine],
+    [0, 1, 7, 1, 4, 1, log],
+    [0, 5, 6, 2, 2, 3, leaves],
+  ],
+  igloo: [
+    ground(snow),
+    [1, 1, 1, 6, 2, 6, snow],
+    [2, 3, 2, 4, 1, 4, snow],
+    [3, 4, 3, 2, 1, 2, snow],
+    ...[[1, 1], [1, 6], [6, 1], [6, 6]].map(([x, z]): Box => [x, 1, z, 1, 2, 1]),
+    [1, 2, 3, 6, 1, 1, "#c4d8e8"],
+    [3, 1, 6, 3, 3, 3, snow],
+    [3, 3, 8, 1, 1, 1],
+    [5, 3, 8, 1, 1, 1],
+    [4, 1, 8, 1, 2, 1, "#33465c"],
+    [6, 2, 4, 1, 1, 1, gold],
+  ],
+  hut: [
+    ground(water),
+    [0, 0, 0, 3, 1, 4, "#4d6b3a"],
+    ...[[2, 2], [6, 2], [2, 6], [6, 6]].map(([x, z]): Box => [x, 1, z, 1, 3, 1, log]),
+    [1, 3, 1, 7, 1, 7, spruce],
+    [2, 4, 2, 5, 3, 4, spruce],
+    [3, 5, 5, 1, 1, 1, glass],
+    [5, 4, 5, 1, 2, 1, "#2a180c"],
+    [6, 5, 3, 1, 1, 2, glass],
+    ...gable(7, 1, 7, 1, 6, 3, "#4b3526"),
+    [1, 4, 7, 1, 1, 1, "#8b5cc7"],
+  ],
+  portal,
+  stronghold: [
+    ground(rock),
+    [1, 1, 1, 7, 1, 7, "#6d6f72"],
+    ...[[3, 1], [4, 1], [5, 1], [3, 7], [4, 7], [5, 7], [1, 3], [1, 4], [1, 5], [7, 3], [7, 4], [7, 5]].flatMap(
+      ([x, z]): Box[] => [
+        [x, 2, z, 1, 1, 1, "#dfe6a8"],
+        [x, 3, z, 1, 1, 1, (x + z) % 2 ? "#2f7a5e" : "#dfe6a8"],
+      ],
     ),
-  },
-  bastion: {
-    colour: "#38333f",
-    picture:
-      path("M9 9h14v3l4.500 1.500V20L25 22.500 23 20v5H9v-5l-2 2.500L4.500 20v-6.500L9 12z", 'fill="#f0b9a0"') +
-      path("M11 14.500h3V17h-3zM18 14.500h3V17h-3z", cut) +
-      path("M12.500 19h7v5h-7z", 'fill="#fbd5c2"') +
-      path("M13.800 20.500h1.700v2h-1.7zM16.500 20.500h1.700v2h-1.700z", cut) +
-      path("M10.500 21h2v4h-2zM19.500 21h2v4h-2z"),
-  },
-  fossil: {
-    colour: "#6b5043",
-    picture:
-      line("M16 7v19", 3) +
-      line("M7 14c1-6 17-6 18 0M8 20c1-5.500 15-5.500 16 0M10.500 25.500c1-4 10-4 11 0", 2.3),
-  },
-  netherportal: { colour: "#8a3fb5", picture: portal },
-  endcity: {
-    colour: "#9a63a8",
-    picture:
-      path(
-        "M15.200 3h1.600v4h-1.600zM9 7h14l-1.500 2.500h-11zM11 9.500h10V15H11zM9.500 15h13v2.200h-13zM13 17.200h6V27h-6zM7 27h18v1.800H7zM6.500 12.500H8V17H6.500zM24 12.500h1.5V17H24zM6.500 16h3v1.200h-3zM22.500 16h3v1.200h-3z",
-        'fill="#f6f0c4"',
-      ) +
-      path("M14.600 14.500v-2a1.400 1.400 0 012.8 0v2zM14.600 27v-4a1.400 1.400 0 012.8 0v4z", cut),
-  },
-  gateway: {
-    colour: "#1d2547",
-    picture:
-      path("M16 4l8 6.500h-5.500v-2h-5v2H8zM16 28l-8-6.500h5.500v2h5v-2H24z", 'fill="#b9b6d6"') +
-      path("M16 9.500l1.800 4.700 4.700 1.800-4.700 1.800-1.800 4.700-1.8-4.700L9.500 16l4.700-1.800z", 'fill="#e58cff"') +
-      '<circle cx="16" cy="16" r="2"/>',
-  },
+    [3, 1, 3, 3, 1, 3, "#0c0a18"],
+    [3, 1, 3, 1, 1, 1, "#5b3fa8"],
+    [5, 1, 4, 1, 1, 1, "#5b3fa8"],
+    [4, 5, 4, 1, 3, 1, "#3fae72"],
+    [3, 6, 4, 3, 1, 1, "#3fae72"],
+    [4, 6, 3, 1, 1, 3, "#3fae72"],
+    [4, 6, 5, 1, 1, 1, "#d5ff9a"],
+  ],
+  mineshaft: [
+    ground(rock),
+    [0, 1, 0, 3, 7, 9, "#77797d"],
+    [2, 3, 2, 1, 1, 1, "#2b2b30"],
+    [2, 5, 6, 1, 1, 1, "#4fd8d0"],
+    [2, 2, 7, 1, 1, 1, "#e0a070"],
+    ...[1, 5].flatMap((z): Box[] => [
+      [4, 1, z, 1, 5, 1, oak],
+      [8, 1, z, 1, 5, 1, oak],
+      [4, 6, z, 5, 1, 1, spruce],
+    ]),
+    [5, 1, 0, 1, 1, 9, "#4a3a28"],
+    [7, 1, 0, 1, 1, 9, "#4a3a28"],
+    [5, 2, 3, 3, 3, 4, "#6f737a"],
+    [6, 4, 4, 1, 1, 2],
+    [5, 1, 3, 3, 1, 4, darkStone],
+    [6, 4, 3, 1, 1, 1, gold],
+  ],
+  city: [
+    ground(sculk),
+    [0, 1, 3, 9, 1, 3, deepslate],
+    [0, 2, 3, 2, 7, 2, deepslate],
+    [7, 2, 3, 2, 7, 2, deepslate],
+    [0, 8, 3, 9, 2, 2, deepslate],
+    [3, 10, 3, 3, 1, 2, deepslate],
+    [1, 6, 4, 1, 1, 1, soul],
+    [7, 6, 4, 1, 1, 1, soul],
+    [4, 9, 4, 1, 1, 1, soul],
+    [2, 1, 6, 1, 2, 1, "#c9d8c0"],
+    [2, 3, 6, 1, 1, 1, soul],
+    [6, 1, 6, 1, 2, 1, "#c9d8c0"],
+    [6, 3, 6, 1, 1, 1, soul],
+  ],
+  trial: [
+    ground("#6b7a78"),
+    [1, 1, 1, 7, 1, 7, copper],
+    [2, 2, 2, 5, 5, 5, "#2e3440"],
+    ...[[2, 2], [6, 2], [2, 6], [6, 6]].map(([x, z]): Box => [x, 2, z, 1, 5, 1, copper]),
+    [2, 6, 2, 5, 1, 5, copper],
+    [3, 6, 3, 3, 1, 3, "#1b1f27"],
+    [3, 3, 6, 3, 3, 1, "#1b1f27"],
+    [6, 3, 3, 1, 3, 3, "#1b1f27"],
+    [4, 3, 6, 1, 2, 1, "#ffb32e"],
+    [6, 3, 4, 1, 2, 1, "#ffb32e"],
+    [4, 7, 4, 1, 2, 1, "#ffb32e"],
+  ],
+  trail: [
+    ground("#8b6b48"),
+    [0, 1, 0, 5, 3, 2, terracotta],
+    [0, 4, 0, 2, 2, 2, "#d0a070"],
+    [0, 1, 2, 2, 2, 4, cobble],
+    [6, 1, 1, 2, 2, 2, "#9a9a92"],
+    [2, 1, 7, 2, 1, 2, "#a39a8c"],
+    [4, 1, 4, 3, 1, 3, terracotta],
+    [3, 2, 3, 5, 3, 5, "#b86a45"],
+    [3, 3, 3, 5, 1, 5, "#3d6a80"],
+    [4, 5, 4, 3, 1, 3, "#b86a45"],
+    [4, 6, 4, 3, 1, 3, terracotta],
+    [5, 6, 5, 1, 1, 1, "#2a180c"],
+  ],
+  treasure: [
+    ground(sand),
+    [0, 1, 0, 3, 2, 3, sand],
+    [1, 1, 3, 7, 3, 4, "#9a6a2e"],
+    [1, 4, 3, 7, 2, 4, "#b17f3a"],
+    [1, 3, 3, 7, 1, 4, "#4a3018"],
+    [1, 1, 3, 1, 5, 4, "#5a5d63"],
+    [7, 1, 3, 1, 5, 4, "#5a5d63"],
+    [4, 2, 6, 1, 3, 1, gold],
+    [7, 1, 8, 1, 1, 1, gold],
+    [2, 1, 8, 1, 1, 1, gold],
+    [8, 1, 1, 1, 1, 1, gold],
+  ],
+  monument: [
+    ground(water),
+    [0, 1, 0, 9, 1, 9, darkPrismarine],
+    [1, 2, 1, 7, 2, 7, prismarine],
+    [2, 4, 2, 5, 2, 5, prismarine],
+    [3, 6, 3, 3, 2, 3, darkPrismarine],
+    [4, 8, 4, 1, 1, 1, lantern],
+    [3, 2, 7, 3, 2, 1, "#14332e"],
+    ...[[0, 8], [8, 8], [8, 0]].flatMap(([x, z]): Box[] => [
+      [x, 2, z, 1, 3, 1, prismarine],
+      [x, 5, z, 1, 1, 1, lantern],
+    ]),
+    [2, 6, 6, 1, 1, 1, lantern],
+    [6, 6, 2, 1, 1, 1, lantern],
+    [6, 6, 6, 1, 1, 1, lantern],
+  ],
+  oceanruin: [
+    ground(water),
+    [1, 1, 1, 7, 1, 2, "#8d8a78"],
+    [1, 2, 1, 2, 5, 2, "#a7a38c"],
+    [1, 7, 1, 2, 1, 1, mossy],
+    [5, 2, 1, 3, 2, 2, "#a7a38c"],
+    [6, 4, 1, 2, 2, 2, mossy],
+    [1, 1, 3, 2, 3, 2, mossy],
+    [5, 1, 5, 2, 4, 2, "#a7a38c"],
+    [5, 5, 5, 2, 1, 2, "#c4c0a8"],
+    [3, 1, 7, 1, 1, 1, "#a7a38c"],
+    [7, 1, 7, 1, 3, 1, "#2f9a5c"],
+    [4, 1, 4, 1, 1, 1, lantern],
+  ],
+  shipwreck: [
+    ground(water),
+    [2, 1, 1, 4, 1, 7, darkOak],
+    [1, 2, 0, 6, 2, 9, spruce],
+    [2, 3, 1, 4, 1, 7],
+    [2, 2, 1, 4, 1, 7, oak],
+    [1, 4, 0, 6, 1, 3, spruce],
+    [1, 5, 0, 6, 1, 1, darkOak],
+    [6, 2, 4, 1, 2, 2],
+    [3, 2, 9, 2, 2, 1, spruce],
+    [4, 3, 5, 1, 8, 1, log],
+    [1, 9, 5, 7, 1, 1, log],
+    [2, 6, 5, 2, 3, 1, "#e9e4d4"],
+    [5, 7, 5, 2, 2, 1, "#e9e4d4"],
+    [6, 2, 7, 1, 1, 1, gold],
+  ],
+  well: [
+    ground(sand),
+    [1, 1, 1, 7, 2, 7, sandstone],
+    [3, 2, 3, 3, 1, 3, water],
+    ...[[2, 2], [6, 2], [2, 6], [6, 6]].map(([x, z]): Box => [x, 3, z, 1, 4, 1, sandstone]),
+    [2, 7, 2, 5, 1, 5, sandstone],
+    [3, 8, 3, 3, 1, 3, sandstone],
+    [4, 9, 4, 1, 1, 1, orange],
+    [4, 1, 7, 1, 1, 1, orange],
+  ],
+  geode: [
+    ground(rock),
+    [0, 1, 0, 9, 3, 9, basalt],
+    [1, 2, 1, 8, 2, 8, calcite],
+    [2, 2, 2, 7, 2, 7, "#7b50b8"],
+    [3, 2, 3, 6, 2, 6],
+    [0, 4, 0, 2, 4, 9, basalt],
+    [2, 4, 0, 7, 4, 2, basalt],
+    [2, 2, 2, 1, 4, 7, "#7b50b8"],
+    [3, 2, 2, 6, 4, 1, "#7b50b8"],
+    [3, 2, 3, 2, 5, 2, amethyst],
+    [3, 7, 3, 1, 2, 1, "#d8b8ff"],
+    [6, 2, 4, 1, 3, 1, amethyst],
+    [4, 2, 6, 1, 4, 1, "#c79cf5"],
+    [6, 2, 7, 1, 2, 1, amethyst],
+    [3, 2, 6, 1, 2, 1, amethyst],
+  ],
+  slime: [
+    [1, 0, 1, 7, 7, 7, slimeGreen],
+    [2, 4, 7, 2, 2, 1, "#2e5c22"],
+    [5, 4, 7, 2, 2, 1, "#2e5c22"],
+    [5, 2, 7, 1, 1, 1, "#2e5c22"],
+    [7, 4, 2, 1, 2, 2, "#2e5c22"],
+    [7, 4, 5, 1, 2, 2, "#2e5c22"],
+  ],
+  fortress: [
+    ground(lava),
+    ...[0, 6].map((x): Box => [x, 1, 3, 3, 6, 4, netherBrick]),
+    [3, 4, 3, 3, 2, 4, netherBrick],
+    [3, 3, 3, 1, 1, 4, netherBrick],
+    [5, 3, 3, 1, 1, 4, netherBrick],
+    ...[0, 2, 6, 8].flatMap((x): Box[] => [
+      [x, 7, 3, 1, 1, 1, netherBrick],
+      [x, 7, 6, 1, 1, 1, netherBrick],
+    ]),
+    ...[3, 5].map((x): Box => [x, 6, 6, 1, 1, 1, netherBrick]),
+    [1, 4, 6, 1, 2, 1, "#ff9a2e"],
+    [7, 4, 6, 1, 2, 1, "#ff9a2e"],
+    [8, 4, 4, 1, 2, 1, "#ff9a2e"],
+  ],
+  bastion: [
+    ground(soulsand),
+    [0, 1, 0, 9, 4, 3, blackstone],
+    [0, 1, 3, 3, 7, 4, blackstone],
+    [0, 8, 3, 1, 1, 1, blackstone],
+    [2, 8, 6, 1, 1, 1, blackstone],
+    [3, 1, 3, 6, 2, 3, "#48404c"],
+    [6, 3, 0, 3, 3, 3, blackstone],
+    [1, 5, 6, 1, 1, 1, gold],
+    [1, 2, 6, 1, 1, 1, gold],
+    [5, 4, 2, 1, 1, 1, gold],
+    [4, 3, 4, 2, 1, 1, gold],
+    [8, 2, 2, 1, 1, 1, gold],
+    [7, 1, 7, 1, 1, 1, lava],
+  ],
+  fossil: [
+    ground(soulsand),
+    [4, 1, 0, 1, 1, 9, bone],
+    ...[1, 4, 7].flatMap((z): Box[] => [
+      [1, 2, z, 1, 4, 1, bone],
+      [7, 2, z, 1, 4, 1, bone],
+      [1, 6, z, 2, 1, 1, bone],
+      [6, 6, z, 2, 1, 1, bone],
+      [2, 1, z, 5, 1, 1, bone],
+    ]),
+  ],
+  netherportal: portal,
+  endcity: [
+    ground(endstone),
+    [3, 1, 3, 4, 6, 4, "#e2e4b4"],
+    ...[[3, 3], [6, 3], [3, 6], [6, 6]].map(([x, z]): Box => [x, 1, z, 1, 6, 1, purpur]),
+    [4, 1, 6, 2, 2, 1, "#4a2a4a"],
+    [2, 7, 2, 6, 1, 6, purpur],
+    [2, 8, 2, 6, 2, 6, "#e2e4b4"],
+    [4, 8, 7, 2, 1, 1, "#d66cf0"],
+    [7, 8, 4, 1, 1, 2, "#d66cf0"],
+    [1, 10, 1, 8, 1, 8, purpur],
+    [3, 11, 3, 4, 2, 4, "#e2e4b4"],
+    [2, 13, 2, 6, 1, 6, purpur],
+    [8, 11, 8, 1, 2, 1, "#f4f0ff"],
+    [1, 11, 8, 1, 2, 1, "#f4f0ff"],
+    [8, 11, 1, 1, 2, 1, "#f4f0ff"],
+  ],
+  gateway: [
+    [4, 0, 4, 1, 3, 1, bedrock],
+    [3, 2, 4, 3, 1, 1, bedrock],
+    [4, 2, 3, 1, 1, 3, bedrock],
+    [4, 3, 4, 1, 3, 1, "#12082a"],
+    [4, 6, 4, 1, 3, 1, bedrock],
+    [3, 6, 4, 3, 1, 1, bedrock],
+    [4, 6, 3, 1, 1, 3, bedrock],
+    [4, 4, 4, 1, 1, 1, "#e58cff"],
+    [1, 1, 6, 1, 1, 1, "#b866e8"],
+    [7, 7, 2, 1, 1, 1, "#b866e8"],
+    [2, 8, 6, 1, 1, 1, "#e58cff"],
+  ],
 };
+
+/** A colour with some of its light taken away. */
+function shade(colour: string, light: number): string {
+  const n = parseInt(colour.slice(1), 16);
+  const part = (at: number) => Math.round(((n >> at) & 255) * light);
+  return `#${((1 << 24) | (part(16) << 16) | (part(8) << 8) | part(0)).toString(16).slice(1)}`;
+}
+
+/** The sides of a model's blocks that can be seen, those further away first. */
+function draw(boxes: Box[]): { view: string; picture: string } {
+  const blocks = new Map<string, [number, number, number, string]>();
+  for (const [x, y, z, wide, high, deep, colour] of boxes)
+    for (let i = x; i < x + wide; i++)
+      for (let j = y; j < y + high; j++)
+        for (let k = z; k < z + deep; k++)
+          if (colour) blocks.set(`${i},${j},${k}`, [i, j, k, colour]);
+          else blocks.delete(`${i},${j},${k}`);
+  const corners: number[][] = [];
+  const faces: [string, string][] = [];
+  const at = (x: number, y: number, z: number) => {
+    const point = [(x - z) * 2, x + z - y * 2];
+    corners.push(point);
+    return point.join(" ");
+  };
+  const side = (colour: string, points: string[]) => faces.push([colour, `M${points.join("L")}z`]);
+  for (const [x, y, z, colour] of [...blocks.values()].sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2])) {
+    const bare = (i: number, j: number, k: number) => !blocks.has(`${i},${j},${k}`);
+    const [a, b, c] = [x + 1, y + 1, z + 1];
+    if (bare(x, b, z)) side(colour, [at(x, b, z), at(a, b, z), at(a, b, c), at(x, b, c)]);
+    if (bare(x, y, c)) side(shade(colour, 0.8), [at(x, b, c), at(a, b, c), at(a, y, c), at(x, y, c)]);
+    if (bare(a, y, z)) side(shade(colour, 0.62), [at(a, b, c), at(a, b, z), at(a, y, z), at(a, y, c)]);
+  }
+  const xs = corners.map((p) => p[0]);
+  const ys = corners.map((p) => p[1]);
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const size = Math.max(right - left, bottom - top) + 3;
+  // A dark line around the whole, so that it stands out on any biome. Under each side, a thin
+  // line of its own colour closes the hairline between two sides.
+  const outline = `<path d="${faces.map((f) => f[1]).join("")}" fill="none" stroke="#10181a" stroke-width="2" stroke-linejoin="round"/>`;
+  return {
+    view: `${(left + right - size) / 2} ${(top + bottom - size) / 2} ${size} ${size}`,
+    picture: outline + faces.map(([c, d]) => `<path d="${d}" fill="${c}" stroke="${c}" stroke-width=".12"/>`).join(""),
+  };
+}
+
+export const art: Record<string, { view: string; picture: string }> = Object.fromEntries(
+  Object.entries(models).map(([name, boxes]) => [name, draw(boxes)]),
+);
