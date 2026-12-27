@@ -42,8 +42,8 @@
 .marker .place { width: 32px; min-height: 32px; padding: 0; justify-content: center; border: 1.5px solid var(--text); border-radius: var(--round); background: var(--surface); }
 .seed-map img.art { object-fit: contain; image-rendering: pixelated; }
 /* The game's own pictures have their outline, and need no box. */
-.marker .place:has(.game) { width: 36px; min-height: 36px; border: 0; background: none; }
-.marker .place .art.game { width: 36px; height: 36px; }
+.marker .place:has(.game) { width: 32px; min-height: 32px; border: 0; background: none; }
+.marker .place .art.game { width: 32px; height: 32px; }
 .marker .place.picked { border: 3px solid var(--mark); }
 .marker .place.visited { opacity: 0.45; }
 .marker .spawn, .marker .you { font-size: var(--small); font-weight: 600; color: var(--text); text-shadow: 0 0 3px var(--back), 0 0 3px var(--back), 0 0 3px var(--back); white-space: nowrap; pointer-events: none; text-align: center; translate: -50% -6px; }
