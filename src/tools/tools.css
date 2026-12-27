@@ -6,7 +6,7 @@
 .tool-icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tool-icon .soft { fill: currentColor; fill-opacity: 0.22; stroke: none; }
 
-.seed-map .art { flex: none; width: 22px; height: 22px; }
+.seed-map .art { flex: none; width: 24px; height: 24px; }
 .seed-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
 .seed-head h1 { margin: 0; }
 .seed-head select { width: 270px; }
@@ -39,8 +39,9 @@
 
 .marker { position: absolute; }
 .marker > * { position: absolute; translate: -50% -50%; }
-.marker .place { width: 32px; min-height: 32px; padding: 0; justify-content: center; border: 1.5px solid var(--text); border-radius: var(--round); background: var(--surface); }
-.marker .place.picked { border: 3px solid var(--mark); }
+.marker .place { width: 34px; min-height: 34px; padding: 0; justify-content: center; border: 0; border-radius: var(--round); background: none; filter: drop-shadow(0 2px 3px color-mix(in srgb, black 50%, transparent)); }
+.marker .place.picked { outline: 3px solid var(--mark); outline-offset: 1px; }
+.marker .place .art { width: 34px; height: 34px; }
 .marker .place.visited { opacity: 0.45; }
 .marker .spawn, .marker .you { font-size: var(--small); font-weight: 600; color: var(--text); text-shadow: 0 0 3px var(--back), 0 0 3px var(--back), 0 0 3px var(--back); white-space: nowrap; pointer-events: none; text-align: center; translate: -50% -6px; }
 .marker .you::before, .marker .spawn::before { content: ""; display: block; width: 8px; height: 8px; margin: 0 auto 2px; border: 2px solid var(--back); border-radius: 50%; background: var(--mark); }
