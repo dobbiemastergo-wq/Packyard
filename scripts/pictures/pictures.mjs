@@ -370,6 +370,14 @@ const organised = [
 
 /** Each opens the app, goes somewhere and gives what to take a picture of. */
 const pictures = {
+  tools: {
+    width: 900,
+    height: 1200,
+    go: async (tab) => {
+      await tab.getByRole("button", { name: "Tools", exact: true }).click();
+      return tab.locator("main:visible").last();
+    },
+  },
   library: { height: 945 },
   contents: {
     width: 1180,
