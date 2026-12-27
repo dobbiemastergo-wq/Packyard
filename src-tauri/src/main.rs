@@ -360,6 +360,8 @@ fn main() {
             mod_settings::change_mod_setting,
             mod_settings::save_mod_settings_text,
             mod_settings::undo_mod_settings,
+            mod_settings::keys,
+            mod_settings::change_key,
             modpacks::search_modpacks,
             modpacks::install_modpack,
             modpacks::other_packs,

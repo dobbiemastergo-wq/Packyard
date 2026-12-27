@@ -311,6 +311,7 @@ const answers = {
   },
   stop_download: null,
   mod_settings: modSettings,
+  keys: { clashes: [], used: [] },
   list_skins: { skins, unreadable: [] },
   favourites: ["sodium", "jade", "appleskin", "mouse-tweaks", "betterend"].map(item),
   minecraft_versions: ["1.21.4", "1.21.1", "1.20.1"],
