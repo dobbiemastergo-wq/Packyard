@@ -49,6 +49,7 @@ mod pack_format;
 mod packs_folder;
 mod pages;
 mod paths;
+mod picture;
 mod players;
 mod privacy;
 mod project_page;
@@ -100,6 +101,7 @@ pub use pages::{
     Contained, Found, InstallLink, LINKS, Made, Maker, MakerKind, ModpackContents, ModpackVersion,
     PageKind,
 };
+pub use picture::save_picture;
 pub use players::{Players, WornSkin};
 pub use project_page::{
     Donation, Member, Organization, PageLicense, Picture, ProjectPage, VersionChoice,

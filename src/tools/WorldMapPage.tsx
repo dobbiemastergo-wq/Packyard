@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { seedWorlds, type Dimension, type Point, type SeedWorld } from "./api";
+import { seedExplored, seedWorlds, type Dimension, type Point, type SeedWorld } from "./api";
 import { blockColour } from "./blockColours";
 import { blockName } from "./builds";
+import { dataUrl } from "./dataUrl";
 import { SpotPopup } from "./SpotPopup";
 import { ToolHead } from "./ToolHead";
+import { pictureOf } from "./worldPicture";
 
 /** Cells on each side of a tile, as the app's core cuts them. */
 const CELLS = 128;
@@ -49,6 +51,9 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
   const [under, setUnder] = useState("");
   /** A point of the map that was right-clicked. */
   const [spot, setSpot] = useState<Point>();
+  /** How far saving the picture is, in words. */
+  const [saving, setSaving] = useState<string>();
+  const [saved, setSaved] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tiles = useRef(new Map<string, Tile | null>());
@@ -69,6 +74,7 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
     const at = world?.player?.dimension === dimension ? world.player : undefined;
     setMiddle(at ? [at.x, at.z] : [0, 0]);
     setSpot(undefined);
+    setSaved("");
   }, [world, dimension]);
   useLayoutEffect(() => {
     const element = box.current;
@@ -151,6 +157,43 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
   };
   const closer = (by: number) => setZoom((z) => Math.min(zooms.length - 1, Math.max(0, z + by)));
 
+  /** All that was explored of this dimension, as one picture. */
+  async function savePicture() {
+    setSaved("");
+    setSaving("Saving\u2026");
+    try {
+      const chunks = await seedExplored([world!.pack_id, world!.folder], dimension);
+      if (!chunks.length) return props.onError("Nothing of this dimension has been explored yet.");
+      const made = pictureOf(chunks);
+      const picture = document.createElement("canvas");
+      picture.width = made.width;
+      picture.height = made.height;
+      const context = picture.getContext("2d")!;
+      context.imageSmoothingEnabled = false;
+      const size = made.span / made.bpp;
+      for (const [i, [x, z]] of made.tiles.entries()) {
+        setSaving(`Saving\u2026 ${Math.round((100 * i) / made.tiles.length)}%`);
+        const tile = await invoke<Omit<Tile, "picture">>("world_tile", {
+          pack: world!.pack_id,
+          world: world!.folder,
+          dimension,
+          step: made.step,
+          x,
+          z,
+        });
+        context.drawImage(paint(tile), (x * made.span - made.left) / made.bpp, (z * made.span - made.top) / made.bpp, size, size);
+      }
+      const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/png"));
+      if (!blob) throw "The picture is too large to make.";
+      const name = await invoke<string | null>("save_world_picture", { name: `${world!.name} map`, picture: await dataUrl(blob) });
+      if (name) setSaved(`Saved as ${name}`);
+    } catch (error) {
+      props.onError(error);
+    } finally {
+      setSaving(undefined);
+    }
+  }
+
   return (
     <main>
       <ToolHead title="World map" onBack={props.onBack} />
@@ -187,7 +230,10 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
             >
               Refresh
             </button>
-            <span className="seed-hint">{under || "Only places you have been are shown."}</span>
+            <button disabled={!!saving} onClick={() => void savePicture()}>
+              {saving ?? "Save as picture"}
+            </button>
+            <span className="seed-hint">{under || saved || "Only places you have been are shown."}</span>
           </div>
           <div
             className="mapbox world-map"

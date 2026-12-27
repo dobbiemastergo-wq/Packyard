@@ -126,6 +126,7 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
 .materials { width: 100%; border-collapse: collapse; }
 .materials th, .materials td { padding: 7px 8px; border-bottom: 1px solid var(--edge); text-align: left; }
 .materials th { color: var(--muted); font-size: var(--small); font-weight: 600; }
+.materials tr.done td { color: var(--muted); text-decoration: line-through; }
 
 .tool-options select.narrow { width: 80px; }
 .tool-panel summary { cursor: pointer; }
