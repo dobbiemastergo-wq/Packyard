@@ -17,6 +17,8 @@ export interface Route {
   /** What was counted, in words. */
   what: string;
   want: number;
+  /** Whether it ends where it started. */
+  back: boolean;
 }
 
 export interface Choice {
@@ -42,19 +44,20 @@ export function RoutePanel(props: {
   const [chosen, setChosen] = useState("");
   const [amount, setAmount] = useState("3");
   const [busy, setBusy] = useState(false);
+  const [back, setBack] = useState(false);
   const choice = props.choices.find((c) => c.name === chosen) ?? props.choices[0];
   const want = Math.min(Math.max(Math.floor(Number(amount)) || 0, 0), MOST);
 
-  async function make() {
+  async function make(back: boolean) {
     setBusy(true);
     try {
       const found = await routePlaces(props.view, choice.kind, props.from, want, choice.prize);
       const places = found
         .filter((p) => !props.visited(p))
         .map((p) => ({ kind: p.kind, x: p.x, z: p.z, count: choice.prize ? (p.prize ?? 0) : 1 }));
-      const stops = planRoute({ x: props.from[0], z: props.from[1] }, places, want) as RouteStop[];
+      const stops = planRoute({ x: props.from[0], z: props.from[1] }, places, want, back) as RouteStop[];
       if (!stops.length) props.onError("Nothing like that was found within reach.");
-      props.onRoute(stops.length ? { start: props.from, stops, what: choice.name, want } : undefined);
+      props.onRoute(stops.length ? { start: props.from, stops, what: choice.name, want, back } : undefined);
     } catch (error) {
       props.onError(error);
     } finally {
@@ -70,7 +73,7 @@ export function RoutePanel(props: {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void make();
+          void make(back);
         }}
       >
         <input aria-label="How many" type="number" min={1} max={MOST} value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -79,6 +82,19 @@ export function RoutePanel(props: {
             <option key={c.name}>{c.name}</option>
           ))}
         </select>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={back}
+            disabled={busy}
+            onChange={(e) => {
+              setBack(e.target.checked);
+              // A route that is shown is planned again, as other stops may now be better.
+              if (props.route) void make(e.target.checked);
+            }}
+          />
+          Come back to the start
+        </label>
         <button className="primary" disabled={busy || !want || !choice}>
           {busy ? "Working it out…" : "Make route"}
         </button>
@@ -90,7 +106,8 @@ export function RoutePanel(props: {
             <span>
               {got < route.want ? `Only ${got} found. ` : ""}
               {route.stops.length} stop{route.stops.length === 1 ? "" : "s"},{" "}
-              {Math.round(lengthOf({ x: route.start[0], z: route.start[1] }, route.stops)).toLocaleString("en")} blocks
+              {Math.round(lengthOf({ x: route.start[0], z: route.start[1] }, route.stops, route.back)).toLocaleString("en")} blocks
+              {route.back ? " there and back" : ""}
             </span>
             <button className="quiet" onClick={() => props.onRoute(undefined)}>
               Clear
@@ -113,6 +130,7 @@ export function RoutePanel(props: {
               </li>
             ))}
           </ol>
+          {route.back && <p className="seed-hint">Then back to the start: {wayTo(route.start, at(route.stops.length - 1))}.</p>}
         </>
       )}
     </div>

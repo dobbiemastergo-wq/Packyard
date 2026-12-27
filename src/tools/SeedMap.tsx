@@ -336,7 +336,7 @@ function Explorer(props: {
         colours={colours}
         only={only}
         slime={slimeShown ? found.slime : []}
-        route={route && [route.start, ...route.stops.map((s): Point => [s.x, s.z])]}
+        route={route && [route.start, ...route.stops.map((s): Point => [s.x, s.z]), ...(route.back ? [route.start] : [])]}
         markers={markers}
         onPoint={(at, biome) => setPointed({ at, biome })}
         onPick={(at) => (setPicked(undefined), setSpot(at))}
