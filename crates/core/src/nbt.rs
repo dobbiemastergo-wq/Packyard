@@ -18,6 +18,7 @@ const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_DEPTH: usize = 64;
 const BYTE: u8 = 1;
 const INT: u8 = 3;
+const FLOAT: u8 = 5;
 const TEXT: u8 = 8;
 const LIST: u8 = 9;
 const COMPOUND: u8 = 10;
@@ -155,6 +156,39 @@ impl Raw {
             kind: TEXT,
             value: name_bytes(value),
         }
+    }
+
+    pub fn float(value: f32) -> Self {
+        Self {
+            kind: FLOAT,
+            value: value.to_be_bytes().to_vec(),
+        }
+    }
+
+    pub fn text_list(texts: &[&str]) -> Self {
+        let mut value = vec![TEXT];
+        value.extend((texts.len() as u32).to_be_bytes());
+        value.extend(texts.iter().flat_map(|text| name_bytes(text)));
+        Self { kind: LIST, value }
+    }
+
+    pub fn compound(parts: &[(&str, Raw)]) -> Self {
+        let mut value = Vec::new();
+        for (name, part) in parts {
+            value.push(part.kind);
+            value.extend(name_bytes(name));
+            value.extend(&part.value);
+        }
+        value.push(0);
+        Self {
+            kind: COMPOUND,
+            value,
+        }
+    }
+
+    /// The data of a file with these things in it.
+    pub fn file(parts: &[(&str, Raw)]) -> Vec<u8> {
+        [&[COMPOUND, 0, 0][..], &Self::compound(parts).value].concat()
     }
 
     pub fn is_byte(&self) -> bool {

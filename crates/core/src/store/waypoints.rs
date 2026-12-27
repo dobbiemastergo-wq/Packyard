@@ -1,4 +1,8 @@
-//! Puts places of the seed map in the waypoint files of Xaero's Minimap.
+//! Puts places of the seed map in the waypoint files of the pack's map mods:
+//! Xaero's Minimap, JourneyMap and FTB Chunks.
+
+mod ftb;
+mod journeymap;
 
 use std::{
     fs,
@@ -33,13 +37,37 @@ fn initial_of(name: &str) -> String {
     }
 }
 
-/// Whether the pack has the mod that shows them.
-fn has_minimap(game: &Path) -> bool {
+/// Whether the pack has a mod, by the name of its file.
+fn has_mod(game: &Path, is_it: impl Fn(&str) -> bool) -> bool {
     let mods = fs::read_dir(game.join("mods")).into_iter().flatten();
     mods.flatten().any(|file| {
         let name = file.file_name().to_string_lossy().to_lowercase();
-        name.contains("xaero") && name.contains("minimap") && name.ends_with(".jar")
+        name.ends_with(".jar") && is_it(&name)
     })
+}
+
+fn has_minimap(game: &Path) -> bool {
+    has_mod(game, |name| {
+        name.contains("xaero") && name.contains("minimap")
+    })
+}
+
+/// A waypoint file's text, empty if there is none yet. One that can't be read is
+/// never written over.
+fn read(file: &Path) -> Result<String> {
+    match fs::read_to_string(file) {
+        Ok(text) => Ok(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(Error::msg(format!("Couldn't read the waypoints: {e}"))),
+    }
+}
+
+fn write(file: &Path, data: impl AsRef<[u8]>) -> Result<()> {
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    fs::write(file, data)?;
+    Ok(())
 }
 
 /// The mod's name for a world's folder.
@@ -119,8 +147,23 @@ fn add(mut text: String, places: &[Waypoint]) -> (String, usize) {
     (text, added)
 }
 
+/// Adds them to Xaero's Minimap.
+fn send_to_minimap(
+    game: &Path,
+    world: &str,
+    dimension: MapDimension,
+    places: &[Waypoint],
+) -> Result<usize> {
+    let file = file_of(game, world, dimension);
+    let (after, added) = add(read(&file)?, places);
+    if added > 0 {
+        write(&file, after)?;
+    }
+    Ok(added)
+}
+
 impl Store {
-    /// Adds places to the minimap of a world. Returns how many weren't there yet.
+    /// Adds places to the pack's map mods for a world. Returns how many weren't there yet.
     pub fn send_waypoints(
         &self,
         id: &str,
@@ -129,26 +172,28 @@ impl Store {
         places: &[Waypoint],
     ) -> Result<usize> {
         let pack = self.folder(id)?;
-        existing(&pack, world)?;
+        let folder = existing(&pack, world)?;
         let game = pack.join("files");
-        if !has_minimap(&game) {
-            return Err(Error::msg("Add Xaero's Minimap to this pack first"));
+        let mut sent = Vec::new();
+        if has_minimap(&game) {
+            sent.push(send_to_minimap(&game, world, dimension, places));
         }
-        let file = file_of(&game, world, dimension);
-        let before = match fs::read_to_string(&file) {
-            Ok(text) => text,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-            // Never written over if it can't be read.
-            Err(e) => return Err(Error::msg(format!("Couldn't read the waypoints: {e}"))),
-        };
-        let (after, added) = add(before, places);
-        if added > 0 {
-            if let Some(folder) = file.parent() {
-                fs::create_dir_all(folder)?;
-            }
-            fs::write(&file, after)?;
+        if let Some(mod_file) = journeymap::file_in(&game) {
+            sent.push(journeymap::send(
+                &game, &mod_file, &folder, world, dimension, places,
+            ));
         }
-        Ok(added)
+        if ftb::is_in(&game) {
+            sent.push(ftb::send(&game, &folder, dimension, places));
+        }
+        if sent.is_empty() {
+            return Err(Error::msg(
+                "Add Xaero's Minimap, JourneyMap or FTB Chunks to this pack first",
+            ));
+        }
+        // With more than one mod, a place new to any of them counts.
+        sent.into_iter()
+            .try_fold(0, |most, added| Ok(added?.max(most)))
     }
 }
 

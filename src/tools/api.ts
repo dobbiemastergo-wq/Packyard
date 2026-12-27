@@ -48,7 +48,7 @@ export const seedFind = (minecraft: string, wants: Want[], within: number) =>
   invoke<{ seed: string | null; tried: number }>("seed_find", { minecraft, wants, within });
 export const createWorld = (pack: string, name: string, seed: string, large: boolean, creative: boolean) =>
   invoke<string>("create_world", { pack, name, seed, large, creative });
-/** Marks places in Xaero's Minimap, and says how many weren't there yet. */
+/** Marks places in the pack's map mods, and says how many weren't there yet. */
 export const sendWaypoints = ([pack, world]: [string, string], dimension: Dimension, places: { name: string; x: number; z: number }[]) =>
   invoke<number>("send_waypoints", { pack, world, dimension, places });
 export const seedWorlds = () => invoke<SeedWorld[]>("seed_worlds");
