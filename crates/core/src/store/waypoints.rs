@@ -54,19 +54,24 @@ fn file_of(game: &Path, world: &str, dimension: MapDimension) -> PathBuf {
         MapDimension::End => "dim%1",
     };
     let folder = root.join(folder_of(world)).join(dimension);
-    let usual = folder.join("mw$default_1.txt");
+    // What the mod reads in a world of one's own. With a mod that tells worlds apart,
+    // it has a file for each, named after what that mod says.
+    let usual = folder.join("waypoints.txt");
     if usual.is_file() {
         return usual;
     }
-    let mut others: Vec<PathBuf> = fs::read_dir(&folder)
+    let mut named: Vec<PathBuf> = fs::read_dir(&folder)
         .into_iter()
         .flatten()
         .flatten()
         .map(|file| file.path())
-        .filter(|path| path.extension().is_some_and(|e| e == "txt"))
+        .filter(|path| {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            name.starts_with("mw") && !name.starts_with("mw$default") && name.ends_with(".txt")
+        })
         .collect();
-    others.sort();
-    others.into_iter().next().unwrap_or(usual)
+    named.sort();
+    named.into_iter().next().unwrap_or(usual)
 }
 
 /// The file with these places added, and how many were new.
@@ -170,10 +175,14 @@ mod tests {
 
         let nether = MapDimension::Nether;
         let new = file_of(game, "My_World", nether);
-        assert!(new.ends_with("xaero/minimap/My%us%World/dim%-1/mw$default_1.txt"));
-        fs::create_dir_all(game.join("XaeroWaypoints/w/dim%0")).unwrap();
-        fs::write(game.join("XaeroWaypoints/w/dim%0/waypoints.txt"), "").unwrap();
-        let old = file_of(game, "w", MapDimension::Overworld);
-        assert!(old.ends_with("XaeroWaypoints/w/dim%0/waypoints.txt"));
+        assert!(new.ends_with("xaero/minimap/My%us%World/dim%-1/waypoints.txt"));
+        let folder = game.join("XaeroWaypoints/w/dim%0");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("mw1,2,3_1.txt"), "").unwrap();
+        let apart = file_of(game, "w", MapDimension::Overworld);
+        assert!(apart.ends_with("XaeroWaypoints/w/dim%0/mw1,2,3_1.txt"));
+        fs::write(folder.join("waypoints.txt"), "").unwrap();
+        let own = file_of(game, "w", MapDimension::Overworld);
+        assert!(own.ends_with("XaeroWaypoints/w/dim%0/waypoints.txt"));
     }
 }
