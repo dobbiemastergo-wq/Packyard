@@ -8,7 +8,7 @@ use std::{
     collections::BTreeMap,
     fs::{self, File},
     path::{Path, PathBuf},
-    time::SystemTime,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
@@ -25,6 +25,8 @@ use crate::{Error, Progress, Result, game::playing, halt, packs_folder::free_spa
 
 /// In Packyard's own folder, because it is about every pack.
 const CHOICES: &str = "backups.json";
+/// Since when worlds can have changed without Packyard being open to see it.
+const CAUGHT_UP: &str = "worlds-seen.json";
 /// An automatic backup never fills a drive further than this, in bytes.
 const LEAVE_FREE: u64 = 2 * 1024 * 1024 * 1024;
 
@@ -53,6 +55,15 @@ impl Default for PlayBackups {
 pub enum PlayMoment {
     Before,
     After,
+}
+
+/// Packs whose worlds were played without a backup afterwards, because Packyard was
+/// closed before the game was.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct Missed {
+    pub packs: Vec<String>,
+    /// For `caught_up`, once these are backed up. In seconds since 1970.
+    pub at: u64,
 }
 
 /// What a file has to have in common with another to be the same. The game never
@@ -87,6 +98,46 @@ impl Store {
 
     pub fn save_play_backups(&self, choices: PlayBackups) -> Result<()> {
         write(&self.beside.join(CHOICES), &serde_json::to_vec(&choices)?)
+    }
+
+    /// Looks for worlds that were played since the last time that `caught_up` was told
+    /// about, and still are different from their newest backup.
+    pub fn missed_backups(&self) -> Result<Missed> {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH);
+        let at = now.map(|time| time.as_secs()).unwrap_or(0);
+        let mut packs = Vec::new();
+        // Without a last time, every old world would be copied at once.
+        if let Some(since) = read::<u64>(&self.beside.join(CAUGHT_UP))?
+            && self.play_backups()?.after
+        {
+            let since = UNIX_EPOCH + Duration::from_secs(since);
+            for pack in self.list()?.packs {
+                // One pack that can't be read shouldn't keep the others from a backup.
+                if self.played_since(&pack.id, since).unwrap_or(false) {
+                    packs.push(pack.id);
+                }
+            }
+        }
+        Ok(Missed { packs, at })
+    }
+
+    pub fn caught_up(&self, at: u64) -> Result<()> {
+        write(&self.beside.join(CAUGHT_UP), &serde_json::to_vec(&at)?)
+    }
+
+    fn played_since(&self, id: &str, since: SystemTime) -> Result<bool> {
+        let pack = self.folder(id)?;
+        if is_searching(&pack) {
+            return Ok(false);
+        }
+        let saves = pack.join("files").join(WORLDS);
+        // The game writes this file whenever it saves a world.
+        let saved = |world: &String| fs::metadata(saves.join(world).join("level.dat"))?.modified();
+        let worlds = worlds_in(&saves)?;
+        let played = worlds
+            .iter()
+            .any(|w| saved(w).is_ok_and(|time| time >= since));
+        Ok(played && !changed_worlds(&pack)?.is_empty())
     }
 
     /// Backs up the worlds that are different from their newest backup, if the player

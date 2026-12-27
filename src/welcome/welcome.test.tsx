@@ -13,15 +13,19 @@ const theirs = [
   { app: "prism", folder: "c", name: "Odd", minecraft: "1.7", loader: null },
 ];
 
+const home = { folder: "New World", name: "Home", minecraft: "1.21", size: 1, last_played: null };
+let worlds: unknown[] = [];
+
 let root: Root;
 let box: HTMLElement;
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
+  worlds = [];
   invoke.mockReset();
   invoke.mockImplementation(async (command: string) =>
-    command === "other_packs" ? theirs : {},
+    command === "other_packs" ? theirs : command === "launcher_worlds" ? worlds : {},
   );
   box = document.body.appendChild(document.createElement("div"));
   root = createRoot(box);
@@ -39,7 +43,7 @@ function Page({ packs }: { packs: number }) {
   const welcome = useWelcome(packs);
   if (!welcome.offered) return <p>{welcome.looking ? "looking" : "library"}</p>;
   return (
-    <Welcome packs={welcome.offered} expectPack={() => async () => {}} onDone={welcome.done} />
+    <Welcome {...welcome.offered} expectPack={() => async () => {}} onDone={welcome.done} />
   );
 }
 
@@ -59,6 +63,16 @@ it("can select all it is able to copy", async () => {
   await show(0);
   await act(async () => button("Select all").click());
   expect(button("Import 2 packs").disabled).toBe(false);
+});
+
+it("brings worlds of normal Minecraft along in one pack", async () => {
+  worlds = [home, { ...home, folder: "Other", name: "Other" }];
+  await show(0);
+  await act(async () => button("Select all").click());
+  await act(async () => button("Import 2 packs and 2 worlds").click());
+  const made = invoke.mock.calls.filter(([command]) => command === "pack_of_worlds");
+  expect(made.map(([, a]) => a.worlds)).toEqual([["New World", "Other"]]);
+  expect(copied()).toEqual(["a", "b"]);
 });
 
 it("copies nothing when starting fresh", async () => {

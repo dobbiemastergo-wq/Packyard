@@ -321,6 +321,9 @@ const answers = {
   explains_crashes: true,
   play_backups: { before: true, after: true, keep: 5 },
   back_up_played: null,
+  missed_backups: { packs: [], at: 0 },
+  caught_up: null,
+  launcher_worlds: [],
   opens_pack_files: true,
   search_modpacks: { hits: [], offset: 0, total_hits: 0 },
 };

@@ -975,7 +975,21 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     const map = join(shared, "Castle map");
     mkdirSync(join(map, "region"), { recursive: true });
     writeFileSync(join(map, "level.dat"), levelFile("The Castle", 7));
+    const theirs = join(minecraft, "saves", "Old home");
+    mkdirSync(theirs, { recursive: true });
+    writeFileSync(join(theirs, "level.dat"), levelFile("Grandpa's farm", 8));
     await button("Worlds and logs").click();
+
+    await button("From normal Minecraft").click();
+    await page.getByLabel("Grandpa's farm").check();
+    await page.screenshot({ path: join(screenshots, "launcher-worlds.png") });
+    await button("Copy 1 world").click();
+    await button("More for Grandpa's farm").waitFor();
+    const copied = join(packs, id, "files", "saves", "Old home");
+    assert.deepEqual(readFileSync(join(copied, "level.dat")), readFileSync(join(theirs, "level.dat")));
+    rmSync(copied, { recursive: true });
+    rmSync(join(minecraft, "saves"), { recursive: true });
+
     await button("Add a map").click();
     chooseFile(join(map, "level.dat"));
     await page.getByText("The Castle is in the worlds of", { exact: false }).waitFor();
@@ -1567,10 +1581,23 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
   await t.test("install over the old version, and keep everything", async () => {
     const mods = modsIn(id);
     await close();
+    // Played while Packyard was closed, so it backs this up when it opens.
+    const played = join(packs, id, "files", "saves", "Meanwhile");
+    mkdirSync(played, { recursive: true });
+    writeFileSync(join(played, "level.dat"), levelFile("Meanwhile", 9));
     install();
     await open();
     await page.getByRole("heading", { name: "First pack" }).waitFor();
     assert.deepEqual(modsIn(id), mods);
+    const backups = join(packs, id, "world-backups");
+    const missed = await until("a backup of the world", () =>
+      existsSync(backups) &&
+      readdirSync(backups).find((name) =>
+        !name.startsWith(".") && existsSync(join(backups, name, "saves", "Meanwhile", "level.dat")),
+      ),
+    );
+    rmSync(join(backups, missed), { recursive: true });
+    rmSync(played, { recursive: true });
     await page.screenshot({ path: join(screenshots, "library.png") });
     await button("Skins").click();
     await button("Test skin").waitFor();

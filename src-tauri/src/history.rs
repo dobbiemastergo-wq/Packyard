@@ -3,8 +3,8 @@
 use std::{fs, path::Path};
 
 use modwright_core::{
-    Error, LogFile, LogText, PlayBackups, PlayMoment, PlayTime, Result, Screenshot, Store,
-    WorldInfo,
+    Error, Launcher, LauncherWorld, LogFile, LogText, Missed, Pack, PlayBackups, PlayMoment,
+    PlayTime, Result, Screenshot, Store, WorldInfo,
 };
 use tauri::{
     AppHandle,
@@ -12,7 +12,7 @@ use tauri::{
 };
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{App, Step, reporter};
+use crate::{App, Step, reporter, servers::in_background};
 
 #[tauri::command]
 pub async fn list_worlds(app: App<'_>, id: String) -> Result<Vec<WorldInfo>> {
@@ -51,6 +51,55 @@ pub async fn back_up_played(
         Err(Error::Stopped) => Err(Error::Stopped),
         Err(error) => Ok(Some(error.to_string())),
     }
+}
+
+/// The packs with worlds that were played, but not backed up afterwards.
+#[tauri::command]
+pub async fn missed_backups(app: App<'_>) -> Result<Missed> {
+    let store = app.store.lock().await.clone();
+    in_background(move || store.missed_backups()).await
+}
+
+#[tauri::command]
+pub async fn caught_up(app: App<'_>, at: u64) -> Result<()> {
+    app.store.lock().await.caught_up(at)
+}
+
+/// The worlds of normal Minecraft. With a pack, also whether they are too new for it.
+#[tauri::command]
+pub async fn launcher_worlds(app: App<'_>, id: Option<String>) -> Result<Vec<LauncherWorld>> {
+    let store = app.store.lock().await.clone();
+    let launcher = Launcher::find()?;
+    in_background(move || store.launcher_worlds(launcher.folder(), id.as_deref())).await
+}
+
+/// Copies a world of normal Minecraft to a pack.
+#[tauri::command]
+pub async fn bring_world(
+    app: App<'_>,
+    id: String,
+    world: String,
+    progress: Channel<Step>,
+) -> Result<String> {
+    let store = app.store.lock().await.claim(&id)?;
+    let launcher = Launcher::find()?;
+    let report = reporter(progress.clone());
+    let work = store.bring_world(launcher.folder(), &world, &id, &report);
+    app.downloads.run(&progress, work).await
+}
+
+/// Copies worlds of normal Minecraft to a new pack.
+#[tauri::command]
+pub async fn pack_of_worlds(
+    app: App<'_>,
+    worlds: Vec<String>,
+    progress: Channel<Step>,
+) -> Result<Pack> {
+    let store = app.store.lock().await.clone();
+    let launcher = Launcher::find()?;
+    let report = reporter(progress.clone());
+    let work = store.pack_of_worlds(&app.api, launcher.folder(), &worlds, &report);
+    app.downloads.run(&progress, work).await
 }
 
 #[tauri::command]

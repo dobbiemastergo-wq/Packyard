@@ -3,6 +3,7 @@
 .welcome > .quiet { margin-left: -12px; }
 .welcome fieldset { margin: 14px 0 0; padding: 6px 16px 10px; border: 1px solid var(--edge); border-radius: var(--round-m); background: var(--surface); }
 .welcome legend { padding: 0 6px; font-weight: 600; }
+.welcome fieldset p { color: var(--muted); font-size: var(--small); }
 .welcome .check { flex-wrap: wrap; }
 .welcome .check .name { flex: 1; min-width: 0; }
 .welcome .check .what { color: var(--muted); font-size: var(--small); }

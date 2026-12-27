@@ -487,7 +487,7 @@ fn last_played(level: &Level, world: &Path) -> Option<i64> {
     level.last_played.or_else(changed)
 }
 
-fn describe(
+pub(super) fn describe(
     path: &Path,
     folder: String,
     here: bool,
