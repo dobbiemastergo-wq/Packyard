@@ -120,9 +120,9 @@ This uses [e4mc](https://modrinth.com/mod/e4mc), a free mod by someone else, and
 
 <img src="docs/img/tools.webp" width="640" alt="The Tools page: a seed map, a world map, and tools for building, for survival and for commands.">
 
-- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like.
-- **World map:** look around one of your worlds from above, without starting the game.
-- **Schematic preview and material list:** turn a build around, look inside it, and see how many stacks and shulker boxes it needs.
+- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like. It can find a seed that has what you want near spawn, and send places and routes to Xaero's Minimap. One button makes a new world with the seed you're looking at, for Minecraft 1.18.2 or newer.
+- **World map:** look around one of your worlds from above, without starting the game. It shows where you last died, and you can save it as a picture.
+- **Schematic preview and material list:** turn a build around, look inside it, and see how many stacks and shulker boxes it needs. Tick off what you have collected.
 - **Circles and domes,** layer by layer, and **map art** from a picture, saved as a schematic.
 - **Nether portals** that link, the cheapest order to use the anvil, and `/give` and `/summon` commands without typing them.
 
@@ -161,7 +161,8 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 - Change shaders and resource packs while Minecraft runs.
 - Worlds that changed are backed up before and after playing. Choose how many automatic backups to keep.
 - Save a world as a zip for a friend, or bring back just one area of it from a backup.
-- Browse public servers, and get a link to a log to send to someone who helps you.
+- Browse public servers.
+- Need help? Get a link to a log, or save one help file with the mod list, game log and settings.
 - Minecraft news, and which of your packs can move to a new version.
 - Pin your favourite packs to the top, and use a screenshot as a pack's picture.
 - Play any pack straight from the library, and see how long you have played them all.
