@@ -176,24 +176,49 @@ impl Store {
         let game = pack.join("files");
         let mut sent = Vec::new();
         if has_minimap(&game) {
-            sent.push(send_to_minimap(&game, world, dimension, places));
+            let added = send_to_minimap(&game, world, dimension, places);
+            sent.push(("Xaero's Minimap", added));
         }
         if let Some(mod_file) = journeymap::file_in(&game) {
-            sent.push(journeymap::send(
-                &game, &mod_file, &folder, world, dimension, places,
-            ));
+            let added = journeymap::send(&game, &mod_file, &folder, world, dimension, places);
+            sent.push(("JourneyMap", added));
         }
         if ftb::is_in(&game) {
-            sent.push(ftb::send(&game, &folder, dimension, places));
+            sent.push(("FTB Chunks", ftb::send(&game, &folder, dimension, places)));
         }
         if sent.is_empty() {
             return Err(Error::msg(
                 "Add Xaero's Minimap, JourneyMap or FTB Chunks to this pack first",
             ));
         }
-        // With more than one mod, a place new to any of them counts.
-        sent.into_iter()
-            .try_fold(0, |most, added| Ok(added?.max(most)))
+        together(sent)
+    }
+}
+
+/// What the player hears after sending to each of the pack's map mods.
+fn together(sent: Vec<(&str, Result<usize>)>) -> Result<usize> {
+    let mut have = Vec::new();
+    // With more than one mod, a place new to any of them counts.
+    let mut most = 0;
+    let mut problem = None;
+    for (name, added) in sent {
+        match added {
+            Ok(added) => {
+                have.push(name);
+                most = added.max(most);
+            }
+            Err(error) => problem = problem.or(Some(error)),
+        }
+    }
+    match problem {
+        None => Ok(most),
+        Some(error) if have.is_empty() => Err(error),
+        // Otherwise it looks as if nothing was sent anywhere.
+        Some(error) => Err(Error::msg(format!(
+            "{} {} them now. {error}",
+            have.join(" and "),
+            if have.len() == 1 { "has" } else { "have" },
+        ))),
     }
 }
 
@@ -207,6 +232,22 @@ mod tests {
             x,
             z: -20,
         }
+    }
+
+    #[test]
+    fn says_which_mods_got_them_when_another_could_not() {
+        let not_yet = || Err(Error::msg("Open the world first."));
+        let said = |sent| together(sent).unwrap_err().to_string();
+        assert_eq!(
+            said(vec![("JourneyMap", not_yet())]),
+            "Open the world first."
+        );
+        let one = vec![("Xaero's Minimap", Ok(1)), ("JourneyMap", not_yet())];
+        assert_eq!(
+            said(one),
+            "Xaero's Minimap has them now. Open the world first."
+        );
+        assert_eq!(together(vec![("a", Ok(0)), ("b", Ok(2))]).unwrap(), 2);
     }
 
     #[test]
