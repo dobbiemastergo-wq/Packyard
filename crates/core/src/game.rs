@@ -23,20 +23,46 @@ pub fn playing() -> Vec<String> {
 }
 
 /// Asks the game to close, like clicking the X on its window, so that it saves
-/// the world first. It is never killed.
-pub async fn stop(pack_id: &str) -> Result<()> {
-    let mine = || {
-        let games = games().into_iter();
-        games
-            .filter_map(|(id, pid)| (id == pack_id).then_some(pid))
-            .collect()
-    };
-    if close(mine, ask_to_close, OPENING, CLOSING).await? {
-        return Ok(());
+/// the world first. Says whether it closed. It isn't killed here.
+pub async fn stop(pack_id: &str) -> Result<bool> {
+    close(|| processes(pack_id), ask_to_close, OPENING, CLOSING).await
+}
+
+/// Ends the game at once, for one that is frozen. It can't save anything any more,
+/// so only the player decides this.
+pub async fn force_stop(pack_id: &str) -> Result<()> {
+    for _ in 0..20 {
+        let open = processes(pack_id);
+        if open.is_empty() {
+            return Ok(());
+        }
+        open.into_iter().for_each(kill);
+        tokio::time::sleep(Duration::from_millis(500)).await;
     }
     Err(Error::msg(
-        "Minecraft hasn't closed yet. It may still be loading, or saving your world. If it stays open, close it from the game itself.",
+        "Packyard couldn't close Minecraft. You can end it in the Task Manager.",
     ))
+}
+
+fn processes(pack_id: &str) -> Vec<Pid> {
+    let games = games().into_iter();
+    games
+        .filter_map(|(id, pid)| (id == pack_id).then_some(pid))
+        .collect()
+}
+
+fn kill(pid: Pid) {
+    let Ok(mut system) = System::new() else {
+        return;
+    };
+    system.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&[pid]),
+        true,
+        ProcessRefreshKind::nothing(),
+    );
+    if let Some(process) = system.process(pid) {
+        process.kill();
+    }
 }
 
 /// Asks programs to close until none is left, and says whether that worked.
@@ -221,6 +247,37 @@ mod tests {
         }
     }
 
+    /// A game that doesn't listen, started from a pack.
+    #[tokio::test]
+    async fn force_closes_a_frozen_game() {
+        let id = Uuid::new_v4().to_string();
+        let folder = format!("{}/packs/{id}/files", std::env::temp_dir().display());
+        let mut command = if cfg!(windows) {
+            let mut command = std::process::Command::new("cmd");
+            command.args(["/c", "pause", "&", "rem", "--gameDir"]);
+            command
+        } else {
+            let mut command = std::process::Command::new("sh");
+            command.args(["-c", "read wait; true", "sh", "--gameDir"]);
+            command
+        };
+        let mut game = command
+            .arg(folder)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        // Waiting would close its input, which ends it.
+        let _input = game.stdin.take();
+        let waiter = std::thread::spawn(move || game.wait());
+        while !playing().contains(&id) {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        force_stop(&id).await.unwrap();
+        waiter.join().unwrap().unwrap();
+        assert!(!playing().contains(&id));
+    }
+
     #[cfg(unix)]
     #[tokio::test]
     async fn sees_a_running_game_and_stops_it() {
@@ -241,7 +298,7 @@ mod tests {
         while !(playing().contains(&id) && playing().contains(&other)) {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
-        stop(&id).await.unwrap();
+        assert!(stop(&id).await.unwrap());
         waiter.join().unwrap().unwrap();
         assert!(!playing().contains(&id));
         assert!(playing().contains(&other), "other packs keep running");

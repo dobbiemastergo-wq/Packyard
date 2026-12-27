@@ -8,9 +8,11 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use crate::{
-    Api, Error, Loader, Pack, PackFile, Progress, Result, halt::WorkFolder, paths::safe_relative,
+    Api, Error, Loader, Pack, PackFile, Progress, Result, halt::WorkFolder,
+    packs_folder::free_space, paths::safe_relative,
 };
 
+mod added;
 mod adding;
 mod area;
 mod backups;
@@ -26,6 +28,7 @@ mod explored;
 mod exporting;
 mod favourites;
 mod fitting;
+mod following;
 mod game_settings;
 mod help_file;
 mod importing;
@@ -86,6 +89,7 @@ pub use crashed::{Cause, Crash, CrashMod};
 pub use culprit::{Search, SearchStep, SearchedMod};
 pub use data_packs::{AddedDataPack, AddingDataPack, DataPack};
 pub use explored::WorldTile;
+pub use following::{CollectionNews, Following};
 pub use game_settings::{NewPackSettings, SettingsCopy, StartFrom};
 pub use importing::{Collected, Imported, Missing};
 pub use inventory::Carried;
@@ -330,6 +334,7 @@ pub(crate) async fn download_all(
     folder: &Path,
     progress: Progress<'_>,
 ) -> Result<()> {
+    check_space(files, folder)?;
     let mut jobs = Vec::new();
     for file in files {
         let to = folder.join(safe_relative(&file.path)?);
@@ -344,6 +349,33 @@ pub(crate) async fn download_all(
         })
         .await?;
     Ok(())
+}
+
+/// Left free next to what is downloaded, as a full drive breaks other things too.
+const SPARE: u64 = 100_000_000;
+
+/// Says before downloading that it won't fit, instead of failing halfway.
+fn check_space(files: &[PackFile], folder: &Path) -> Result<()> {
+    let needed = files.iter().map(|f| f.size).fold(0, u64::saturating_add);
+    match free_space(folder) {
+        Some(free) if needed > 0 => room_for(needed, free),
+        _ => Ok(()),
+    }
+}
+
+fn room_for(needed: u64, free: u64) -> Result<()> {
+    let missing = needed.saturating_add(SPARE).saturating_sub(free);
+    if missing == 0 {
+        return Ok(());
+    }
+    let amount = if missing < 1_000_000_000 {
+        format!("{} MB", missing.div_ceil(1_000_000))
+    } else {
+        format!("{:.1} GB", missing.div_ceil(100_000_000) as f64 / 10.0)
+    };
+    Err(Error::msg(format!(
+        "There isn't enough room on your drive. Free up {amount} more, then try again."
+    )))
 }
 
 fn read_pack(folder: &Path) -> Result<Pack> {

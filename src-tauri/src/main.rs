@@ -185,9 +185,15 @@ fn playing(app: tauri::AppHandle) -> Vec<String> {
     games
 }
 
+/// Says whether the game closed.
 #[tauri::command]
-async fn stop(id: String) -> Result<()> {
+async fn stop(id: String) -> Result<bool> {
     modwright_core::stop(&id).await
+}
+
+#[tauri::command]
+async fn force_stop(id: String) -> Result<()> {
+    modwright_core::force_stop(&id).await
 }
 
 pub(crate) fn local(file: FilePath) -> Result<std::path::PathBuf> {
@@ -256,6 +262,7 @@ fn main() {
             close_launcher,
             playing,
             stop,
+            force_stop,
             downloads::stop_download,
             desktop::has_shortcut,
             desktop::add_shortcut,
@@ -281,6 +288,7 @@ fn main() {
             content::pin_file,
             content::open_link,
             contents::contents,
+            contents::added_by_you,
             contents::order_resource_packs,
             contents::save_mod_group,
             contents::remove_schematic,
@@ -439,6 +447,9 @@ fn main() {
             favourites::favourites,
             favourites::set_favourite,
             favourites::find_collection,
+            favourites::collection_news,
+            favourites::collection_seen,
+            favourites::stop_following,
             favourites::which_fit,
             favourites::create_pack_with,
             faster::faster_mods,

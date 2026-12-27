@@ -8,7 +8,7 @@ import { backUpPlayed } from "./history/api";
 import { LowMemory } from "./LowMemory";
 import { stopped, usePlaying } from "./playing";
 import { checkMemory, type MemoryCheck } from "./settings/api";
-import { Dialog } from "./ui";
+import { Confirm, Dialog } from "./ui";
 import { playWorld } from "./worlds/api";
 
 const playKey = (id: string) => `play ${id}`;
@@ -180,11 +180,32 @@ export function PlayButton(props: {
         });
       }, world === null ? "the pack" : "a place");
     });
+  /** The game was asked to close and didn't. */
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!playing) setStuck(false);
+  }, [playing]);
   const stop = () =>
     run(async () => {
-      await api.stop(pack.id);
+      if (await api.stop(pack.id)) stopped(pack.id);
+      else setStuck(true);
+    });
+  const force = () => {
+    setStuck(false);
+    void run(async () => {
+      await api.forceStop(pack.id);
       stopped(pack.id);
     });
+  };
+  const question = stuck && playing && (
+    <Confirm
+      title="Force close Minecraft?"
+      text="Minecraft hasn't closed. It may still be loading or saving your world. If it's frozen, you can force it to close, but anything it hasn't saved is lost."
+      action="Force close"
+      onConfirm={force}
+      onClose={() => setStuck(false)}
+    />
+  );
 
   // Once is enough: every shortcut opens the page anew.
   const started = useRef(false);
@@ -200,15 +221,18 @@ export function PlayButton(props: {
 
   if (playing && props.small) {
     return (
-      <button
-        className="play-small"
-        aria-label={`Stop ${pack.name}`}
-        title={busy ? "Stopping…" : "Playing now. Click to stop."}
-        disabled={busy}
-        onClick={() => void stop()}
-      >
-        <Glyph name="stop" />
-      </button>
+      <>
+        <button
+          className="play-small"
+          aria-label={`Stop ${pack.name}`}
+          title={busy ? "Stopping…" : "Playing now. Click to stop."}
+          disabled={busy}
+          onClick={() => void stop()}
+        >
+          <Glyph name="stop" />
+        </button>
+        {question}
+      </>
     );
   }
   if (playing) {
@@ -221,6 +245,7 @@ export function PlayButton(props: {
           <Glyph name="stop" />
           {busy ? "Stopping…" : "Stop"}
         </button>
+        {question}
       </>
     );
   }

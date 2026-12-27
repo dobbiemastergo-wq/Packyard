@@ -10,6 +10,7 @@ import { ExportPack } from "./ExportPack";
 import type { FindStart } from "./FindPacks";
 import { DropFiles } from "./files/DropFiles";
 import { useAddFiles, useByHand } from "./files/useFiles";
+import { CollectionBanner, CollectionSection, useCollection } from "./favourites/CollectionNews";
 import { FindMods } from "./FindMods";
 import { HistoryPage, useFresh } from "./history/HistoryPage";
 import { Glyph } from "./icons";
@@ -121,6 +122,7 @@ export function PackPage(props: {
   const clashes = unsettled(keys).length;
 
   const updates = useUpdates(props);
+  const followed = useCollection(pack, props.onError);
   const adding = useAddFiles(props);
   const menu = useId();
   /** Goes up when a map was added, so that the worlds are read again. */
@@ -275,6 +277,10 @@ export function PackPage(props: {
         onError={props.onError}
       />
 
+      {tab !== "updates" && (
+        <CollectionBanner followed={followed} onShow={() => setTab("updates")} />
+      )}
+
       <div className="tabs page-tabs">
         <button aria-pressed={tab === "mods"} onClick={() => setTab("mods")}>
           In this pack ({pack.files.length})
@@ -283,7 +289,7 @@ export function PackPage(props: {
           Add more
         </button>
         <button aria-pressed={tab === "updates"} onClick={() => setTab("updates")}>
-          Updates
+          Updates{followed.offers.length > 0 && ` (${followed.offers.length} new)`}
         </button>
         <button aria-pressed={tab === "options"} onClick={() => setTab("options")}>
           Mod settings{clashes > 0 && ` (${clashes} key ${clashes === 1 ? "clash" : "clashes"})`}
@@ -340,6 +346,7 @@ export function PackPage(props: {
             }}
             onNotice={props.onNotice}
           />
+          <CollectionSection {...props} followed={followed} />
           <Updates pack={pack} updates={updates} />
         </>
       ) : tab === "find" ? (

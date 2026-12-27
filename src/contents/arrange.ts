@@ -10,6 +10,7 @@ export const filters = {
   off: "Switched off",
   needed: "Needed by others",
   own: "Not from Modrinth",
+  yours: "Added by you",
 };
 export type Filter = keyof typeof filters;
 
@@ -22,6 +23,7 @@ export function fitTo(contents: Contents, pack: Pack): Contents {
     in_use: contents.in_use.map(path),
     groups: contents.groups.map((group) => ({ ...group, paths: group.paths.map(path) })),
     added: Object.fromEntries(Object.entries(contents.added).map(([old, at]) => [path(old), at])),
+    yours: contents.yours?.map(path),
   };
 }
 
@@ -53,6 +55,7 @@ export function arrange(
     off: (file: PackFile) => !isUsed(file, contents),
     needed: (file: PackFile) => file.automatic,
     own: (file: PackFile) => !file.project_id,
+    yours: (file: PackFile) => contents?.yours?.includes(file.path) ?? false,
   }[filter];
   return files.filter((f) => matches(f, text) && passes(f)).sort(compare(sort, contents));
 }

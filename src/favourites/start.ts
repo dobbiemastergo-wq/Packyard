@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ExpectPack } from "../App";
 import type { Loader } from "../api";
 import { downloads } from "../downloads/downloads";
-import { createPackWith, type Item, whichFit } from "./api";
+import { createPackWith, type Following, type Item, whichFit } from "./api";
 import { startedNotice } from "./words";
 
 /** Makes a new pack with these in it. It goes on whatever page is open. */
@@ -13,11 +13,12 @@ export function startPack(
   loader: Loader,
   items: readonly Item[],
   loaderVersion?: string,
+  following?: Following,
 ) {
   const arrived = expectPack();
   downloads.run({
     label: `Making ${name.trim()}`,
-    work: (onStep) => createPackWith(name, minecraft, loader, items, onStep, loaderVersion),
+    work: (onStep) => createPackWith(name, minecraft, loader, items, onStep, loaderVersion, following),
     done: (made) => arrived(made.pack, startedNotice(made)),
   });
 }

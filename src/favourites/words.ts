@@ -34,3 +34,16 @@ export function fitWords(
   const names = not.length > SHOWN ? `${not.length} others` : not.join(", ");
   return `${all.length - not.length} of ${all.length} work with ${target}. Not ${names}.`;
 }
+
+/** Says what was added to a collection that a pack follows. */
+export function newsText(name: string, items: readonly Item[]) {
+  const what =
+    items.length === 1 ? `${items[0].title} was` : `${items.length} things were`;
+  return `${what} added to the collection ${name}.`;
+}
+
+/** About what was added but can't go in the pack yet. */
+export const waitingText = (count: number) =>
+  count === 1
+    ? "1 more that was added has no version for this pack yet."
+    : `${count} more that were added have no version for this pack yet.`;

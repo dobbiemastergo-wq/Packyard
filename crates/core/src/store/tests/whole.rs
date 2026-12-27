@@ -611,3 +611,48 @@ async fn live_update_a_whole_modpack() {
     let world = fs::read_to_string(game.join("saves/World/level.dat"));
     assert_eq!(world.unwrap(), "mine");
 }
+
+#[tokio::test]
+async fn tells_what_the_player_added_to_a_modpack() {
+    let mut s = Shop::new().await;
+    for (project, number) in [("a", 1), ("a", 2), ("b", 1), ("e", 1)] {
+        s.sell(project, number, MC, json!({})).await;
+    }
+    s.open().await;
+    let pack = s.install(&s.file("1", MC, &["a1", "b1"], &[])).await;
+    let yours = |id: String| {
+        let (store, api) = (s.w.store.clone(), &s.w.api);
+        async move { store.added_by_you(api, &id).await.unwrap() }
+    };
+    assert_eq!(yours(pack.id.clone()).await, Some(Vec::new()));
+
+    // The player updates one of the pack's mods by hand, and adds another.
+    let mut changed = s.w.store.get(&pack.id).unwrap();
+    // The fake Modrinth names all it sells for any question, so the new mod isn't one.
+    for (project, name) in [("a", "a2"), ("other", "e1")] {
+        let mut file = changed.files[0].clone();
+        file.project_id = Some(project.into());
+        file.path = format!("mods/{name}.jar");
+        file.sha512 = hex::encode(Sha512::digest(&s.versions[name].1));
+        changed.files.retain(|f| f.project_id != file.project_id);
+        changed.files.push(file);
+    }
+    let folder = s.w.dir.path().join("packs").join(&pack.id);
+    fs::write(
+        folder.join("pack.json"),
+        serde_json::to_vec(&changed).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        yours(pack.id.clone()).await,
+        Some(vec!["mods/e1.jar".to_owned()])
+    );
+}
+
+#[tokio::test]
+async fn says_nothing_about_a_pack_the_player_made() {
+    let w = World::new().await;
+    let pack = w.pack().await;
+    let yours = w.store.added_by_you(&w.api, &pack.id).await.unwrap();
+    assert_eq!(yours, None);
+}
