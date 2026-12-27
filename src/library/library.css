@@ -13,7 +13,7 @@
 .play-small .glyph { width: 20px; }
 .play-small:disabled { opacity: 1; filter: saturate(0.4) brightness(0.8); }
 .pack-more { flex: none; width: 34px; min-height: 34px; padding: 0; }
-.buttons .pack-more { width: 44px; min-height: 44px; }
+.buttons .pack-more { width: 40px; min-height: 40px; }
 .card .has-updates {
   position: absolute;
   top: 12px;

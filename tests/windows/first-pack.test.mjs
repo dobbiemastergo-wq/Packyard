@@ -228,6 +228,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     assert.equal(readFileSync(setting, "utf8"), "brought along");
     // The other tests start without it.
     rmSync(theirPack, { recursive: true });
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await until("that pack to be deleted", () => packIds().length === 0);
@@ -508,6 +509,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     rmSync(join(game, "saves"), { recursive: true });
     await page.screenshot({ path: join(screenshots, "imported.png") });
 
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await button("Import a pack").waitFor();
@@ -566,6 +568,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     const copy = packIds().find((name) => name !== id);
     assert.deepEqual(modsIn(copy), modsIn(id));
 
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await until("the copy to be deleted", () => !existsSync(join(packs, copy)));
@@ -598,6 +601,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     assert.equal(readFileSync(setting, "utf8"), "my setting");
     assert.deepEqual(readFileSync(join(packs, copy, "picture.jpg")), picture);
 
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await until("the copy to be deleted", () => !existsSync(join(packs, copy)));
@@ -607,6 +611,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
   await t.test("make packs from favourites and a collection, with the quick search", async () => {
     const remove = async (copy) => {
       await page.locator(".notice").getByRole("button", { name: "Close" }).click();
+      await button("More for this pack").click();
       await button("Delete").click();
       await button("Delete pack").click();
       // The quick search doesn't open while that question is still there.
@@ -700,6 +705,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     assert.ok(modsIn(copy).includes("test-mod.jar"));
     assert.equal(await page.getByText("1 file is missing").count(), 0);
 
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await button("Import a pack").waitFor();
@@ -1084,6 +1090,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await button("Back up now").click();
     await page.getByText("Close Minecraft first", { exact: false }).waitFor();
     const mods = modsIn(id);
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await button("Stop").waitFor();
@@ -1528,6 +1535,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await button("Updates").click();
     await page.getByText("Before changing to Fabric 1.21.1").waitFor();
 
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await until("the copy to be deleted", () => !existsSync(join(packs, copy)));
@@ -1908,6 +1916,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await page.getByText("You have the same mods.").waitFor({ timeout: 60_000 });
     assert.equal(readFileSync(world, "utf8"), "my home");
     await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await until("the copy to be deleted", () => !existsSync(join(packs, copy)));
@@ -1948,6 +1957,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     const [setting] = settings.filter((file) => existsSync(file));
     assert.equal(readFileSync(setting, "utf8"), "my setting");
     assert.ok(existsSync(join(cursed, "config", "test.txt")));
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await until("that pack to be deleted", () => !existsSync(setting));
@@ -2104,6 +2114,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await group.click();
     await page.locator(".map-group").waitFor({ state: "detached" });
     await page.locator(".mod-page .back").click();
+    await button("More for this pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await button("New pack").waitFor();
