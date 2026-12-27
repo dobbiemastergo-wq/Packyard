@@ -119,6 +119,11 @@ pub(super) fn copy_records(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
+/// A file that goes along to copies of the pack, like the lists.
+pub(super) fn copied(folder: &Path, name: &str) -> PathBuf {
+    folder.join(RECORDS).join(name)
+}
+
 fn file_of(folder: &Path, record: &str) -> PathBuf {
     folder.join(RECORDS).join(format!("{record}.json"))
 }

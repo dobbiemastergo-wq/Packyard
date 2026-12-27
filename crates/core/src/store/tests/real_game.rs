@@ -105,7 +105,11 @@ async fn live_real_game() {
         if run.fps == 0 || !run.mods.iter().any(|m| m.title == "Sodium" && m.draws > 0) {
             return Err(format!("Sodium draws the world, but: {run:?}"));
         }
-        crate::game::stop(&pack.id).await.map_err(|e| e.to_string())
+        match crate::game::stop(&pack.id).await {
+            Ok(true) => Ok(()),
+            Ok(false) => Err("Minecraft didn't close".to_owned()),
+            Err(error) => Err(error.to_string()),
+        }
     }
     .await;
     if checked.is_err() {

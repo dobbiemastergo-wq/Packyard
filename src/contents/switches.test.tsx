@@ -36,6 +36,7 @@ const answers: Record<string, (args: never) => unknown> = {
     schematics: null,
   }),
   shader_mod: () => ({ state: "ready" }),
+  added_by_you: () => null,
   switch_files: ({ paths, on }: { paths: string[]; on: boolean }) =>
     new Promise((resolve, reject) => {
       const run = () => {

@@ -7,7 +7,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{Origin, Source, Store, origin::Known, read_pack, write_pack, zipping};
+use super::{Origin, Source, Store, added, origin::Known, read_pack, write_pack, zipping};
 use crate::{
     Api, Error, Pack, Progress, Result, ServerPack,
     api::hash_file,
@@ -168,6 +168,7 @@ impl Store {
         let mut pack = read_pack(&folder)?;
         let mut missing = self.missing(id)?;
         let mut added = Vec::new();
+        let mut paths = Vec::new();
         for (wanted, from) in files {
             let name = from.file_name().unwrap_or_default().to_string_lossy();
             let name = safe_file_name(&name)?;
@@ -187,6 +188,7 @@ impl Store {
                 let _ = fs::remove_file(part);
                 return Err(error.into());
             }
+            paths.push(format!("{}/{name}", wanted.folder));
             missing.retain(|m| m.page != wanted.page);
             added.push(wanted.name.unwrap_or_else(|| name.to_owned()));
         }
@@ -195,6 +197,9 @@ impl Store {
             list_rest(api, &mut pack.files, &game, loader).await?;
             write_pack(&folder, &pack)?;
             write_missing(&folder, &missing)?;
+            // The pack asked for these, so they aren't the player's own additions.
+            let asked = pack.files.iter().filter(|f| paths.contains(&f.path));
+            added::note_asked_for(&folder, asked)?;
         }
         Ok(Collected {
             pack,
