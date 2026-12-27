@@ -18,6 +18,7 @@ const shapes = {
   erase: <path d="M4 15 14 5l6 6-8 8H8zM9 10l6 6" />,
   lighten: <path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21" />,
   darken: <path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5Z" />,
+  clock: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2" />,
   bolt: <path d="M13 3 5.5 13.5H11L10 21l8-11h-6z" />,
   heart: <path d="M12 19.5 4.8 12.3a4.4 4.4 0 0 1 6.2-6.2l1 1 1-1a4.4 4.4 0 0 1 6.2 6.2z" />,
   filter: <path d="M4 7h16M7 12h10M10 17h4" />,

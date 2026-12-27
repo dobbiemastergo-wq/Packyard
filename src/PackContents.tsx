@@ -52,6 +52,8 @@ interface Props {
   onFindBroken: () => void;
   /** Buttons next to the search box. */
   tools: ReactNode;
+  /** Buttons for the list's ⋯ menu. An empty pack has no menu, and shows them as they are. */
+  more: (menu?: string) => ReactNode;
   onNotice: (notice: Notice) => void;
   onError: (error: unknown) => void;
 }
@@ -220,6 +222,7 @@ export function PackContents(props: Props) {
         <div className="buttons">
           <button onClick={props.onFind}>Find resource packs</button>
           {props.tools}
+          {props.more()}
         </div>
       </div>
     ) : (
@@ -231,6 +234,7 @@ export function PackContents(props: Props) {
             Find mods
           </button>
           {props.tools}
+          {props.more()}
         </div>
       </div>
     );
@@ -343,6 +347,7 @@ export function PackContents(props: Props) {
           <Glyph name="more" />
         </button>
         <div className="pack-menu" id={menu} popover="auto">
+          {props.more(menu)}
           {pack.files.some((f) => content.kindOf(f) === "mod") && (
             <button
               popoverTarget={menu}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Notice } from "./App";
 import type { Pack } from "./api";
 import { Glyph } from "./icons";
@@ -34,6 +35,8 @@ const shorten = (names: string[]) =>
 
 export function ExportPack(props: {
   pack: Pack;
+  /** The menu that has the button. */
+  menu: string;
   onNotice: (notice: Notice) => void;
   onError: (error: unknown) => void;
 }) {
@@ -70,6 +73,8 @@ export function ExportPack(props: {
   async function save(format: Format) {
     setChoosing(false);
     setBusy(true);
+    // The menu with the button is closed by now.
+    props.onNotice({ text: `Exporting ${pack.name}…` });
     try {
       const leftOut = await exportPack(pack.id, format, ticked());
       if (leftOut?.length) {
@@ -94,6 +99,7 @@ export function ExportPack(props: {
   async function saveServer() {
     setChoosing(false);
     setBusy(true);
+    props.onNotice({ text: `Making a server pack of ${pack.name}…` });
     try {
       const made = await makeServer(pack.id, ticked(), host);
       if (made) setServer({ made, host });
@@ -106,55 +112,61 @@ export function ExportPack(props: {
 
   return (
     <>
-      <button className="big" onClick={() => setChoosing(true)} disabled={busy}>
+      <button popoverTarget={props.menu} popoverTargetAction="hide" onClick={() => setChoosing(true)} disabled={busy}>
         <Glyph name="export" />
         {busy ? "Exporting…" : "Export"}
       </button>
-      {choosing && (
-        <Dialog title={`Export ${pack.name}`} onClose={() => setChoosing(false)}>
-          {extras && extras.length > 0 && (
-            <fieldset className="extras">
-              <legend>What else goes in, besides mods and their settings</legend>
-              <div>
-                {extras.map((e) => (
-                  <label key={e.name}>
-                    <input type="checkbox" checked={e.included} onChange={() => flip(e.name)} />
-                    {known[e.name.toLowerCase()] ?? e.name}
-                  </label>
+      {/* Not inside the menu, which hides what is in it when it closes. */}
+      {createPortal(
+        <>
+          {choosing && (
+            <Dialog title={`Export ${pack.name}`} onClose={() => setChoosing(false)}>
+              {extras && extras.length > 0 && (
+                <fieldset className="extras">
+                  <legend>What else goes in, besides mods and their settings</legend>
+                  <div>
+                    {extras.map((e) => (
+                      <label key={e.name}>
+                        <input type="checkbox" checked={e.included} onChange={() => flip(e.name)} />
+                        {known[e.name.toLowerCase()] ?? e.name}
+                      </label>
+                    ))}
+                  </div>
+                  <p>Anything you leave unticked stays out. So do logs and temporary files.</p>
+                </fieldset>
+              )}
+              <div className="formats">
+                {choices.map((c) => (
+                  <button key={c.format} aria-label={c.name} onClick={() => void save(c.format)}>
+                    <strong>{c.name}</strong>
+                    <span>{c.hint}</span>
+                  </button>
                 ))}
+                <button aria-label="Server pack" onClick={() => void saveServer()}>
+                  <strong>Server pack</strong>
+                  <span>Only what a server needs, for any host or server software.</span>
+                </button>
               </div>
-              <p>Anything you leave unticked stays out. So do logs and temporary files.</p>
-            </fieldset>
+              <label className="host">
+                <input type="checkbox" checked={host} onChange={() => setHost(!host)} />
+                Make the server pack ready to host on this PC
+              </label>
+              <div className="buttons">
+                <button onClick={() => setChoosing(false)}>Cancel</button>
+              </div>
+            </Dialog>
           )}
-          <div className="formats">
-            {choices.map((c) => (
-              <button key={c.format} aria-label={c.name} onClick={() => void save(c.format)}>
-                <strong>{c.name}</strong>
-                <span>{c.hint}</span>
-              </button>
-            ))}
-            <button aria-label="Server pack" onClick={() => void saveServer()}>
-              <strong>Server pack</strong>
-              <span>Only what a server needs, for any host or server software.</span>
-            </button>
-          </div>
-          <label className="host">
-            <input type="checkbox" checked={host} onChange={() => setHost(!host)} />
-            Make the server pack ready to host on this PC
-          </label>
-          <div className="buttons">
-            <button onClick={() => setChoosing(false)}>Cancel</button>
-          </div>
-        </Dialog>
-      )}
-      {server && (
-        <ServerReady
-          pack={pack}
-          host={server.host}
-          server={server.made}
-          onClose={() => setServer(null)}
-          onError={props.onError}
-        />
+          {server && (
+            <ServerReady
+              pack={pack}
+              host={server.host}
+              server={server.made}
+              onClose={() => setServer(null)}
+              onError={props.onError}
+            />
+          )}
+        </>,
+        document.body,
       )}
     </>
   );

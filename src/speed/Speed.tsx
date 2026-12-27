@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Pack } from "../api";
 import { Glyph } from "../icons";
 import { usePlaying } from "../playing";
@@ -10,12 +11,21 @@ import "./speed.css";
 const SECONDS = 60;
 
 /** How fast the game runs, which mods take the time, and whether that got better. */
-export function Speed(props: { pack: Pack }) {
+export function Speed(props: {
+  pack: Pack;
+  /** The menu that has the button, to close it. */
+  menu?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button onClick={() => setOpen(true)}>Measure speed</button>
-      {open && <SpeedDialog pack={props.pack} onClose={() => setOpen(false)} />}
+      <button popoverTarget={props.menu} popoverTargetAction="hide" onClick={() => setOpen(true)}>
+        <Glyph name="clock" />
+        Measure speed
+      </button>
+      {/* Not inside the menu, which hides what is in it when it closes. */}
+      {open &&
+        createPortal(<SpeedDialog pack={props.pack} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }

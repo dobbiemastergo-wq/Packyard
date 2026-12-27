@@ -107,9 +107,12 @@ function PackCheck({ pack, newest, onOpen }: { pack: Pack; newest: string; onOpe
         disabled={state === "checking"}
         onClick={() => (done ? onOpen() : void check())}
       >
-        {pack.name} ·{" "}
-        <span role="status">
-          {done ? state.text : state === "checking" ? "checking…" : "check mods"}
+        {/* One piece of text, or the button's gap goes between its parts. */}
+        <span>
+          {pack.name} ·{" "}
+          <span role="status">
+            {done ? state.text : state === "checking" ? "checking…" : "check mods"}
+          </span>
         </span>
       </button>
     </li>

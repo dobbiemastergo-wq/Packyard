@@ -490,6 +490,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     writeFileSync(join(game, "options.txt"), "fov:0.5\nlastServer:play.example.com\n");
     mkdirSync(join(game, "saves", "World"), { recursive: true });
     writeFileSync(join(game, "saves", "World", "level.dat"), "my world");
+    await button("More for this pack").click();
     await button("Export").click();
     assert.ok(await page.getByLabel("Game settings and keys").isChecked());
     assert.ok(!(await page.getByLabel("Your worlds").isChecked()));
@@ -520,6 +521,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
 
   await t.test("export the pack as a zip, and import that", async () => {
     const file = join(shared, "Plain.zip");
+    await button("More for this pack").click();
     await button("Export").click();
     await button("Zip file").click();
     chooseFile(file);
@@ -667,6 +669,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
 
   await t.test("export for CurseForge, and import a pack that needs a download", async () => {
     const file = join(shared, "First pack.zip");
+    await button("More for this pack").click();
     await button("Export").click();
     await page.screenshot({ path: join(screenshots, "export.png") });
     await button("CurseForge pack").click();
@@ -716,6 +719,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
   await t.test("make a server, without the mods only players need", async () => {
     const file = join(shared, "First pack server.zip");
     const tar = join(process.env.SystemRoot, "System32", "tar.exe");
+    await button("More for this pack").click();
     await button("Export").click();
     await button("Server pack").click();
     chooseFile(file);
@@ -728,6 +732,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     assert.doesNotMatch(only, /modmenu|start\.bat|fabric-server/);
 
     const hosted = join(shared, "Hosted server.zip");
+    await button("More for this pack").click();
     await button("Export").click();
     await page.getByLabel("Make the server pack ready to host on this PC").check();
     await button("Server pack").click();
@@ -1120,6 +1125,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     const closed = new Promise((resolve) => game.once("exit", resolve));
     await opened(game);
     await page.getByRole("button", { name: /^In this pack/ }).click();
+    await button("More for this list").click();
     await button("Measure speed").click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Measure", exact: true }).click();
@@ -1300,10 +1306,13 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await button("Open pack").click();
     // The pack says it too. Its own backups are still there.
     const taken = page.locator(".pack-size");
-    await taken.getByText(/^Mods \d/).waitFor();
-    await taken.getByText("Worlds less than 1 MB").waitFor();
+    await taken.getByText(/^\d+(\.\d)? [KMG]B$/).waitFor();
+    await button("More for this pack").click();
+    const legend = page.locator(".pack-menu:popover-open .stored-parts");
+    await legend.getByText(/^Mods \d/).waitFor();
+    await legend.getByText("Worlds less than 1 MB").waitFor();
     assert.ok(readdirSync(join(packs, id, "backups")).length > 0);
-    await taken.getByText(/^Backups /).waitFor();
+    await legend.getByText(/^Backups /).waitFor();
     await page.screenshot({ path: join(screenshots, "pack-size.png") });
   });
 
@@ -1366,6 +1375,7 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
   await t.test("make the pack faster, and undo it", async () => {
     const before = modsIn(id);
     await page.getByRole("button", { name: /^In this pack/ }).click();
+    await button("More for this list").click();
     await button("Make it faster").click();
     const dialog = page.getByRole("dialog");
     // The shader already brought Sodium along.

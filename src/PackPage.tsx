@@ -33,7 +33,7 @@ import { PackSettings } from "./settings/PackSettings";
 import { groupOf, type PackGroup } from "./settings/settingsList";
 import { SharePack } from "./SharePack";
 import { saveHelpFile } from "./packFilesApi";
-import { PackSize } from "./storage/Parts";
+import { Legend, PackSize, useStoredPack } from "./storage/Parts";
 import { RemoveFile } from "./trying/RemoveFile";
 import { PackTrials, type Trials } from "./trying/Trials";
 import { GoBack, Updates, useUpdates } from "./Updates";
@@ -64,8 +64,6 @@ export function PackPage(props: {
   const [tab, setTab] = useState<
     "mods" | "find" | "updates" | "options" | "servers" | "history" | "settings"
   >(pack.files.length || pack.loader === "vanilla" ? "mods" : "find");
-  // Not while the page is open, because then the list moves when a mod is added.
-  const [small] = useState(pack.files.length > 0);
   const [removing, setRemoving] = useState<api.PackFile[] | null>(null);
   const removeOne = (file: api.PackFile) => setRemoving([file]);
   const [deleting, setDeleting] = useState(false);
@@ -123,6 +121,7 @@ export function PackPage(props: {
   const updates = useUpdates(props);
   const adding = useAddFiles(props);
   const menu = useId();
+  const stored = useStoredPack(pack, tab);
   /** Goes up when a map was added, so that the worlds are read again. */
   const [mapsAdded, setMapsAdded] = useState(0);
   const maps = useMaps({
@@ -184,7 +183,7 @@ export function PackPage(props: {
         <Glyph name="back" />
         Your packs
       </button>
-      <section className={`feature compact ${small ? "small" : ""}`}>
+      <section className="feature small">
         <Cover id={pack.id} />
         <div className="feature-body">
           <div>
@@ -200,25 +199,24 @@ export function PackPage(props: {
                 onNotice={props.onNotice}
               />
             </div>
-            <PackSize pack={pack} tab={tab} />
+            <PackSize stored={stored} />
           </div>
           <div className="buttons">
             <button className="big" onClick={() => setSharing(true)}>
               <Glyph name="share" />
               Share
             </button>
-            <ExportPack pack={pack} onNotice={props.onNotice} onError={props.onError} />
-            <PlayButton
-              pack={pack}
-              play={searching.search === null ? play : null}
-              onPlay={onPlay}
-              onNotice={props.onNotice}
-              onError={props.onError}
-            />
             <button className="pack-more" aria-label="More for this pack" popoverTarget={menu}>
               <Glyph name="more" />
             </button>
             <div className="pack-menu" id={menu} popover="auto">
+              {stored && <Legend pack={stored} />}
+              <ExportPack
+                pack={pack}
+                menu={menu}
+                onNotice={props.onNotice}
+                onError={props.onError}
+              />
               <button
                 popoverTarget={menu}
                 popoverTargetAction="hide"
@@ -243,6 +241,13 @@ export function PackPage(props: {
                 Delete
               </button>
             </div>
+            <PlayButton
+              pack={pack}
+              play={searching.search === null ? play : null}
+              onPlay={onPlay}
+              onNotice={props.onNotice}
+              onError={props.onError}
+            />
           </div>
         </div>
       </section>
@@ -361,14 +366,17 @@ export function PackPage(props: {
           onFind={() => setTab("find")}
           onFindBroken={() => setStartingSearch(true)}
           tools={
+            <button disabled={adding.busy} onClick={() => void adding.choose()}>
+              <Glyph name="import" />
+              {adding.busy ? "Adding…" : "Add files"}
+            </button>
+          }
+          more={(menu) => (
             <>
-              <button disabled={adding.busy} onClick={() => void adding.choose()}>
-                <Glyph name="import" />
-                {adding.busy ? "Adding…" : "Add files"}
-              </button>
-              <Speed key={pack.id} pack={pack} />
+              <Speed key={pack.id} pack={pack} menu={menu} />
               {pack.loader !== "vanilla" && (
                 <MakeFaster
+                  menu={menu}
                   pack={pack}
                   onChange={props.onChange}
                   onBackup={() => void updates.refresh()}
@@ -376,7 +384,7 @@ export function PackPage(props: {
                 />
               )}
             </>
-          }
+          )}
           onOpen={open}
           onNotice={props.onNotice}
           onError={props.onError}
