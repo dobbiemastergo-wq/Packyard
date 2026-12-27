@@ -1,0 +1,201 @@
+/**
+ * Opening and closing movement for what React puts on the page and takes away. React does
+ * both at once, so this watches it: a new panel grows open, and one that is taken away
+ * leaves a copy behind for a moment, which can't be used. Menus, lists to choose from and
+ * folded text are still on the page when they close, so styles.css does those.
+ */
+const PANELS = [
+  ".notice",
+  ".progress",
+  ".popup",
+  ".drop-files",
+  ".pick-bar",
+  ".world-save",
+  ".filters",
+  ".error",
+  ".empty",
+  ".none",
+  ".hint",
+  ".seed-hint",
+  ".careful",
+  ".release-notes",
+  ".world-warning",
+  ".add-favourites",
+  ".extras",
+  ".log-cause",
+  ".log-link",
+  ".log-text",
+  ".order",
+  ".mod-panel",
+  ".map-group",
+  ".mod-in-pack",
+  ".settings-more",
+  ".content-group > .list",
+  ".mod-group > .list",
+  ".mod-setting > section",
+  ".share",
+  ".tool-options",
+  ".tool-checks",
+  ".art-split",
+  ".new-world",
+  ".float",
+  ".chips",
+  ".copy-worlds",
+  ".with-worlds",
+  ".whole-report",
+  ".whole-warning",
+  ".whole-choice",
+  ".repair-list",
+  ".update-list",
+  ".crash",
+  ".crash-note",
+  ".culprit",
+  ".held-back",
+  ".missing",
+  ".update-section",
+  ".whole",
+  ".removal",
+  ".instead",
+  ".verdict",
+  ".shader-help",
+  ".versions-for",
+  ".trials",
+  ".culprit-mods",
+  ".speed",
+  ".java",
+  ".share-file",
+  "details",
+  "fieldset",
+  "form",
+].join(",");
+
+/** Rows and cards. One that is removed closes, but not the many that a search leaves out. */
+const ROWS = ".list > li, .grid > *";
+const MOST_ROWS = 3;
+let rows: HTMLElement[] = [];
+
+const TIME = 240;
+const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
+
+const moves = () =>
+  typeof Element.prototype.animate === "function" &&
+  !!window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches;
+
+/** From nothing to how it looks. Something over the page fades, anything in it unfolds. */
+function frames(element: HTMLElement): Keyframe[] {
+  const { position, translate } = getComputedStyle(element);
+  if (position === "fixed" || position === "absolute") {
+    const moved = translate && translate !== "none" ? translate : "0px";
+    return [
+      { opacity: 0, transform: "translateY(16px) scale(0.94)", translate: moved },
+      { opacity: 1, transform: "none", translate: moved },
+    ];
+  }
+  const height = `${element.getBoundingClientRect().height}px`;
+  const flat = { height: "0px", minHeight: "0px", marginBlock: "0px", paddingBlock: "0px" };
+  return [
+    { ...flat, borderBlockWidth: "0px", opacity: 0, overflow: "clip" },
+    { height, opacity: 1, overflow: "clip" },
+  ];
+}
+
+/** Which page and tabs are open. */
+const where = () =>
+  [...document.querySelectorAll('.tabs [aria-pressed="true"], main h1')]
+    .map((e) => e.textContent)
+    .join("|");
+/** As it was before the click or key press that is being handled. */
+let before = "";
+
+/** A dialog is above the page, so its copy has to be too. */
+function closeDialog(dialog: HTMLDialogElement) {
+  // Some get their size from the element around them.
+  const around = dialog.parentElement?.className ?? "";
+  const scrolled = dialog.scrollTop;
+  const copy = still(dialog);
+  copy.removeAttribute("open");
+  copy.popover = "manual";
+  const holder = document.createElement("div");
+  holder.className = around;
+  holder.append(copy);
+  document.body.append(holder);
+  copy.showPopover();
+  copy.scrollTop = scrolled;
+  setTimeout(() => holder.remove(), TIME);
+}
+
+/** A copy that only shows: nothing finds it or can use it. */
+function still(element: HTMLElement) {
+  const copy = element.cloneNode(true) as HTMLElement;
+  for (const part of [copy, ...copy.querySelectorAll("[id], [name]")]) {
+    for (const name of ["id", "name"]) part.removeAttribute(name);
+  }
+  copy.classList.add("leaving");
+  copy.inert = true;
+  copy.ariaHidden = "true";
+  return copy;
+}
+
+function closing(element: HTMLElement) {
+  const dialog = element.matches("dialog[open]")
+    ? element
+    : element.querySelector<HTMLElement>("dialog[open]");
+  if (dialog) {
+    closeDialog(dialog as HTMLDialogElement);
+  } else if (element.matches(PANELS) || element.matches(ROWS)) {
+    const move = frames(element).reverse();
+    const copy = still(element);
+    element.parentNode!.insertBefore(copy, element);
+    const gone = () => copy.remove();
+    // What goes because another page or tab opens didn't close.
+    queueMicrotask(() => where() !== before && gone());
+    copy.animate(move, { duration: TIME, easing: EASE, fill: "forwards" }).onfinish = gone;
+    // A window that isn't shown doesn't run animations.
+    setTimeout(gone, TIME * 2);
+    if (!element.matches(ROWS)) return;
+    if (rows.length === 0) {
+      queueMicrotask(() => {
+        if (rows.length > MOST_ROWS) for (const row of rows) row.remove();
+        rows = [];
+      });
+    }
+    rows.push(copy);
+  }
+}
+
+function opening(node: Node) {
+  if (node instanceof HTMLElement && node.isConnected && node.matches(PANELS) && moves()) {
+    node.animate(frames(node), { duration: TIME, easing: EASE });
+  }
+}
+
+export function startMotion() {
+  const note = () => {
+    before = where();
+    // Once the new page is there, what goes after it did close.
+    setTimeout(() => (before = where()));
+  };
+  for (const event of ["click", "keydown"]) window.addEventListener(event, note, true);
+  const { appendChild, insertBefore, removeChild } = Node.prototype;
+  Node.prototype.appendChild = function <T extends Node>(node: T) {
+    const fresh = !node.isConnected;
+    appendChild.call(this, node);
+    if (fresh) opening(node);
+    return node;
+  };
+  Node.prototype.insertBefore = function <T extends Node>(node: T, next: Node | null) {
+    // React also moves what is already there, which isn't opening.
+    const fresh = !node.isConnected;
+    insertBefore.call(this, node, next);
+    if (fresh && !(node instanceof Element && node.classList.contains("leaving"))) opening(node);
+    return node;
+  };
+  Node.prototype.removeChild = function <T extends Node>(node: T) {
+    if (node instanceof HTMLElement && node.isConnected && node.parentNode === this && moves()) {
+      // Our own copies are taken away with `remove`, which doesn't come through here.
+      closing(node);
+    }
+    removeChild.call(this, node);
+    return node;
+  };
+}

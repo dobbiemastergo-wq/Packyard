@@ -1687,7 +1687,8 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     await button("Remove jeb_").waitFor();
     await page.screenshot({ path: join(screenshots, "with-friends.png") });
     await page.getByRole("dialog").getByRole("button", { name: "Play", exact: true }).click();
-    await page.getByText("choose Open to LAN", { exact: false }).waitFor();
+    // The message, not the steps in the window, which is still there while it closes.
+    await page.locator(".notice:not(.leaving)").getByText("choose Open to LAN", { exact: false }).waitFor();
     assert.ok(modsIn(id).some((name) => name.startsWith("e4mc")), modsIn(id).join());
     assert.match(readFileSync(join(game, "config", "e4mc", "e4mc.toml"), "utf8"), /^useWhiteList = true$/m);
     assert.deepEqual(names(), ["jeb_"]);
