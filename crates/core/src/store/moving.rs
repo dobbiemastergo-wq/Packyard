@@ -38,11 +38,15 @@ use crate::{
     versions::is_newer,
 };
 
+use super::following::FOLLOWING;
+
 const PLAN: &str = "plan.json";
 const MODS: &str = "mods";
 /// What a copy takes along from beside the game folder: how the pack looks, how
-/// it is started and the groups of its mods.
-pub(super) const BESIDE: [&str; 6] = [SETTINGS, PICTURE, ICON, COVER, LOOKED, MOD_GROUPS];
+/// it is started, the groups of its mods and the collection it follows.
+pub(super) const BESIDE: [&str; 7] = [
+    SETTINGS, PICTURE, ICON, COVER, LOOKED, MOD_GROUPS, FOLLOWING,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
