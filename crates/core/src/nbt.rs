@@ -78,6 +78,16 @@ impl Nbt {
         }
     }
 
+    /// The name of this block state. Minecraft 26.4 writes only the name when that
+    /// says it all, and calls it `id` otherwise. In a list with both kinds, a name
+    /// on its own is in a compound under no name.
+    pub fn block_name(&self) -> Option<&str> {
+        match self {
+            Self::Text(name) => Some(name),
+            state => ["Name", "id", ""].iter().find_map(|key| state.text(key)),
+        }
+    }
+
     pub fn number(&self, name: &str) -> Option<i64> {
         match self.get(name)? {
             Self::Byte(n) => Some((*n).into()),

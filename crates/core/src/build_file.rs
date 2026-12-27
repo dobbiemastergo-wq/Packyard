@@ -51,17 +51,19 @@ impl State {
         Self { name, properties }
     }
 
-    /// From a compound with `Name` and `Properties`.
+    /// From a block state as a world or a structure has it.
     fn read(tag: &Nbt) -> Option<Self> {
         let mut properties = BTreeMap::new();
-        if let Some(Nbt::Compound(all)) = tag.get("Properties") {
+        // Minecraft 26.4 writes it with a small letter.
+        let found = tag.get("Properties").or_else(|| tag.get("properties"));
+        if let Some(Nbt::Compound(all)) = found {
             for (key, value) in all {
                 if let Nbt::Text(value) = value {
                     properties.insert(key.clone(), value.clone());
                 }
             }
         }
-        Some(Self::new(tag.text("Name")?, properties))
+        Some(Self::new(tag.block_name()?, properties))
     }
 
     /// From `oak_stairs[facing=east,half=bottom]`.

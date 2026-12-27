@@ -9,7 +9,7 @@ use super::{
     Store,
     backups::WORLDS,
     culprit::is_searching,
-    world_details::seed,
+    world_details::{part, seed},
     worlds::{name_of, worlds_in},
 };
 use crate::{Result, level, nbt::Nbt};
@@ -75,6 +75,10 @@ impl Store {
                     .unwrap_or_default();
                 let about = data.and_then(|d| about_player(d, &path));
                 let about = about.as_ref();
+                // Since Minecraft 26.1, how the world is made has a file of its own.
+                let settings = data
+                    .and_then(|d| d.get("WorldGenSettings").cloned())
+                    .or_else(|| part(&path, "world_gen_settings"));
                 let found = SeedWorld {
                     pack_id: pack.id.clone(),
                     pack_name: pack.name.clone(),
@@ -82,7 +86,7 @@ impl Store {
                     folder: world,
                     minecraft: pack.minecraft.clone(),
                     seed: seed.to_string(),
-                    large: data.is_some_and(large),
+                    large: large(data, settings.as_ref()),
                     player: about.and_then(player),
                     death: about.and_then(death),
                 };
@@ -94,15 +98,15 @@ impl Store {
     }
 }
 
-fn large(data: &Nbt) -> bool {
-    let overworld = data.get("WorldGenSettings").and_then(|s| {
+fn large(data: Option<&Nbt>, settings: Option<&Nbt>) -> bool {
+    let overworld = settings.and_then(|s| {
         s.get("dimensions")?
             .get("minecraft:overworld")?
             .get("generator")
     });
     // Before Minecraft 1.16 it had another name.
     overworld.is_some_and(|g| g.text("settings") == Some("minecraft:large_biomes"))
-        || data.text("generatorName") == Some("largeBiomes")
+        || data.and_then(|d| d.text("generatorName")) == Some("largeBiomes")
 }
 
 /// What the world keeps about whoever plays it on their own.
@@ -190,8 +194,9 @@ mod tests {
             dimension: "nether",
         };
         assert_eq!(player(data.get("Player").unwrap()), Some(expected));
-        assert!(large(&data));
-        assert!(!large(&compound(&[])));
+        let settings = data.get("WorldGenSettings");
+        assert!(large(None, settings));
+        assert!(!large(Some(&compound(&[])), None));
     }
 
     #[test]
