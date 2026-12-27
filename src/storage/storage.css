@@ -6,20 +6,20 @@
 .stored-name h2 { font-size: var(--title); overflow-wrap: anywhere; }
 .stored-name strong { white-space: nowrap; }
 
-:is(.stored-pack, .pack-size) .part-mods { --part: var(--mark); }
-:is(.stored-pack, .pack-size) .part-worlds { --part: var(--safe); }
-:is(.stored-pack, .pack-size) .part-backups { --part: var(--careful); }
-:is(.stored-pack, .pack-size) .part-other { --part: var(--muted); }
+:is(.stored-pack, .pack-size, .pack-menu) .part-mods { --part: var(--mark); }
+:is(.stored-pack, .pack-size, .pack-menu) .part-worlds { --part: var(--safe); }
+:is(.stored-pack, .pack-size, .pack-menu) .part-backups { --part: var(--careful); }
+:is(.stored-pack, .pack-size, .pack-menu) .part-other { --part: var(--muted); }
 .stored-bar { display: flex; gap: 2px; height: 12px; overflow: hidden; border-radius: var(--round-s); }
 .stored-bar span { flex-basis: 0; min-width: 3px; background: var(--part); }
 .stored-parts { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--muted); list-style: none; }
 .stored-parts li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; background: var(--part); }
 
-/* Its two lines are there before the size is, so that the page doesn't jump. */
-.pack-size { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; margin-top: 10px; font-size: var(--small); }
+/* Its line is there before the size is, so that the page doesn't jump. */
+.pack-size { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 22px; margin-top: 10px; font-size: var(--small); }
 .pack-size .stored-bar { flex: none; width: 140px; height: 8px; }
-.pack-size .stored-parts { flex: 1 0 100%; gap: 4px 14px; }
-.pack-size .stored-parts li::before { width: 8px; height: 8px; margin-right: 6px; }
+.pack-menu .stored-parts { display: grid; margin-bottom: 6px; padding: 6px 12px 10px; border-bottom: 1px solid var(--line); font-size: var(--small); }
+.pack-menu .stored-parts li::before { width: 8px; height: 8px; margin-right: 6px; }
 
 .stored-backups { margin-top: 10px; list-style: none; }
 .stored-backups label { display: flex; align-items: center; gap: 14px; padding: 10px 0; cursor: pointer; }

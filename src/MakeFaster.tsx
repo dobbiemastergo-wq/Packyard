@@ -12,6 +12,8 @@ const KEY = "faster";
 
 interface Props {
   pack: Pack;
+  /** The menu that has the button, to close it. */
+  menu?: string;
   onChange: (pack: Pack) => void;
   /** Called after a backup was made. */
   onBackup: () => void;
@@ -22,7 +24,7 @@ export function MakeFaster(props: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="make-faster" onClick={() => setOpen(true)}>
+      <button className="make-faster" popoverTarget={props.menu} popoverTargetAction="hide" onClick={() => setOpen(true)}>
         <Glyph name="bolt" />
         Make it faster
       </button>

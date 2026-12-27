@@ -67,6 +67,7 @@ function Page() {
     <PackContents
       pack={pack}
       tools={null}
+      more={() => null}
       onChange={(next) => setPack((old) => keepFiles(old, next))}
       onRemove={nothing}
       onRemoveMany={nothing}

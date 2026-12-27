@@ -4,3 +4,6 @@
 .news-item strong, .news-item span, .news-item small { padding: 0 14px; }
 .news-item small { color: var(--muted); }
 .news-heading { margin: 22px 0 10px; font-size: var(--title); }
+.news-packs { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; }
+.news-packs button { height: 100%; white-space: normal; text-align: left; }
+.news-more { margin-top: 22px; }

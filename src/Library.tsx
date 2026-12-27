@@ -165,7 +165,7 @@ export function Library(props: {
 
   return (
     <>
-      <section className="feature" data-pack={featured.id}>
+      <section className="feature slim" data-pack={featured.id}>
         <Cover id={featured.id} />
         <div className="feature-body">
           <div>

@@ -252,6 +252,10 @@ main > .heading:first-child { margin-top: 4px; }
 .feature.small > .cover { position: relative; contain: size; }
 .feature.small .feature-body { align-items: center; padding: 16px 22px; }
 .feature.small button.big { min-height: 40px; padding: 0 16px; font-size: var(--body); }
+/* The banner on the home page: low, so that the packs show sooner. */
+.feature.slim { display: grid; grid-template-columns: clamp(160px, 30vw, 300px) 1fr; }
+.feature.slim > .cover { position: relative; contain: size; height: 100%; min-height: 128px; }
+.feature.slim .feature-body { align-items: center; padding: 20px 26px; }
 .feature.small p { margin-top: 2px; }
 .feature-body {
   display: flex;
