@@ -6,7 +6,7 @@ import { listWorlds, type World } from "../history/api";
 import { size } from "../history/words";
 import { Glyph } from "../icons";
 import { PlayButton } from "../PlayButton";
-import { Dialog, Icon, Progress } from "../ui";
+import { Dialog, Icon, Problem, Progress } from "../ui";
 import * as api from "./api";
 import "./culprit.css";
 import { explanation, headline, names } from "./words";
@@ -79,7 +79,7 @@ export function StartSearch(props: { pack: Pack; searching: Searching; onClose: 
       </p>
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

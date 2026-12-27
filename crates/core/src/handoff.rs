@@ -33,6 +33,9 @@ const PROFILE_FILES: [&str; 2] = [
 const LAUNCHER_PROCESSES: [&str; 2] = ["Minecraft.exe", "MinecraftLauncher.exe"];
 const LAUNCHER_TIME: Duration = Duration::from_secs(15);
 const STORE_PACKAGE: &str = "Microsoft.4297127D64EC6_8wekyb3d8bbwe";
+/// NeoForge's installer writes its version file early on, so a marker of our own
+/// says whether it got to the end. It has the app's old name.
+const NEOFORGE_MARKER: &str = "modwright-installed";
 /// The one installation that joins a server or opens a world. It is used again
 /// for the next one.
 const JOIN_KEY: &str = "modwright-join";
@@ -171,10 +174,12 @@ impl Launcher {
         let version = match pack.loader {
             Loader::Fabric => self.install_fabric(api, pack).await?,
             Loader::NeoForge if pack.minecraft == FIRST_NEOFORGE => {
-                forge::install(api, pack, &self.folder, self.java()).await?
+                forge::install(api, pack, &self.folder, self.java(&pack.minecraft)).await?
             }
             Loader::NeoForge => self.install_neoforge(api, pack).await?,
-            Loader::Forge => forge::install(api, pack, &self.folder, self.java()).await?,
+            Loader::Forge => {
+                forge::install(api, pack, &self.folder, self.java(&pack.minecraft)).await?
+            }
             Loader::Quilt => self.install_quilt(api, pack).await?,
             // The launcher gets the game itself.
             Loader::Vanilla => pack.minecraft.clone(),
@@ -234,10 +239,54 @@ impl Launcher {
             .collect()
     }
 
+    /// The launcher's name for what this pack plays, if all of it is there.
+    fn installed(&self, pack: &Pack) -> Result<Option<String>> {
+        let version = safe_file_name(&pack.loader_version);
+        let id = match pack.loader {
+            // The launcher gets the game itself.
+            Loader::Vanilla => return Ok(Some(pack.minecraft.clone())),
+            Loader::Forge => return forge::find(&self.folder, pack),
+            Loader::NeoForge if pack.minecraft == FIRST_NEOFORGE => {
+                return forge::find(&self.folder, pack);
+            }
+            Loader::NeoForge => {
+                let id = format!("neoforge-{}", version?);
+                let folder = self.folder.join("versions").join(&id);
+                let whole = folder.join(format!("{id}.json")).is_file()
+                    && folder.join(NEOFORGE_MARKER).is_file();
+                return Ok(whole.then_some(id));
+            }
+            Loader::Fabric => format!("fabric-loader-{}-{}", version?, pack.minecraft),
+            Loader::Quilt => format!("quilt-loader-{}-{}", version?, pack.minecraft),
+        };
+        Ok(self.has_version(&id)?.then_some(id))
+    }
+
+    /// Whether the launcher has this pack in its list just like it is now. Then an
+    /// open launcher knows it too: nothing is added to the list while it is open.
+    pub fn knows(&self, pack: &Pack, game: &Path, options: &LaunchOptions) -> bool {
+        let Ok(Some(version)) = self.installed(pack) else {
+            return false;
+        };
+        let lists = self.lists();
+        !lists.is_empty()
+            && lists.iter().all(|list| {
+                let text = fs::read(list).unwrap_or_default();
+                let root: Value = serde_json::from_slice(&text).unwrap_or_default();
+                let Some(before) = root["profiles"].get(key(&pack.id)) else {
+                    return false;
+                };
+                let mut after = Map::from_iter([(key(&pack.id), before.clone())]);
+                add_profile(&mut after, pack, game, &version, options);
+                let after = &mut after[&key(&pack.id)];
+                after["lastUsed"] = before["lastUsed"].clone();
+                after == before
+            })
+    }
+
     /// Fabric publishes a ready-made version file. The launcher downloads the rest.
     async fn install_fabric(&self, api: &Api, pack: &Pack) -> Result<String> {
-        let id = format!("fabric-loader-{}-{}", pack.loader_version, pack.minecraft);
-        if self.has_version(&id)? {
+        if let Some(id) = self.installed(pack)? {
             return Ok(id);
         }
         let profile = api
@@ -248,11 +297,10 @@ impl Launcher {
 
     /// Quilt does the same.
     async fn install_quilt(&self, api: &Api, pack: &Pack) -> Result<String> {
-        let version = safe_file_name(&pack.loader_version)?;
-        let id = format!("quilt-loader-{version}-{}", pack.minecraft);
-        if self.has_version(&id)? {
+        if let Some(id) = self.installed(pack)? {
             return Ok(id);
         }
+        let version = safe_file_name(&pack.loader_version)?;
         let profile = api.quilt_profile(&pack.minecraft, version).await?;
         self.write_version(&profile)
     }
@@ -279,27 +327,26 @@ impl Launcher {
 
     /// NeoForge has to patch the game, which only its own installer can do.
     async fn install_neoforge(&self, api: &Api, pack: &Pack) -> Result<String> {
+        if let Some(id) = self.installed(pack)? {
+            return Ok(id);
+        }
         let id = format!("neoforge-{}", safe_file_name(&pack.loader_version)?);
         let version_file = self.folder.join("versions").join(&id);
         let version_file = version_file.join(format!("{id}.json"));
-        // The installer writes this file early on, so a marker of our own says
-        // whether it got to the end. It has the app's old name.
-        let marker = version_file.with_file_name("modwright-installed");
-        if version_file.is_file() && marker.is_file() {
-            return Ok(id);
-        }
-        let java = self.java().ok_or_else(|| {
-            Error::msg(format!(
-                "NeoForge needs Java, which the Minecraft Launcher downloads. Play Minecraft {} \
-                 there once without mods, close it, then try again.",
-                pack.minecraft
-            ))
-        })?;
+        let marker = version_file.with_file_name(NEOFORGE_MARKER);
 
         // Somebody else may have installed this version before.
         let is_new = !version_file.with_file_name("").exists();
         let temp = WorkFolder::in_temp()?;
         async {
+            let java = match self.java(&pack.minecraft) {
+                Some(java) => java,
+                // The launcher only gets one when a game first starts.
+                None => {
+                    let to = temp.path.join("java");
+                    api.download_java(&pack.minecraft, &to).await?
+                }
+            };
             let jar = temp.path.join("neoforge-installer.jar");
             api.neoforge_installer(&pack.loader_version, &jar).await?;
             let mut command = tokio::process::Command::new(java);
@@ -358,9 +405,13 @@ impl Launcher {
         }
     }
 
-    /// The newest Java the launcher (or the player) has installed.
-    fn java(&self) -> Option<PathBuf> {
-        java::programs(&self.java).max_by_key(|path| java::version(path))
+    /// The newest Java the launcher (or the player) has installed, if it is new
+    /// enough for this Minecraft.
+    fn java(&self, minecraft: &str) -> Option<PathBuf> {
+        let needed = java::needed(minecraft);
+        java::programs(&self.java)
+            .filter(|path| Java::at(path).major >= needed)
+            .max_by_key(|path| java::version(path))
     }
 
     /// The game itself, which the launcher downloads before it is first played.
@@ -407,6 +458,11 @@ pub(crate) fn processes_named(names: &[&str]) -> Vec<Pid> {
     };
     let all = system.processes().values();
     all.filter(is_one).map(Process::pid).collect()
+}
+
+/// Whether the official launcher is open.
+pub fn launcher_is_open() -> bool {
+    is_running()
 }
 
 /// Whether the official launcher is open and may be closed. While any Minecraft

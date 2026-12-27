@@ -4,7 +4,7 @@ import * as api from "../api";
 import { kinds } from "../contentApi";
 import { Glyph } from "../icons";
 import { LoaderVersion, useLoaderVersion } from "../LoaderVersion";
-import { Icon, Progress } from "../ui";
+import { Icon, Problem, Progress } from "../ui";
 import { loaderChoices, useLoaders } from "../useLoaders";
 import { type Collection, findCollection } from "./api";
 import "./favourites.css";
@@ -62,7 +62,7 @@ export function FromCollection(props: {
       {link.trim() && !found && !error && <Progress label="Looking up the collection" step={null} />}
       {error && (
         <p className="none" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       {found && <ChooseMods key={link} {...props} collection={found} />}
@@ -156,7 +156,11 @@ function ChooseMods(props: {
       <p className="collection-fit" role="status">
         {fit &&
           `${fit.size} of ${items.length} work with ${api.loaderNames[loader]} ${minecraft}. What they need is added too.`}
-        {error && `Packyard couldn't check what fits, so it leaves out what doesn't. ${error}`}
+        {error && (
+          <Problem
+            text={`Packyard couldn't check what fits, so it leaves out what doesn't. ${error}`}
+          />
+        )}
         {collection.others > 0 &&
           ` ${collection.others === 1 ? "1 other project" : `${collection.others} other projects`} in this collection can't be in a pack.`}
       </p>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Pack } from "../api";
 import { kindOf, matches } from "../contentApi";
-import { Dialog, Icon } from "../ui";
+import { Dialog, Icon, Problem } from "../ui";
 import * as api from "./api";
 import { arrange } from "./arrange";
 
@@ -100,7 +100,7 @@ export function EditGroup(props: {
         </fieldset>
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
         <div className="buttons">

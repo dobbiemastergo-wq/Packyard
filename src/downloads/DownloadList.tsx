@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Pack } from "../api";
 import { Glyph } from "../icons";
-import { bar, Icon, Progress, RowProgress } from "../ui";
+import { bar, Icon, Problem, Progress, RowProgress } from "../ui";
 import { downloads, useJobs } from "./downloads";
 import "./downloads.css";
 import { isActive, type Job } from "./queue";
@@ -79,7 +79,9 @@ function Row(props: { job: Job; pack?: Pack; onOpen: (id: string) => void }) {
       <Icon url={icon ?? null} title={pack?.name ?? label} />
       <div className="what">
         <strong>{label}</strong>
-        <span>{[pack?.name, state(job)].filter(Boolean).join(" · ")}</span>
+        <span>
+          <Problem text={[pack?.name, state(job)].filter(Boolean).join(" · ")} />
+        </span>
         {isActive(job) && job.state !== "waiting" && (
           <progress aria-label={label} {...bar(job.step)} />
         )}

@@ -4,7 +4,7 @@ import { loaderNames } from "./api";
 import { downloads } from "./downloads/downloads";
 import "./share.css";
 import { installShared, readCode, type SharedPack } from "./shareApi";
-import { Dialog, Progress } from "./ui";
+import { Dialog, Problem, Progress } from "./ui";
 
 function size(files: SharedPack["files"]) {
   const megabytes = files.reduce((sum, file) => sum + file.size, 0) / 1_000_000;
@@ -83,7 +83,7 @@ export function UseCode(props: { onClose: () => void; expectPack: ExpectPack }) 
       </div>
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

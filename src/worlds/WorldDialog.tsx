@@ -5,7 +5,7 @@ import { downloads } from "../downloads/downloads";
 import * as api from "../history/api";
 import { when } from "../history/words";
 import { ShortcutButton } from "../settings/desktop";
-import { Dialog } from "../ui";
+import { Dialog, Problem } from "../ui";
 import { AboutWorld } from "./AboutWorld";
 import {
   changeWorldSettings,
@@ -255,7 +255,7 @@ export function WorldDialog(props: {
         </div>
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
         <div className="buttons">
@@ -424,7 +424,11 @@ function CopyWorld(props: {
           )}
         </form>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error">
+          <Problem text={error} />
+        </p>
+      )}
       <div className="buttons">
         <button onClick={props.onClose}>Cancel</button>
         <button className="primary" disabled={!to} onClick={() => to && props.onCopy(to)}>

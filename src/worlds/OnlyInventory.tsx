@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Pack } from "../api";
 import type { World, WorldBackup } from "../history/api";
 import { when } from "../history/words";
-import { Dialog, Progress } from "../ui";
+import { Dialog, Problem, Progress } from "../ui";
 import { type Carried, carriedInBackup } from "./api";
 
 /** Shows what the player carried in a backup, before they get it back. */
@@ -49,7 +49,7 @@ export function OnlyInventory(props: {
       )}
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

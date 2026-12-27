@@ -5,7 +5,7 @@ import { importOpened, type Preview, previewOpened } from "./desktopApi";
 import { downloads } from "./downloads/downloads";
 import { importedNotice } from "./packFilesApi";
 import "./share.css";
-import { Dialog, Progress } from "./ui";
+import { Dialog, Problem, Progress } from "./ui";
 
 function describe({ loader, minecraft, mods, size }: Preview) {
   const megabytes = Math.round(size / 1_000_000);
@@ -65,7 +65,7 @@ export function OpenedFile(props: {
       </div>
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

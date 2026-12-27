@@ -4,7 +4,7 @@ import type { Pack } from "../api";
 import { downloads, useJobs } from "../downloads/downloads";
 import type { World } from "../history/api";
 import { size } from "../history/words";
-import { Dialog, Progress } from "../ui";
+import { Dialog, Problem, Progress } from "../ui";
 import { type Land, makeWorldSmaller, worldLand } from "./api";
 
 const visit = (seconds: number) =>
@@ -104,7 +104,7 @@ export function MakeSmaller(props: {
         )}
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
         <div className="buttons">

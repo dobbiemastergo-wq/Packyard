@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Dialog } from "../ui";
+import { Dialog, Problem } from "../ui";
 import * as api from "./api";
 
 /** Copies the skin that a player wears now. */
@@ -39,7 +39,7 @@ export function PlayerSkin(props: {
         <p>Type your own name to start from the skin you wear now.</p>
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
         <div className="buttons">

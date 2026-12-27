@@ -84,7 +84,9 @@ pub use game::{playing, stop};
 pub use graphics::cards as graphics_cards;
 pub use halt::Stop;
 pub use halving::Answer;
-pub use handoff::{Launcher, UnusedVersion, can_close_launcher, close_launcher, open_launcher};
+pub use handoff::{
+    Launcher, UnusedVersion, can_close_launcher, close_launcher, launcher_is_open, open_launcher,
+};
 pub use home::data_folder;
 pub use java::Java;
 pub use join::{Address, Destination};

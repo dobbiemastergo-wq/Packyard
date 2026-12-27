@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import type { Pack } from "../api";
 import { downloads } from "../downloads/downloads";
 import { Glyph } from "../icons";
-import { Dialog } from "../ui";
+import { Dialog, Problem } from "../ui";
 import * as api from "./api";
 import { DeletePack } from "./DeletePack";
 
@@ -182,7 +182,7 @@ function ChooseGroup({ pack, info, groups, onGrouped, onClose }: Props & { onClo
         </label>
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
         <div className="buttons">

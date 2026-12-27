@@ -7,6 +7,7 @@ import { useAddContent } from "../useAddContent";
 import type { Item } from "./api";
 import { useFavourites } from "./favourites";
 import { useFit } from "./start";
+import { Problem } from "../ui";
 
 interface Props {
   pack: Pack;
@@ -34,7 +35,7 @@ export function FavouriteList(props: Props) {
     <>
       {error && (
         <p className="none" role="alert">
-          Packyard couldn't check which of these fit. {error}
+          Packyard couldn't check which of these fit. <Problem text={error} />
         </p>
       )}
       {content.allKinds

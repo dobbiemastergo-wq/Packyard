@@ -80,11 +80,12 @@ impl Drop for WorkFolder {
         if fs::remove_dir_all(&self.path).is_ok() || !self.path.exists() {
             return;
         }
-        // After a stop, a last file can still be on its way to the disk.
+        // After a stop, a last file can still be on its way to the disk, or a
+        // virus scanner can still be busy with it.
         let path = self.path.clone();
         thread::spawn(move || {
-            for _ in 0..10 {
-                thread::sleep(Duration::from_millis(500));
+            for attempt in 1..=20 {
+                thread::sleep(Duration::from_millis(500) * attempt);
                 if fs::remove_dir_all(&path).is_ok() || !path.exists() {
                     return;
                 }

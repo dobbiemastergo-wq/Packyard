@@ -77,6 +77,7 @@ impl World {
             forge_files: format!("{}/forge-files", server.uri()),
             quilt: format!("{}/quilt", server.uri()),
             minecraft: format!("{}/minecraft.json", server.uri()),
+            java: format!("{}/java.json", server.uri()),
             download_hosts: vec!["127.0.0.1".into()],
             allow_http: true,
         })
@@ -675,8 +676,32 @@ async fn hands_a_pack_to_the_official_launcher() {
     fs::write(folder.join(format!("versions/{id}/{id}.json")), "{").unwrap();
     assert!(launcher.add(&w.api, &pack, &game, &options).await.is_err());
 
+    // An open launcher only has to start again for what it doesn't know yet.
+    let version = json!({ "id": id, "inheritsFrom": "1.21.1" });
+    fs::write(
+        folder.join(format!("versions/{id}/{id}.json")),
+        version.to_string(),
+    )
+    .unwrap();
+    assert!(launcher.knows(&pack, &game, &options));
+    let mut played = read();
+    played["profiles"][&key]["lastUsed"] = json!("2030-01-01T00:00:00Z");
+    fs::write(&list, played.to_string()).unwrap();
+    assert!(launcher.knows(&pack, &game, &options), "only played since");
+    let mut renamed = pack.clone();
+    renamed.name = "Other".into();
+    assert!(!launcher.knows(&renamed, &game, &options));
+    let mut updated = pack.clone();
+    updated.loader_version = "0.17.0".into();
+    assert!(!launcher.knows(&updated, &game, &options));
+    let second = folder.join("launcher_profiles.json");
+    fs::write(&second, r#"{"profiles":{}}"#).unwrap();
+    assert!(!launcher.knows(&pack, &game, &options), "not in every list");
+    fs::remove_file(second).unwrap();
+
     launcher.remove(&pack.id).unwrap();
     assert_eq!(read(), before);
+    assert!(!launcher.knows(&pack, &game, &options));
 
     fs::write(&list, "not json").unwrap();
     assert!(

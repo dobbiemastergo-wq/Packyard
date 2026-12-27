@@ -3,7 +3,7 @@ import type { Notice } from "../App";
 import type { Pack } from "../api";
 import { size } from "../history/words";
 import { Glyph } from "../icons";
-import { Confirm, Dialog } from "../ui";
+import { Confirm, Dialog, Problem } from "../ui";
 import * as api from "./api";
 
 /** The building plans in a pack, for the mods that open them. */
@@ -132,7 +132,7 @@ function CopyTo(props: {
       )}
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       <div className="buttons">

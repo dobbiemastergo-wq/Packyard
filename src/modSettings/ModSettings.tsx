@@ -3,7 +3,7 @@ import type { Pack } from "../api";
 import { useFresh } from "../history/HistoryPage";
 import { Glyph } from "../icons";
 import { TextSetting } from "../settings/controls";
-import { Dialog, Icon } from "../ui";
+import { Dialog, Icon, Problem } from "../ui";
 import { useQueue } from "../useQueue";
 import * as api from "./api";
 import { type Found, readable, search, sections, titleOf } from "./find";
@@ -295,7 +295,7 @@ function EditText(props: {
         />
         {error && (
           <p className="error" role="alert">
-            {error}
+            <Problem text={error} />
           </p>
         )}
         <div className="buttons">

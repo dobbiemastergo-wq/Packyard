@@ -12,9 +12,9 @@ pub enum Error {
     Stopped,
     #[error("Couldn't read or write a file: {0}")]
     Io(#[from] std::io::Error),
-    #[error("{} ({})", explain(.0), .0)]
+    #[error("{}", explain(.0))]
     Network(#[from] reqwest::Error),
-    #[error("The server sent something that couldn't be understood. Try again later. ({0})")]
+    #[error("The server sent something that couldn't be understood. Try again later.")]
     BadReply(serde_json::Error),
     #[error("The server is busy. Wait a minute and try again.")]
     RateLimited,
@@ -61,8 +61,50 @@ fn explain(error: &reqwest::Error) -> &'static str {
     }
 }
 
+/// What only helps someone who looks into it: an error with everything behind it.
+fn technical(error: &dyn std::error::Error) -> String {
+    let mut text = error.to_string();
+    let mut next = error.source();
+    while let Some(error) = next {
+        let more = error.to_string();
+        if !text.contains(&more) {
+            text = format!("{text}: {more}");
+        }
+        next = error.source();
+    }
+    text
+}
+
+/// The window shows what comes after `DETAILS` only when someone asks for it, see
+/// `Problem` in `ui.tsx`.
+const DETAILS: &str = "\n\nDetails: ";
+
 impl Serialize for Error {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.to_string())
+        let details = match self {
+            Self::Network(error) => technical(error),
+            Self::BadReply(error) => technical(error),
+            _ => return serializer.serialize_str(&self.to_string()),
+        };
+        serializer.serialize_str(&format!("{self}{DETAILS}{details}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn keeps_technical_text_apart() {
+        // Nothing listens there.
+        let failed = reqwest::get("http://127.0.0.1:1/x").await.unwrap_err();
+        let error = Error::from(failed);
+        let plain = "Couldn't reach the server. Check your internet connection.";
+        assert_eq!(error.to_string(), plain);
+        let sent = serde_json::to_value(&error).unwrap();
+        let (first, details) = sent.as_str().unwrap().split_once(DETAILS).unwrap();
+        assert_eq!(first, plain);
+        assert!(details.contains("127.0.0.1"), "{details}");
+        assert_eq!(serde_json::to_value(Error::msg("No")).unwrap(), "No");
     }
 }

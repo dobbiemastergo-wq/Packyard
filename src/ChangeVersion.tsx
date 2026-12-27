@@ -6,7 +6,7 @@ import { downloads, useJob, waitingFor } from "./downloads/downloads";
 import { LoaderVersion, useLoaderVersion } from "./LoaderVersion";
 import { MinecraftVersion } from "./MinecraftVersion";
 import * as api from "./moveApi";
-import { Dialog, Icon, Progress, Status } from "./ui";
+import { Dialog, Icon, Problem, Progress, Status } from "./ui";
 import "./changeVersion.css";
 
 const mods = (n: number) => (n === 1 ? "1 mod" : `${n} mods`);
@@ -110,7 +110,7 @@ function ChangeDialog(props: Props & { onClose: () => void }) {
     >
       {error && (
         <p className="error" role="alert">
-          {error}
+          <Problem text={error} />
         </p>
       )}
       {job ? (
