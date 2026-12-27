@@ -9,9 +9,12 @@ const line = (d: string, width: number, colour = "#fff") =>
   `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const path = (d: string, extra = "") => `<path d="${d}" ${extra}/>`;
 
+/** A portal's frame, block by block: some are gone, and one has fallen beside it. */
+const blocks = [[0, 0], [1, 0], [2, 0], [0, 1], [3, 1], [0, 2], [0, 3], [3, 3], [0, 4], [1, 4], [2, 4], [3, 4]];
 const portal =
-  path("M8 26v-4h4v-4H8v-8h4V6h12v4h-4v4h4v12zM12 14v8h8v-4h-4v-4z", 'fill-rule="evenodd"') +
-  path("M13.5 15h1.8v1.8h-1.8zM16.8 18.6h1.8v1.8h-1.8z", 'opacity=".7"');
+  path("M11.500 11h7v13h-7z", 'fill="#e9a6ff" opacity=".55"') +
+  blocks.map(([x, y]) => `<rect x="${6.5 + x * 4.6}" y="${4.5 + y * 4.6}" width="4.3" height="4.3" rx=".8"/>`).join("") +
+  '<rect x="23" y="11" width="4.3" height="4.3" rx=".8" transform="rotate(24 25 13)" opacity=".75"/>';
 
 export const art: Record<string, { colour: string; picture: string }> = {
   village: {
@@ -65,19 +68,19 @@ export const art: Record<string, { colour: string; picture: string }> = {
   hut: {
     colour: "#5b4590",
     picture:
-      path("M17.500 5.500 21 8.500l-2 1L22.500 21h-13z") +
-      path("M4.500 23.500c0-1.800 5-3 11.500-3s11.500 1.200 11.500 3-5 3-11.500 3-11.500-1.200-11.500-3z") +
-      path("M10.800 17h10.500l.9 3H9.900z", cut) +
-      path("M14 16.800h4v3.400h-4z", 'fill="#ffd34d"'),
+      path("M24.500 8.500C21 5 17 4.500 15.500 7L9.500 21.500h13L18.500 10c2-1.500 4-1.500 6-1.500z") +
+      path("M3.500 23c3-2 7-2.500 12.500-2.500s9.500.5 12.500 2.500c-2.500 2.500-7 3.800-12.500 3.800S6 25.500 3.500 23z") +
+      path("M11.600 16.500h8.800l1.200 3.500H10.200z", cut) +
+      path("M14 16.300h4.200v4H14z", 'fill="#ffd34d" stroke="currentColor" stroke-width="1"'),
   },
   portal: { colour: "#8a3fb5", picture: portal },
   stronghold: {
     colour: "#1f7a5c",
     picture:
-      '<circle cx="16" cy="16" r="10"/>' +
-      `<circle cx="16" cy="16" r="6.4" ${cut}/>` +
-      path("M16 10.500c3 3.500 3 7.500 0 11-3-3.500-3-7.500 0-11z", 'fill="#d5ff9a"') +
-      '<circle cx="12.6" cy="11.6" r="1.5"/>',
+      path("M3.500 16C7 9.500 11 7.500 16 7.500s9 2 12.500 8.500c-3.500 6.500-7.500 8.500-12.500 8.500S7 22.500 3.500 16z") +
+      `<circle cx="16" cy="16" r="6.6" ${cut}/>` +
+      path("M16 10.500c3.200 3.500 3.200 7.500 0 11-3.200-3.500-3.200-7.500 0-11z", 'fill="#d5ff9a"') +
+      '<circle cx="12.9" cy="13" r="1.4"/>',
   },
   mineshaft: {
     colour: "#6f6154",
@@ -177,8 +180,11 @@ export const art: Record<string, { colour: string; picture: string }> = {
   endcity: {
     colour: "#9a63a8",
     picture:
-      path("M15 3h2v4h-2zM10.500 7h11v6h-2v3h-7v-3h-2zM12.500 16h7v10h-7zM8 19h4.500v2H11v5H9.500v-5H8z", 'fill="#f6f0c4"') +
-      path("M13 9h2v2h-2zM17 9h2v2h-2zM14.500 26v-3.500a1.500 1.500 0 013 0V26z", cut),
+      path(
+        "M15.200 3h1.600v4h-1.600zM9 7h14l-1.500 2.500h-11zM11 9.500h10V15H11zM9.500 15h13v2.200h-13zM13 17.200h6V27h-6zM7 27h18v1.800H7zM6.500 12.500H8V17H6.500zM24 12.500h1.5V17H24zM6.500 16h3v1.200h-3zM22.500 16h3v1.200h-3z",
+        'fill="#f6f0c4"',
+      ) +
+      path("M14.600 14.500v-2a1.400 1.400 0 012.8 0v2zM14.600 27v-4a1.400 1.400 0 012.8 0v4z", cut),
   },
   gateway: {
     colour: "#1d2547",
