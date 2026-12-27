@@ -20,6 +20,19 @@ pub struct Waypoint {
 
 const HEADER: &str = "#\n#waypoint:name:initials:x:y:z:color:disabled:type:set:rotate_on_tp:tp_yaw:visibility_type:destination\n#\n";
 
+/// The letters on the marker: a route stop's number ("2. Village"), else the first letter.
+fn initial_of(name: &str) -> String {
+    match name.split_once(". ") {
+        Some((number, _)) if number.parse::<u32>().is_ok() => number.into(),
+        _ => name
+            .chars()
+            .next()
+            .unwrap_or('X')
+            .to_uppercase()
+            .to_string(),
+    }
+}
+
 /// Whether the pack has the mod that shows them.
 fn has_minimap(game: &Path) -> bool {
     let mods = fs::read_dir(game.join("mods")).into_iter().flatten();
@@ -95,7 +108,7 @@ fn add(mut text: String, places: &[Waypoint]) -> (String, usize) {
         if there {
             continue;
         }
-        let initial = name.chars().next().unwrap_or('X').to_uppercase();
+        let initial = initial_of(&name);
         // `~` is a height that isn't known, and 14 is yellow.
         text.push_str(&format!(
             "waypoint:{name}:{initial}:{}:~:{}:14:false:0:gui.xaero_default:false:0:0:false\n",
@@ -149,6 +162,14 @@ mod tests {
             x,
             z: -20,
         }
+    }
+
+    #[test]
+    fn a_route_stop_shows_its_number() {
+        assert_eq!(initial_of("2. Village"), "2");
+        assert_eq!(initial_of("12. Village"), "12");
+        assert_eq!(initial_of("Village"), "V");
+        assert_eq!(initial_of("St. Ives"), "S");
     }
 
     #[test]
