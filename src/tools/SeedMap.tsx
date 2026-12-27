@@ -22,6 +22,7 @@ import { useGameIcons } from "./gameIcons";
 import { Art } from "./Picture";
 import { type Camera, CLOSEST, FURTHEST, SeedMapCanvas, type Size } from "./SeedMapCanvas";
 import { type Route, RoutePanel } from "./RoutePanel";
+import { FindSeed } from "./FindSeed";
 import { SpotPopup } from "./SpotPopup";
 import { biomeColour, biomeName, hiddenAtFirst, prizes, prizeText, shownUpTo, structureNames, wayTo } from "./words";
 
@@ -50,6 +51,7 @@ export function SeedMap(props: { onBack: () => void; onError: (error: unknown) =
   const [typedSeed, setTypedSeed] = useState<string | null>(null);
   const [version, setVersion] = useState(versions[0]);
   const [dimension, setDimension] = useState<Dimension>("overworld");
+  const [finding, setFinding] = useState(false);
 
   useEffect(() => {
     seedWorlds().then((all) => {
@@ -98,6 +100,7 @@ export function SeedMap(props: { onBack: () => void; onError: (error: unknown) =
                 <option key={v}>{v}</option>
               ))}
             </select>
+            <button onClick={() => setFinding(true)}>Find a seed</button>
           </>
         ) : (
           <select aria-label="World" value={chosen} onChange={(e) => setChosen(Number(e.target.value))}>
@@ -124,6 +127,17 @@ export function SeedMap(props: { onBack: () => void; onError: (error: unknown) =
           </div>
         )}
       </div>
+      {finding && (
+        <FindSeed
+          minecraft={version}
+          onFound={(found) => {
+            setTyped(found);
+            setFinding(false);
+          }}
+          onClose={() => setFinding(false)}
+          onError={props.onError}
+        />
+      )}
       {view ? (
         <Explorer
           key={`${view.minecraft} ${view.seed} ${world?.folder ?? ""}`}

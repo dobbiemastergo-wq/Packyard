@@ -1,9 +1,9 @@
 //! Commands for the seed map.
 
 use modwright_core::{
-    Error, MapDimension, MapInfo, Place, Places, Result, SeedView, SeedWorld, WorldTile, map_info,
-    map_places, map_spawn, map_tile, nearest_biome, nearest_structure, route_places, save_picture,
-    typed_seed,
+    Error, MapDimension, MapInfo, Place, Places, Result, SeedSearch, SeedView, SeedWorld, Want,
+    WorldTile, find_seed, map_info, map_places, map_spawn, map_tile, nearest_biome,
+    nearest_structure, route_places, save_picture, typed_seed,
 };
 use tauri::{AppHandle, ipc::Response};
 use tauri_plugin_dialog::DialogExt;
@@ -30,6 +30,15 @@ pub async fn seed_info(minecraft: String) -> Result<Option<MapInfo>> {
 #[tauri::command]
 pub fn seed_from_text(text: String) -> Option<String> {
     typed_seed(&text)
+}
+
+/// Looks for a short while, so that the interface can stop between two calls.
+#[tauri::command]
+pub async fn seed_find(minecraft: String, wants: Vec<Want>, within: u32) -> Result<SeedSearch> {
+    let now = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+    let start = now.as_nanos() as u64;
+    let time = std::time::Duration::from_millis(500);
+    work(move || find_seed(&minecraft, false, &wants, within, start, time)).await
 }
 
 /// With a world of the player's, what it already has shows as it really is.

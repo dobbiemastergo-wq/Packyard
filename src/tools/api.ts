@@ -42,6 +42,10 @@ export interface Places {
   slime: Point[];
 }
 
+/** Something that has to be near spawn. */
+export type Want = { structure: string } | { biome: number };
+export const seedFind = (minecraft: string, wants: Want[], within: number) =>
+  invoke<{ seed: string | null; tried: number }>("seed_find", { minecraft, wants, within });
 export const seedWorlds = () => invoke<SeedWorld[]>("seed_worlds");
 /** Null if worlds of this version can't be worked out. */
 export const seedInfo = (minecraft: string) => invoke<MapInfo | null>("seed_info", { minecraft });
