@@ -53,7 +53,7 @@
 .with-friends dialog { width: min(600px, 94vw); }
 .with-friends fieldset { margin: 18px 0 14px; }
 .with-friends .choice { align-content: start; }
-:is(.with-friends, .smaller) .careful { color: var(--careful); }
+:is(.with-friends, .smaller, .from-launcher) .careful { color: var(--careful); }
 .with-friends h3 { margin-top: 20px; }
 .with-friends ol { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
 .with-friends li + li { margin-top: 4px; }
@@ -68,3 +68,4 @@
 /* Only the symbol, so that there is room for when it was played. */
 .list.jump-list li > button { gap: 0; width: 36px; min-width: 0; min-height: 36px; padding: 0; font-size: 0; }
 .list.jump-list .icon { width: 40px; height: 40px; }
+.from-launcher .checks { max-height: 45vh; overflow-y: auto; }

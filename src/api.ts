@@ -108,8 +108,7 @@ export const createPack = (name: string, minecraft: string, loader: Loader, load
 export const deletePack = (id: string) => invoke<void>("delete_pack", { id });
 export const play = (id: string, onStep: (step: Step) => void) =>
   invoke<boolean>("play", { id, progress: reporting(onStep) });
-/** Whether the official launcher is in the way of playing, and may be closed. */
-/** With a pack's id: only when it has to close for this pack to be played. */
+/** Whether the official launcher is in the way of playing, and may be closed. With a pack's id: only when it has to close for this pack to be played. */
 export const canCloseLauncher = (id: string | null) =>
   invoke<boolean>("can_close_launcher", { id });
 export const closeLauncher = () => invoke<void>("close_launcher");

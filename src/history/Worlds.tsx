@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Pack } from "../api";
 import { useJobs } from "../downloads/downloads";
 import { changing } from "../downloads/queue";
@@ -6,6 +6,7 @@ import { Glyph } from "../icons";
 import { useLauncher, useStraightTo } from "../PlayButton";
 import { Progress } from "../ui";
 import { playWorld } from "../worlds/api";
+import { FromLauncher } from "../worlds/FromLauncher";
 import { WithFriends } from "../worlds/WithFriends";
 import { WorldDialog } from "../worlds/WorldDialog";
 import { WorldIcon } from "../worlds/WorldIcon";
@@ -22,6 +23,14 @@ export function Worlds(
   const [openFolder, setOpenFolder] = useState<string | null>(null);
   const [withFriends, setWithFriends] = useState<api.World | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [theirs, setTheirs] = useState<api.LauncherWorld[]>([]);
+  const [choosing, setChoosing] = useState(false);
+  useEffect(() => {
+    let current = true;
+    // Without the official launcher there is nothing to offer.
+    api.launcherWorlds(pack.id).then((found) => current && setTheirs(found), () => {});
+    return () => void (current = false);
+  }, [pack.id, pack.minecraft]);
   const straight = useStraightTo(pack, props);
   const launcher = useLauncher(pack, onError);
   const change = changing(useJobs(), pack.id);
@@ -107,10 +116,17 @@ export function Worlds(
     <section className={waits ? "history-section waits" : "history-section"}>
       <div className="worlds-heading">
         <h2>Worlds</h2>
-        <button title="A zip or folder with a world in it" onClick={props.onAddMap}>
-          <Glyph name="import" />
-          Add a map
-        </button>
+        <div className="buttons">
+          {theirs.length > 0 && (
+            <button title="Copy worlds that you made without Packyard" onClick={() => setChoosing(true)}>
+              From normal Minecraft
+            </button>
+          )}
+          <button title="A zip or folder with a world in it" onClick={props.onAddMap}>
+            <Glyph name="import" />
+            Add a map
+          </button>
+        </div>
       </div>
       {busy && <Progress label={busy} step={null} />}
       {here.length > 0 && list(here)}
@@ -136,6 +152,15 @@ export function Worlds(
           onRefresh={() => void refresh()}
           onNotice={onNotice}
           onClose={() => setOpenFolder(null)}
+        />
+      )}
+      {choosing && (
+        <FromLauncher
+          pack={pack}
+          worlds={theirs}
+          onAdded={() => void refresh()}
+          onNotice={onNotice}
+          onClose={() => setChoosing(false)}
         />
       )}
       {withFriends && (

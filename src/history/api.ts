@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { reporting, type Step } from "../api";
+import { type Pack, reporting, type Step } from "../api";
 
 export interface WorldBackup {
   id: string;
@@ -62,6 +62,27 @@ export interface PlayBackups {
   after: boolean;
   keep: number;
 }
+
+/** A world of normal Minecraft, which the official launcher keeps. */
+export interface LauncherWorld extends World {
+  /** Last played in a newer Minecraft than the pack has. */
+  newer: boolean;
+}
+
+/** With a pack, it also says which are too new for that. */
+export const launcherWorlds = (id: string | null) =>
+  invoke<LauncherWorld[]>("launcher_worlds", { id });
+/** Copies one to a pack, and gives the name of its folder there. */
+export const bringWorld = (id: string, world: string, onStep: (step: Step) => void) =>
+  invoke<string>("bring_world", { id, world, progress: reporting(onStep) });
+/** Copies them to a new pack without mods. */
+export const packOfWorlds = (worlds: string[], onStep: (step: Step) => void) =>
+  invoke<Pack>("pack_of_worlds", { worlds, progress: reporting(onStep) });
+
+/** The packs with worlds that were played, but not backed up afterwards. */
+export const missedBackups = () => invoke<{ packs: string[]; at: number }>("missed_backups");
+/** Says that what was missed at that time has a backup now. */
+export const caughtUp = (at: number) => invoke<void>("caught_up", { at });
 
 export const listWorlds = (id: string) => invoke<World[]>("list_worlds", { id });
 export const backUpWorld = (id: string, world: string) =>

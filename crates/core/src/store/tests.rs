@@ -32,6 +32,7 @@ mod game_settings;
 mod help_file;
 mod history;
 mod importing;
+mod key_clashes;
 mod land;
 mod library;
 mod loaders;

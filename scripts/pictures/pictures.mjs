@@ -311,6 +311,7 @@ const answers = {
   },
   stop_download: null,
   mod_settings: modSettings,
+  keys: { clashes: [], used: [] },
   list_skins: { skins, unreadable: [] },
   favourites: ["sodium", "jade", "appleskin", "mouse-tweaks", "betterend"].map(item),
   minecraft_versions: ["1.21.4", "1.21.1", "1.20.1"],
@@ -321,6 +322,9 @@ const answers = {
   explains_crashes: true,
   play_backups: { before: true, after: true, keep: 5 },
   back_up_played: null,
+  missed_backups: { packs: [], at: 0 },
+  caught_up: null,
+  launcher_worlds: [],
   opens_pack_files: true,
   search_modpacks: { hits: [], offset: 0, total_hits: 0 },
 };

@@ -22,6 +22,116 @@ impl World {
 }
 
 #[tokio::test]
+async fn notices_worlds_that_were_played_while_packyard_was_closed() {
+    let w = World::new().await;
+    let pack = w.pack().await;
+    let other = w.pack().await;
+    w.build(&pack, "Home", "one");
+    w.build(&other, "Old", "one");
+    let missed = || w.store.missed_backups().unwrap();
+    assert!(missed().packs.is_empty(), "nothing to compare with yet");
+
+    // Both worlds are from long before Packyard was last open.
+    let at = missed().at;
+    let set = |pack: &Pack, world: &str, seconds: u64| {
+        let level = w.file(pack, &format!("saves/{world}/level.dat"));
+        let file = fs::File::options().write(true).open(level).unwrap();
+        let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds);
+        file.set_modified(time).unwrap();
+    };
+    set(&pack, "Home", at - 500);
+    set(&other, "Old", at - 500);
+    w.store.caught_up(at - 100).unwrap();
+    assert!(missed().packs.is_empty());
+
+    set(&pack, "Home", at - 50);
+    let choices = w.store.play_backups().unwrap();
+    let never = PlayBackups {
+        after: false,
+        ..choices
+    };
+    w.store.save_play_backups(never).unwrap();
+    assert!(missed().packs.is_empty(), "the player doesn't want it");
+    w.store.save_play_backups(choices).unwrap();
+    assert_eq!(missed().packs, std::slice::from_ref(&pack.id));
+
+    // Until it worked, it is still missed.
+    assert_eq!(missed().packs.len(), 1);
+    assert_eq!(w.played(&pack, PlayMoment::After).len(), 1);
+    assert!(missed().packs.is_empty());
+}
+
+#[tokio::test]
+async fn copies_worlds_from_normal_minecraft() {
+    let w = World::new().await;
+    let pack = w.pack().await;
+    // Builds them in a pack, and moves them to where the official launcher has them.
+    let theirs = w.dir.path().join(".minecraft");
+    w.build(&pack, "Home", "one");
+    w.build(&pack, "Away", "two");
+    fs::create_dir_all(theirs.join("saves/Not a world")).unwrap();
+    for world in ["Home", "Away"] {
+        fs::rename(
+            w.file(&pack, &format!("saves/{world}")),
+            theirs.join("saves").join(world),
+        )
+        .unwrap();
+    }
+    let before = tree(&theirs);
+    let found = w.store.launcher_worlds(&theirs, Some(&pack.id)).unwrap();
+    assert_eq!(found.len(), 2);
+
+    let bring = |world: &'static str| w.store.bring_world(&theirs, world, &pack.id, &quiet);
+    assert_eq!(bring("Home").await.unwrap(), "Home");
+    assert_eq!(bring("Home").await.unwrap(), "Home (2)");
+    let region = w.file(&pack, "saves/Home (2)/region/r.0.0.mca");
+    assert_eq!(fs::read_to_string(region).unwrap(), "one");
+    assert!(!w.file(&pack, "saves/Home/session.lock").exists());
+    for odd in ["Gone", "..", "../saves/Home", "Not a world"] {
+        assert!(bring(odd).await.is_err(), "{odd}");
+    }
+
+    w.get(
+        "/minecraft.json",
+        json!({ "versions": [
+            { "id": "26.1", "type": "release" }, { "id": "1.21.1", "type": "release" },
+        ] }),
+    )
+    .await;
+    w.get(
+        "/tag/game_version",
+        json!([{ "version": "26.1", "version_type": "release" }]),
+    )
+    .await;
+    let both = ["Home".to_owned(), "Away".to_owned()];
+    let made = w.store.pack_of_worlds(&w.api, &theirs, &both, &quiet);
+    let made = made.await.unwrap();
+    assert_eq!((&*made.name, made.loader), ("My worlds", Loader::Vanilla));
+    let known = found.iter().find_map(|f| f.world.minecraft.clone());
+    assert_eq!(made.minecraft, known.unwrap_or_else(|| "26.1".into()));
+    assert_eq!(w.store.worlds(&made.id).unwrap().len(), 2);
+    let none = w.store.pack_of_worlds(&w.api, &theirs, &[], &quiet);
+    assert!(none.await.is_err());
+    assert_eq!(tree(&theirs), before, "the originals stay as they are");
+}
+
+/// Every file in a folder, with its contents and time.
+fn tree(folder: &Path) -> Vec<(PathBuf, Vec<u8>, std::time::SystemTime)> {
+    let files = walkdir::WalkDir::new(folder)
+        .sort_by_file_name()
+        .into_iter();
+    let files = files
+        .map(|entry| entry.unwrap())
+        .filter(|e| e.file_type().is_file());
+    files
+        .map(|e| {
+            let time = e.metadata().unwrap().modified().unwrap();
+            (e.path().to_owned(), fs::read(e.path()).unwrap(), time)
+        })
+        .collect()
+}
+
+#[tokio::test]
 async fn backs_up_worlds_that_changed_while_playing() {
     let w = World::new().await;
     let pack = w.pack().await;

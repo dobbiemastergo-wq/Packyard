@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ExpectPack, Notice, ToPlay } from "./App";
 import * as api from "./api";
 import { ChangeVersion } from "./ChangeVersion";
@@ -11,7 +11,7 @@ import type { FindStart } from "./FindPacks";
 import { DropFiles } from "./files/DropFiles";
 import { useAddFiles, useByHand } from "./files/useFiles";
 import { FindMods } from "./FindMods";
-import { HistoryPage } from "./history/HistoryPage";
+import { HistoryPage, useFresh } from "./history/HistoryPage";
 import { Glyph } from "./icons";
 import { rememberPack } from "./lastPack";
 import { DeletePack } from "./library/DeletePack";
@@ -21,6 +21,8 @@ import type { MakerRef } from "./modPage/api";
 import { MakerPage } from "./modPage/MakerPage";
 import { ModPage, type Tab, type Viewing } from "./modPage/ModPage";
 import { type Destination, inPack, keyOf, titleOf } from "./modPage/pages";
+import * as modSettingsApi from "./modSettings/api";
+import { KeyClashes, unsettled } from "./modSettings/KeyClashes";
 import { ModSettings } from "./modSettings/ModSettings";
 import { PackContents } from "./PackContents";
 import { PlayButton } from "./PlayButton";
@@ -111,6 +113,12 @@ export function PackPage(props: {
   useLayoutEffect(() => {
     window.scrollTo(0, viewing ? 0 : scrolled.current);
   }, [viewing]);
+
+  const loadKeys = useCallback(() => modSettingsApi.keys(pack.id), [pack.id]);
+  const [readKeys] = useFresh(loadKeys, props.onError);
+  const [keys, setKeys] = useState(readKeys);
+  useEffect(() => setKeys(readKeys), [readKeys]);
+  const clashes = unsettled(keys).length;
 
   const updates = useUpdates(props);
   const adding = useAddFiles(props);
@@ -269,7 +277,7 @@ export function PackPage(props: {
           Updates
         </button>
         <button aria-pressed={tab === "options"} onClick={() => setTab("options")}>
-          Mod settings
+          Mod settings{clashes > 0 && ` (${clashes} key ${clashes === 1 ? "clash" : "clashes"})`}
         </button>
         <button aria-pressed={tab === "servers"} onClick={() => setTab("servers")}>
           Servers
@@ -297,7 +305,10 @@ export function PackPage(props: {
           />
         </ToSetting>
       ) : tab === "options" ? (
-        <ModSettings pack={pack} onError={props.onError} />
+        <>
+          <KeyClashes pack={pack} keys={keys} onKeys={setKeys} />
+          <ModSettings pack={pack} onError={props.onError} />
+        </>
       ) : tab === "servers" ? (
         <PackServers pack={pack} onNotice={props.onNotice} onError={props.onError} />
       ) : tab === "history" ? (

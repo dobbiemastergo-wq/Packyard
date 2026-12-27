@@ -50,3 +50,26 @@ export const changeSetting = (id: string, path: string, setting: ModSetting, to:
 export const saveText = (id: string, path: string, from: string, to: string) =>
   invoke<Changed>("save_mod_settings_text", { id, path, from, to });
 export const undoSettings = (id: string) => invoke<Changed>("undo_mod_settings", { id });
+
+export interface KeyUse {
+  /** What the game calls it, such as `key.jei.showRecipe`. */
+  id: string;
+  name: string;
+  /** The mod's. */
+  title: string;
+  icon_url: string | null;
+}
+export interface KeyClash {
+  key: string;
+  uses: KeyUse[];
+}
+export interface Keys {
+  /** Keys that two or more mods use. */
+  clashes: KeyClash[];
+  /** Every key that does something, also in the game itself. */
+  used: string[];
+}
+export const keys = (id: string) => invoke<Keys>("keys", { id });
+/** `from` is the key that the player saw. */
+export const changeKey = (id: string, name: string, from: string, to: string) =>
+  invoke<Keys>("change_key", { id, name, from, to });

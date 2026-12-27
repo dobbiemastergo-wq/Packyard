@@ -135,6 +135,133 @@ pub(crate) fn share(
     })
 }
 
+/// What a key does.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct KeyLine {
+    /// Such as `key.jump`.
+    pub id: String,
+    /// Such as `key.keyboard.space`, and with some loaders a Ctrl, Shift or Alt.
+    pub key: String,
+}
+
+/// Everything that has a key. Nothing for a file from before keys had names.
+pub(crate) fn keys(options: &[u8]) -> Vec<KeyLine> {
+    let text = String::from_utf8_lossy(options);
+    let lines = text.lines().filter_map(|line| {
+        let (id, key) = line.strip_prefix("key_")?.split_once(':')?;
+        let named = key.starts_with("key.") && !key.starts_with("key.keyboard.unknown");
+        named.then(|| KeyLine {
+            id: id.to_owned(),
+            key: key.trim_end().to_owned(),
+        })
+    });
+    lines.collect()
+}
+
+/// The same settings with another key for one thing. Nothing if it doesn't have the
+/// key `from`, or the game wouldn't know `to`.
+pub(crate) fn with_key(options: &[u8], id: &str, from: &str, to: &str) -> Option<Vec<u8>> {
+    if !is_known_key(to) {
+        return None;
+    }
+    let old = format!("key_{id}:{from}");
+    let new = format!("key_{id}:{to}");
+    let mut found = false;
+    let mut after = Vec::with_capacity(options.len() + new.len());
+    for line in options.split_inclusive(|b| *b == b'\n') {
+        let text = line.trim_ascii_end();
+        if text == old.as_bytes() {
+            found = true;
+            after.extend_from_slice(new.as_bytes());
+            after.extend_from_slice(&line[text.len()..]);
+        } else {
+            after.extend_from_slice(line);
+        }
+    }
+    found.then_some(after)
+}
+
+/// The game stops reading its settings at a key that it doesn't know. With a Ctrl,
+/// Shift or Alt behind it, it is one that some loader wrote.
+fn is_known_key(key: &str) -> bool {
+    let (key, with) = key.split_once(':').unwrap_or((key, "NONE"));
+    let Some(key) = key.strip_prefix("key.keyboard.") else {
+        return matches!(
+            key,
+            "key.mouse.left" | "key.mouse.right" | "key.mouse.middle"
+        ) || matches!(
+            key.strip_prefix("key.mouse."),
+            Some("4" | "5" | "6" | "7" | "8")
+        );
+    };
+    let one = |text: &str| {
+        text.len() == 1
+            && text
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    };
+    let known = one(key)
+        || (key.strip_prefix("keypad."))
+            .is_some_and(|k| one(k) && k.as_bytes()[0].is_ascii_digit())
+        || key
+            .strip_prefix('f')
+            .and_then(|n| n.parse().ok())
+            .is_some_and(|n: u32| (1..=25).contains(&n) && key == format!("f{n}"))
+        || NAMED.contains(&key);
+    known && matches!(with, "NONE" | "CONTROL" | "SHIFT" | "ALT")
+}
+
+/// The keys of the game that have a word for a name.
+const NAMED: [&str; 47] = [
+    "space",
+    "tab",
+    "enter",
+    "backspace",
+    "insert",
+    "delete",
+    "home",
+    "end",
+    "page.up",
+    "page.down",
+    "up",
+    "down",
+    "left",
+    "right",
+    "caps.lock",
+    "scroll.lock",
+    "num.lock",
+    "print.screen",
+    "pause",
+    "menu",
+    "left.shift",
+    "right.shift",
+    "left.control",
+    "right.control",
+    "left.alt",
+    "right.alt",
+    "left.win",
+    "right.win",
+    "comma",
+    "period",
+    "slash",
+    "semicolon",
+    "apostrophe",
+    "left.bracket",
+    "right.bracket",
+    "backslash",
+    "grave.accent",
+    "minus",
+    "equal",
+    "world.1",
+    "keypad.add",
+    "keypad.subtract",
+    "keypad.multiply",
+    "keypad.divide",
+    "keypad.decimal",
+    "keypad.enter",
+    "keypad.equal",
+];
+
 /// The resource packs that the game uses. Unlike the rest of this file, this leaves
 /// everything else in the settings exactly as it is, also what isn't UTF-8.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

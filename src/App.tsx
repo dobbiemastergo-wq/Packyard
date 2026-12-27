@@ -11,7 +11,7 @@ import { loadFavourites } from "./favourites/favourites";
 import { FindPacks, type FindStart } from "./FindPacks";
 import { NewsPage } from "./news/NewsPage";
 import { useReleases } from "./news/versions";
-import { backUpPlayed } from "./history/api";
+import { backUpAfter, catchUp } from "./history/afterPlaying";
 import { Logo } from "./icons";
 import { Library } from "./Library";
 import type { Viewing } from "./modPage/ModPage";
@@ -115,19 +115,18 @@ export function App() {
     () =>
       onGamesEnded((ids) => {
         for (const pack of known.current?.filter((p) => ids.includes(p.id)) ?? []) {
-          downloads.run({
-            label: `Backing up the worlds of ${pack.name}`,
-            pack,
-            hide: "at first",
-            work: async (onStep) => {
-              const problem = await backUpPlayed(pack.id, "after", onStep);
-              if (problem) throw problem;
-            },
-          });
+          backUpAfter(pack);
         }
       }),
     [],
   );
+  // Once, as soon as the packs are there.
+  const looked = useRef(false);
+  useEffect(() => {
+    if (!packs || looked.current) return;
+    looked.current = true;
+    catchUp(packs).catch(fail);
+  }, [packs, fail]);
 
   // Counts what the player does, to know if they are only waiting.
   const actions = useRef(0);
@@ -404,7 +403,7 @@ export function App() {
             }}
           />
         ) : welcome.offered ? (
-          <Welcome packs={welcome.offered} expectPack={expectPack} onDone={welcome.done} />
+          <Welcome {...welcome.offered} expectPack={expectPack} onDone={welcome.done} />
         ) : (
           packs &&
           !welcome.looking && (
