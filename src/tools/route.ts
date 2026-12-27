@@ -15,83 +15,123 @@ export function lengthOf(start: { x: number; z: number }, stops: Stop[]): number
 
 const countOf = (stops: Stop[]) => stops.reduce((sum, stop) => sum + stop.count, 0);
 
-/** Where in a route a stop adds the least way. */
-function insert(start: { x: number; z: number }, route: Stop[], stop: Stop): Stop[] {
-  let best = route.length;
-  let least = Infinity;
-  for (let i = 0; i <= route.length; i++) {
-    const before = i ? route[i - 1] : start;
-    const after = route[i];
-    const added = between(before, stop) + (after ? between(stop, after) - between(before, after) : 0);
-    if (added < least) [best, least] = [i, added];
-  }
-  return [...route.slice(0, best), stop, ...route.slice(best)];
+type Point = { x: number; z: number };
+
+/** How much longer a route gets with a stop put at `i`. */
+function added(start: Point, route: Stop[], stop: Stop, i: number): number {
+  const before = i ? route[i - 1] : start;
+  const after = route[i];
+  return between(before, stop) + (after ? between(stop, after) - between(before, after) : 0);
 }
 
-/** Shortens a route by turning stretches of it around, leaving out stops that aren't needed
- * and trading stops for ones that lie better, until none of those helps. */
-function improve(start: { x: number; z: number }, route: Stop[], others: Stop[], want: number): Stop[] {
-  let best = route;
-  let length = lengthOf(start, best);
-  const take = (next: Stop[]) => {
-    const now = lengthOf(start, next);
-    if (now >= length - 0.5) return false;
-    [best, length] = [next, now];
-    return true;
-  };
-  for (let better = true, rounds = 0; better && rounds < 60; rounds++) {
+/** Where in a route a stop adds the least way, and how much that is. */
+function cheapest(start: Point, route: Stop[], stop: Stop): [number, number] {
+  let best = route.length;
+  let least = added(start, route, stop, best);
+  for (let i = 0; i < route.length; i++) {
+    const way = added(start, route, stop, i);
+    if (way < least) [best, least] = [i, way];
+  }
+  return [best, least];
+}
+
+/** Adds stops where they cost the least way for what they hold, until there is enough.
+ * `doubt` makes it pass over good ones now and then, to find other routes. */
+function fill(start: Point, route: Stop[], others: Stop[], want: number, doubt: () => number): void {
+  const used = new Set(route);
+  for (let got = countOf(route); got < want; ) {
+    let next: Stop | undefined;
+    let where = 0;
+    let score = Infinity;
+    for (const place of others) {
+      if (used.has(place)) continue;
+      const [i, way] = cheapest(start, route, place);
+      const cost = (way / Math.min(place.count, want - got)) * doubt();
+      if (cost < score) [next, where, score] = [place, i, cost];
+    }
+    if (!next) return;
+    route.splice(where, 0, next);
+    used.add(next);
+    got += next.count;
+  }
+}
+
+/** Shortens a route by turning stretches of it around, moving stops and leaving out those
+ * that aren't needed, until none of that helps. */
+function tidy(start: Point, route: Stop[], want: number): void {
+  const at = (i: number) => (i < 0 ? start : route[i]);
+  let spare = countOf(route) - want;
+  for (let better = true, rounds = 0; better && rounds < 30; rounds++) {
     better = false;
-    for (let i = 0; i < best.length - 1; i++)
-      for (let j = i + 1; j < best.length; j++)
-        better = take([...best.slice(0, i), ...best.slice(i, j + 1).reverse(), ...best.slice(j + 1)]) || better;
-    for (let i = 0; i < best.length; i++) {
-      const rest = best.filter((_, at) => at !== i);
+    for (let i = 0; i < route.length - 1; i++)
+      for (let j = i + 1; j < route.length; j++) {
+        const end = route[j + 1];
+        const now = between(at(i - 1), route[i]) + (end ? between(route[j], end) : 0);
+        const turned = between(at(i - 1), route[j]) + (end ? between(route[i], end) : 0);
+        if (turned > now - 0.5) continue;
+        for (let a = i, b = j; a < b; a++, b--) [route[a], route[b]] = [route[b], route[a]];
+        better = true;
+      }
+    for (let i = 0; i < route.length; i++) {
+      const [stop] = route.splice(i, 1);
       // Not needed, and the way past it is never shorter than straight on.
-      if (countOf(rest) >= want) {
-        [best, length, better] = [rest, lengthOf(start, rest), true];
+      if (stop.count <= spare) {
+        spare -= stop.count;
+        better = true;
+        i--;
         continue;
       }
-      // Moved elsewhere, or traded.
-      better = take(insert(start, rest, best[i])) || better;
-      for (const other of others) {
-        if (best.includes(other) || countOf(rest) + other.count < want) continue;
-        better = take(insert(start, rest, other)) || better;
-      }
+      const [where, way] = cheapest(start, route, stop);
+      const moved = way < added(start, route, stop, i) - 0.5;
+      route.splice(moved ? where : i, 0, stop);
+      better ||= moved;
     }
   }
-  return best;
+}
+
+/** A few of the stops taken out: ones close together, a stretch, or the whole end. */
+function ruin(route: Stop[], random: () => number): Stop[] {
+  const some = 1 + Math.floor(random() * Math.min(8, route.length));
+  const from = Math.floor(random() * route.length);
+  const how = random();
+  if (how < 0.4) {
+    const near = [...route].sort((a, b) => between(route[from], a) - between(route[from], b));
+    const gone = new Set(near.slice(0, some));
+    return route.filter((s) => !gone.has(s));
+  }
+  if (how < 0.75) return [...route.slice(0, from), ...route.slice(from + some)];
+  return route.slice(0, from);
 }
 
 /**
  * The stops of a short trip from `start` that passes at least `want` things, in order. All of
- * them if there aren't enough. Not sure to be the very shortest, which would take too long.
+ * them if there aren't enough. Not sure to be the very shortest, which would take too long:
+ * it keeps taking a route apart and putting it together again, and keeps what got shorter.
  */
-export function planRoute(start: { x: number; z: number }, places: Stop[], want: number): Stop[] {
+export function planRoute(start: Point, places: Stop[], want: number): Stop[] {
   const useful = places.filter((p) => p.count > 0);
-  const nearest = [...useful].sort((a, b) => between(start, a) - between(start, b));
-  let best: Stop[] = [];
-  let most = 0;
-  let least = Infinity;
-  // A few different first stops, as the closest one is not always the best way in.
-  for (const first of nearest.slice(0, 6)) {
-    const route = [first];
-    const left = new Set(useful);
-    left.delete(first);
-    while (countOf(route) < want && left.size) {
-      const last = route[route.length - 1];
-      let next: Stop | undefined;
-      let score = Infinity;
-      for (const place of left) {
-        const cost = between(last, place) / place.count;
-        if (cost < score) [next, score] = [place, cost];
-      }
-      route.push(next!);
-      left.delete(next!);
-    }
-    const done = improve(start, route, useful, Math.min(want, countOf(route)));
-    const got = Math.min(want, countOf(done));
-    const length = lengthOf(start, done);
-    if (got > most || (got === most && length < least)) [best, most, least] = [done, got, length];
+  const goal = Math.min(want, countOf(useful));
+  if (goal <= 0) return [];
+  // The same question gets the same route.
+  let seed = 1;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  let now: Stop[] = [];
+  fill(start, now, useful, goal, () => 1);
+  tidy(start, now, goal);
+  let length = lengthOf(start, now);
+  let best = now;
+  let least = length;
+  // Less often for long routes through many places, as each try costs more.
+  const tries = Math.round(Math.min(3000, Math.max(150, 6e6 / (useful.length * now.length))));
+  for (let i = 0; i < tries; i++) {
+    // Now and then from a first stop anywhere, to try another part of the world.
+    const next = random() < 0.05 ? [useful[Math.floor(random() * useful.length)]] : ruin(now, random);
+    fill(start, next, useful, goal, () => 0.7 + 0.6 * random());
+    tidy(start, next, goal);
+    const way = lengthOf(start, next);
+    if (way < least) [best, least] = [next, way];
+    // A slightly longer one is carried on with too, so as not to get stuck.
+    if (way < length || way < least * (1 + 0.05 * (1 - i / tries))) [now, length] = [next, way];
   }
   return best;
 }
