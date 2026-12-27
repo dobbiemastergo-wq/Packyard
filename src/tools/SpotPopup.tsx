@@ -10,6 +10,9 @@ export function SpotPopup(props: {
   from: Point;
   fromWhat: string;
   onClose: () => void;
+  /** Marks the point in the minimap, where that can be done. */
+  onSend?: () => void;
+  sent?: string;
   onError: (error: unknown) => void;
 }) {
   const [x, z] = props.at;
@@ -41,7 +44,9 @@ export function SpotPopup(props: {
           Copy /tp
         </button>
         <button onClick={() => copy(`${x} ${z}`)}>Copy X and Z</button>
+        {props.onSend && <button onClick={props.onSend}>Send to minimap</button>}
       </div>
+      {props.sent && <p role="status">{props.sent}</p>}
     </div>
   );
 }

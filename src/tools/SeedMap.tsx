@@ -13,6 +13,7 @@ import {
   seedFromText,
   seedInfo,
   seedPlaces,
+  sendWaypoints,
   seedSpawn,
   seedWorlds,
   type SeedWorld,
@@ -189,6 +190,8 @@ function Explorer(props: {
   const [own] = useState(props.world);
   const [sought, setSought] = useState("");
   const [route, setRoute] = useState<Route>();
+  /** What the last sending to the minimap did. */
+  const [sent, setSent] = useState("");
 
   useEffect(() => {
     seedInfo(view.minecraft).then(setInfo, props.onError);
@@ -211,6 +214,21 @@ function Explorer(props: {
     setRoute(undefined);
     if (view.dimension === "overworld") seedSpawn(view).then(setSpawn, () => {});
   }, [view]);
+
+  useEffect(() => setSent(""), [picked, route, spot]);
+
+  async function send(places: { name: string; x: number; z: number }[]) {
+    try {
+      const added = await sendWaypoints(own!, view.dimension, places);
+      setSent(
+        added
+          ? `Sent ${added}. Open the world again to see ${added === 1 ? "it" : "them"}.`
+          : "Already in your minimap.",
+      );
+    } catch (error) {
+      props.onError(error);
+    }
+  }
 
   const structures = info?.structures.filter((s) => s.dimension === view.dimension) ?? [];
   const biomes = info?.biomes.filter((b) => b.dimension === view.dimension) ?? [];
@@ -458,7 +476,13 @@ function Explorer(props: {
               <button onClick={() => toggleVisited(picked)}>
                 {visited.includes(id(picked)) ? "Not visited" : "Mark visited"}
               </button>
+              {own && (
+                <button onClick={() => void send([{ name: structureNames[picked.kind], x: picked.x, z: picked.z }])}>
+                  Send to minimap
+                </button>
+              )}
             </div>
+            {sent && <p role="status">{sent}</p>}
           </div>
         )}
         {spot && !picked && (
@@ -467,6 +491,8 @@ function Explorer(props: {
             dimension={view.dimension}
             from={from}
             fromWhat={fromWhat}
+            sent={sent}
+            onSend={own ? () => void send([{ name: "Marked place", x: spot[0], z: spot[1] }]) : undefined}
             onClose={() => setSpot(undefined)}
             onError={props.onError}
           />
@@ -517,6 +543,18 @@ function Explorer(props: {
             }}
             onError={props.onError}
           />
+          {own && route && (
+            <>
+              <button
+                onClick={() =>
+                  void send(route.stops.map((s, i) => ({ name: `${i + 1}. ${structureNames[s.kind]}`, x: s.x, z: s.z })))
+                }
+              >
+                Send route to minimap
+              </button>
+              {sent && <p role="status">{sent}</p>}
+            </>
+          )}
         </div>
         {panel === "route" ? null : panel === "structures" ? (
           <>

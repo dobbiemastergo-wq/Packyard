@@ -2,7 +2,7 @@
 
 use modwright_core::{
     Error, MapDimension, MapInfo, Place, Places, Result, SeedSearch, SeedView, SeedWorld, Want,
-    WorldTile, find_seed, map_info, map_places, map_spawn, map_tile, nearest_biome,
+    Waypoint, WorldTile, find_seed, map_info, map_places, map_spawn, map_tile, nearest_biome,
     nearest_structure, route_places, save_picture, typed_seed,
 };
 use tauri::{AppHandle, ipc::Response};
@@ -53,6 +53,19 @@ pub async fn create_world(
 ) -> Result<String> {
     let store = app.store.lock().await;
     store.create_world(&pack, &name, &seed, large, creative)
+}
+
+/// Returns how many places weren't in the minimap yet.
+#[tauri::command]
+pub async fn send_waypoints(
+    app: App<'_>,
+    pack: String,
+    world: String,
+    dimension: MapDimension,
+    places: Vec<Waypoint>,
+) -> Result<usize> {
+    let store = app.store.lock().await;
+    store.send_waypoints(&pack, &world, dimension, &places)
 }
 
 /// With a world of the player's, what it already has shows as it really is.
