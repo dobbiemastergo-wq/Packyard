@@ -116,6 +116,16 @@ Open one of your own worlds to friends anywhere, without a server. Add them once
 
 This uses [e4mc](https://modrinth.com/mod/e4mc), a free mod by someone else, and the connection runs through e4mc's servers. It works from Minecraft 1.17, in packs with a mod loader. On 1.17 it can't be locked to your friends, so anyone with the address can try to join. Friends need the same mods, which you can send them with a code.
 
+## Tools for building and playing
+
+<img src="docs/img/tools.webp" width="640" alt="The Tools page: a seed map, a world map, and tools for building, for survival and for commands.">
+
+- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like.
+- **World map:** look around one of your worlds from above, without starting the game.
+- **Schematic preview and material list:** turn a build around, look inside it, and see how many stacks and shulker boxes it needs.
+- **Circles and domes,** layer by layer, and **map art** from a picture, saved as a schematic.
+- **Nether portals** that link, the cheapest order to use the anvil, and `/give` and `/summon` commands without typing them.
+
 ## Your colours
 
 <img src="docs/img/light.webp" width="720" alt="Packyard's library in the light theme, with blue buttons.">
@@ -125,7 +135,9 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 ## Everything else
 
 **Making packs**
-- Fabric, NeoForge, Forge and Quilt packs, or Minecraft without mods. Snapshots too, if you ask for them.
+- Fabric, NeoForge, Forge and Quilt packs, or Minecraft without mods. Snapshots and April Fools versions too, if you ask for them.
+- Choose the exact version of the mod loader.
+- Find add-ons for a mod, and remove helper mods that nothing needs any more.
 - Mods, resource packs and shaders from Modrinth. What a mod needs is added by itself.
 - Copy your packs straight from the Modrinth App, CurseForge, Prism Launcher, MultiMC, ATLauncher or GDLauncher, with their worlds and settings.
 - Your own files: drag them onto a pack.
@@ -145,6 +157,13 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 - Export a server pack for any host, without the mods that only players need. Packyard can also make it ready to host on your own PC.
 
 **Playing**
+- Measure the frame rate of a running game, and see which mods take the most time.
+- Change shaders and resource packs while Minecraft runs.
+- Worlds that changed are backed up before and after playing. Choose how many automatic backups to keep.
+- Save a world as a zip for a friend, or bring back just one area of it from a backup.
+- Browse public servers, and get a link to a log to send to someone who helps you.
+- Minecraft news, and which of your packs can move to a new version.
+- Pin your favourite packs to the top, and use a screenshot as a pack's picture.
 - Play any pack straight from the library, and see how long you have played them all.
 - On a PC with two graphics cards, such as many laptops, Minecraft gets the fast one.
 - A warning when your PC has too little free memory for a pack.
@@ -156,7 +175,7 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 - Keep your packs on another drive.
 
 **Looks**
-- A skin library with a 3D preview and a built-in editor. You add the finished skin in the official launcher.
+- A skin library with ready-made skins, a 3D preview and a built-in editor. You add the finished skin in the official launcher.
 - 38 drawn landscapes for your packs, or your own picture.
 
 Packyard is only a launcher. In-game features such as a HUD come from the mods you install.
