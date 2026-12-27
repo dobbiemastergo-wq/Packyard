@@ -1,18 +1,23 @@
 package packyard.speed;
 
-/** What the game calls for every frame while it is measured. Loaded where all of its code can see it. */
+/**
+ * What the game calls for every frame while it is measured. All of the game's code has to see it,
+ * so it has a jar of its own that only Java's first class loader reads. Fabric refuses a class that
+ * is also on the ordinary class path, which the agent's jar is. Everything here is public, because
+ * the agent is loaded by another loader.
+ */
 public final class Hook {
     private static final int MOST = 1 << 18;
 
-    static volatile boolean on;
+    public static volatile boolean on;
     /** The thread that shows the frames. */
-    static volatile Thread thread;
-    static long[] times;
-    static volatile int count;
+    public static volatile Thread thread;
+    public static long[] times;
+    public static volatile int count;
 
     private Hook() {}
 
-    static void start() {
+    public static void start() {
         times = new long[MOST];
         count = 0;
         thread = null;

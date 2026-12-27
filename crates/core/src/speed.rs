@@ -14,6 +14,8 @@ use tokio::time::Instant;
 use crate::{Error, Result};
 
 const JAR: &[u8] = include_bytes!("../speed/packyard-speed.jar");
+/// Has to be next to the other one, which names it.
+const HOOK: &[u8] = include_bytes!("../speed/packyard-speed-hook.jar");
 /// How long the game may take on top of the measuring itself.
 const EXTRA: Duration = Duration::from_secs(30);
 
@@ -95,16 +97,22 @@ fn program_of(pid: u32) -> Result<PathBuf> {
     program.map(Path::to_path_buf).ok_or_else(gone)
 }
 
-/// The game keeps the file open, so it is only written when it differs.
+/// The game keeps the files open, so they are only written when they differ.
 fn jar() -> Result<PathBuf> {
-    let folder = std::env::temp_dir().join(format!("packyard-speed-{}", JAR.len()));
-    // Java finds the code by this name.
-    let jar = folder.join("packyard-speed.jar");
-    if fs::read(&jar).ok().as_deref() != Some(JAR) {
-        fs::create_dir_all(&folder)?;
-        fs::write(&jar, JAR)?;
+    let name = format!("packyard-speed-{}-{}", JAR.len(), HOOK.len());
+    let folder = std::env::temp_dir().join(name);
+    fs::create_dir_all(&folder)?;
+    // Java finds the code by these names.
+    for (name, code) in [
+        ("packyard-speed-hook.jar", HOOK),
+        ("packyard-speed.jar", JAR),
+    ] {
+        let file = folder.join(name);
+        if fs::read(&file).ok().as_deref() != Some(code) {
+            fs::write(file, code)?;
+        }
     }
-    Ok(jar)
+    Ok(folder.join("packyard-speed.jar"))
 }
 
 /// A path as in a web address, so that no letter in it gets lost on the way.
@@ -219,8 +227,13 @@ mod tests {
 
     #[test]
     fn jar_has_the_code_as_it_is_now() {
-        let mut jar = zip::ZipArchive::new(std::io::Cursor::new(JAR)).unwrap();
-        for name in ["Agent.java", "Attach.java", "Hook.java", "Patch.java"] {
+        for (jar, name) in [
+            (JAR, "Agent.java"),
+            (JAR, "Attach.java"),
+            (JAR, "Patch.java"),
+            (HOOK, "Hook.java"),
+        ] {
+            let mut jar = zip::ZipArchive::new(std::io::Cursor::new(jar)).unwrap();
             let file = Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("speed")
                 .join(name);
