@@ -27,6 +27,7 @@ mod exporting;
 mod favourites;
 mod fitting;
 mod game_settings;
+mod help_file;
 mod importing;
 mod inventory;
 mod land;

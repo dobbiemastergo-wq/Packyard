@@ -29,6 +29,7 @@ mod exporting;
 mod faster;
 mod favourites;
 mod game_settings;
+mod help_file;
 mod history;
 mod importing;
 mod land;
