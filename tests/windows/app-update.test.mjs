@@ -5,7 +5,7 @@
 // It installs Packyard, so it only runs on a build machine.
 
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import * as child from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { homedir } from "node:os";
@@ -15,6 +15,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright-core";
 
 assert.ok(process.env.CI, "This test changes the PC it runs on. Run it on a build machine.");
+
+// A program that never ends would hang the whole run, because nothing else can
+// happen while the test waits for it here.
+const execFileSync = (file, args, options) =>
+  child.execFileSync(file, args, { timeout: 120_000, ...options });
+const { spawn } = child;
 
 const PORT = 9333;
 const POLICY = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
@@ -133,8 +139,9 @@ before(async () => {
 });
 
 after(async () => {
-  await page?.screenshot({ path: join(screenshots, "update-end.png") }).catch(() => {});
-  await browser?.close().catch(() => {});
+  const end = join(screenshots, "update-end.png");
+  await page?.screenshot({ path: end, timeout: 10_000 }).catch(() => {});
+  await Promise.race([browser?.close().catch(() => {}), sleep(10_000)]);
   // PowerShell reports a failure if either of them isn't running.
   powershell(
     "Get-Process modwright, packyard -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0",
@@ -173,7 +180,9 @@ async function close(name) {
   await until("the app to close", () => !running(name));
 }
 
-test("Modwright becomes Packyard, and Packyard updates itself", async (t) => {
+const LIMIT = { timeout: 7 * 60_000 };
+
+test("Modwright becomes Packyard, and Packyard updates itself", LIMIT, async (t) => {
   await t.test("take Modwright's place when installed by hand", async () => {
     install("renamed");
     onlyPackyard();

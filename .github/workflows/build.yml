@@ -174,8 +174,20 @@ jobs:
             target
           key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Install the app and use it like a new player
-        run: node --test tests/windows/first-pack.test.mjs
-        timeout-minutes: 18
+        shell: bash
+        # Into a file: a program the test leaves behind would keep the step's
+        # own output open, and then the step never ends, whatever its limit is.
+        run: |
+          mkdir -p test-screenshots
+          status=0
+          timeout --kill-after=30s 19m node --test --test-force-exit tests/windows/first-pack.test.mjs \
+            > test-screenshots/test.log 2>&1 || status=$?
+          cat test-screenshots/test.log
+          exit $status
+        timeout-minutes: 20
+      - name: Close what the test left open
+        if: always()
+        run: Get-Process packyard, *-setup -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:

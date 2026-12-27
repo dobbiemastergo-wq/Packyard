@@ -72,8 +72,22 @@ jobs:
             NOTES="Made for the update test." node scripts/latest-json.mjs "$version" "$PUBLIC_KEY" http://127.0.0.1:9444
             [ "$version" = "$NEW" ] || mv target/release/bundle/nsis renamed
           done
-      - run: node --test tests/windows/app-update.test.mjs
+      - name: Update the old app, then update it again
+        shell: bash
+        # Into a file: a program the test leaves behind would keep the step's
+        # own output open, and then the step never ends, whatever its limit is.
+        run: |
+          mkdir -p test-screenshots
+          status=0
+          timeout --kill-after=30s 9m node --test --test-force-exit tests/windows/app-update.test.mjs \
+            > test-screenshots/test.log 2>&1 || status=$?
+          cat test-screenshots/test.log
+          exit $status
         timeout-minutes: 10
+      - name: Close what the test left open
+        if: always()
+        shell: pwsh
+        run: Get-Process modwright, packyard, *-setup -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
