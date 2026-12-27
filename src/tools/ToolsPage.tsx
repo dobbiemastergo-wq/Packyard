@@ -5,34 +5,34 @@ import { Circles } from "./Circles";
 import { CommandsPage } from "./CommandsPage";
 import { Enchant } from "./Enchant";
 import { MapArtPage } from "./MapArtPage";
-import { Art } from "./Picture";
 import { Portals } from "./PortalPage";
 import { SeedMap } from "./SeedMap";
+import { ToolIcon } from "./ToolIcon";
 import { WorldMapPage } from "./WorldMapPage";
 import "./tools.css";
 
 type Tool = "seed" | "circles" | "portals" | "enchant" | "commands" | "preview" | "materials" | "mapart" | "world";
 
-const groups: { title: string; tools: { tool: Tool; art: string; name: string; about: string }[] }[] = [
+const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: string; about: string }[] }[] = [
   {
     title: "Building",
     tools: [
-      { tool: "preview", art: "preview", name: "Schematic preview", about: "Turn a build around and look inside it." },
-      { tool: "materials", art: "materials", name: "Material list", about: "How many stacks and shulker boxes a build needs." },
-      { tool: "circles", art: "circles", name: "Circles and domes", about: "Where each block goes, layer by layer." },
-      { tool: "mapart", art: "mapart", name: "Map art", about: "Turn a picture into art on in-game maps." },
+      { tool: "preview", name: "Schematic preview", about: "Turn a build around and look inside it." },
+      { tool: "materials", name: "Material list", about: "How many stacks and shulker boxes a build needs." },
+      { tool: "circles", name: "Circles and domes", about: "Where each block goes, layer by layer." },
+      { tool: "mapart", name: "Map art", about: "Turn a picture into art on in-game maps." },
     ],
   },
   {
     title: "Survival",
     tools: [
-      { tool: "portals", art: "portals", name: "Nether portals", about: "Where to build so two portals link." },
-      { tool: "enchant", art: "enchant", name: "Enchantment planner", about: "The cheapest order to use the anvil." },
+      { tool: "portals", name: "Nether portals", about: "Where to build so two portals link." },
+      { tool: "enchant", name: "Enchantment planner", about: "The cheapest order to use the anvil." },
     ],
   },
   {
     title: "Make your own",
-    tools: [{ tool: "commands", art: "commands", name: "Commands", about: "Build a /give or /summon without typing it." }],
+    tools: [{ tool: "commands", name: "Commands", about: "Build a /give or /summon without typing it." }],
   },
 ];
 
@@ -54,7 +54,7 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
     <main>
       <h1>Tools</h1>
       <div className="tool-card">
-        <Art name="seedmap" />
+        <ToolIcon name="seedmap" />
         <div>
           <h2>Seed map</h2>
           <p>Biomes, structures and slime chunks of your world, or of any seed.</p>
@@ -64,7 +64,7 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
         </button>
       </div>
       <div className="tool-card">
-        <Art name="world" />
+        <ToolIcon name="world" />
         <div>
           <h2>World map</h2>
           <p>Look around a world of yours from above, without starting the game.</p>
@@ -77,7 +77,7 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
           <div className="tool-grid">
             {group.tools.map((t) => (
               <button key={t.tool} className="tool-tile" onClick={() => setOpen(t.tool)}>
-                <Art name={t.art} />
+                <ToolIcon name={t.tool} />
                 <span>
                   <b>{t.name}</b>
                   <small>{t.about}</small>
