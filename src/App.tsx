@@ -13,6 +13,7 @@ import { NewsPage } from "./news/NewsPage";
 import { useReleases } from "./news/versions";
 import { backUpPlayed } from "./history/api";
 import { Logo } from "./icons";
+import { leaving } from "./leave";
 import { Library } from "./Library";
 import type { Viewing } from "./modPage/ModPage";
 import { PackPage } from "./PackPage";
@@ -459,7 +460,7 @@ export function App() {
         />
       )}
       {notice && (
-        <div className={`notice ${notice.bad ? "bad" : ""}`} role={notice.bad ? "alert" : "status"}>
+        <div ref={leaving} className={`notice ${notice.bad ? "bad" : ""}`} role={notice.bad ? "alert" : "status"}>
           <span>{notice.text}</span>
           {notice.action && (
             <button

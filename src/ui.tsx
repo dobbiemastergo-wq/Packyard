@@ -1,7 +1,8 @@
-import { createElement, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { createElement, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Step } from "./api";
 import { isFinishing, stepText } from "./downloads/steps";
 import { Glyph } from "./icons";
+import { leave } from "./leave";
 
 export function Icon({ url, title }: { url: string | null; title: string }) {
   const [broken, setBroken] = useState<string | null>(null);
@@ -68,6 +69,11 @@ export function Dialog(props: {
   }
   useEffect(() => {
     ref.current?.showModal();
+  }, []);
+  // Before React takes it off the page, to show it closing.
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    return () => leave(dialog);
   }, []);
   return (
     <dialog
