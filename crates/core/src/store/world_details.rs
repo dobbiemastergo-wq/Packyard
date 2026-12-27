@@ -89,7 +89,7 @@ fn files_in(folder: &Path, ending: &str) -> Vec<PathBuf> {
 }
 
 /// Since Minecraft 26.1, some parts of `level.dat` have a file of their own.
-fn part(world: &Path, name: &str) -> Option<Nbt> {
+pub(super) fn part(world: &Path, name: &str) -> Option<Nbt> {
     Nbt::read(&part_file(world, name))?.get("data").cloned()
 }
 
