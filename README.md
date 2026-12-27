@@ -120,7 +120,7 @@ This uses [e4mc](https://modrinth.com/mod/e4mc), a free mod by someone else, and
 
 <img src="docs/img/tools.webp" width="640" alt="The Tools page: a seed map, a world map, and tools for building, for survival and for commands.">
 
-- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like. It can find a seed that has what you want near spawn, and send places and routes to Xaero's Minimap.
+- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like. It can find a seed that has what you want near spawn, and send places and routes to Xaero's Minimap. One button makes a new world with the seed you're looking at, for Minecraft 1.18.2 or newer.
 - **World map:** look around one of your worlds from above, without starting the game. It shows where you last died, and you can save it as a picture.
 - **Schematic preview and material list:** turn a build around, look inside it, and see how many stacks and shulker boxes it needs. Tick off what you have collected.
 - **Circles and domes,** layer by layer, and **map art** from a picture, saved as a schematic.
