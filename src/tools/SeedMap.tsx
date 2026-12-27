@@ -21,6 +21,7 @@ import {
 import { useGameIcons } from "./gameIcons";
 import { Art } from "./Picture";
 import { type Camera, CLOSEST, FURTHEST, SeedMapCanvas, type Size } from "./SeedMapCanvas";
+import { type Route, RoutePanel } from "./RoutePanel";
 import { SpotPopup } from "./SpotPopup";
 import { biomeColour, biomeName, hiddenAtFirst, prizes, prizeText, shownUpTo, structureNames, wayTo } from "./words";
 
@@ -156,7 +157,7 @@ function Explorer(props: {
   const [hidden, setHidden] = useState(() => remembered("seed-map-hidden", hiddenAtFirst));
   const visitedKey = `seed-map-visited ${view.seed}`;
   const [visited, setVisited] = useState(() => remembered(visitedKey, []));
-  const [panel, setPanel] = useState<"structures" | "biomes">("structures");
+  const [panel, setPanel] = useState<"structures" | "biomes" | "route">("structures");
   const [found, setFound] = useState<Places>({ places: [], slime: [] });
   const [spawn, setSpawn] = useState<Point>();
   const [picked, setPicked] = useState<Place>();
@@ -169,6 +170,7 @@ function Explorer(props: {
   const [explored, setExplored] = useState<Point[]>([]);
   const [own] = useState(props.world);
   const [sought, setSought] = useState("");
+  const [route, setRoute] = useState<Route>();
 
   useEffect(() => {
     seedInfo(view.minecraft).then(setInfo, props.onError);
@@ -188,6 +190,7 @@ function Explorer(props: {
     setPicked(undefined);
     setSpot(undefined);
     setOnly(null);
+    setRoute(undefined);
     if (view.dimension === "overworld") seedSpawn(view).then(setSpawn, () => {});
   }, [view]);
 
@@ -309,6 +312,11 @@ function Explorer(props: {
     ...(view.dimension === "overworld" && spawn
       ? [{ key: "spawn", at: spawn, content: <span className="spawn">Spawn</span> }]
       : []),
+    ...(route?.stops.map((stop, i) => ({
+      key: `stop ${i}`,
+      at: [stop.x, stop.z] as Point,
+      content: <span className="stop">{i + 1}</span>,
+    })) ?? []),
     ...(you ? [{ key: "you", at: you, content: <span className="you">You</span> }] : []),
     ...(spot ? [{ key: "spot", at: spot, content: <span className="spot" /> }] : []),
   ];
@@ -328,6 +336,7 @@ function Explorer(props: {
         colours={colours}
         only={only}
         slime={slimeShown ? found.slime : []}
+        route={route && [route.start, ...route.stops.map((s): Point => [s.x, s.z])]}
         markers={markers}
         onPoint={(at, biome) => setPointed({ at, biome })}
         onPick={(at) => (setPicked(undefined), setSpot(at))}
@@ -453,8 +462,45 @@ function Explorer(props: {
           <button aria-pressed={panel === "biomes"} onClick={() => setPanel("biomes")}>
             Biomes
           </button>
+          <button aria-pressed={panel === "route"} onClick={() => setPanel("route")}>
+            Route
+          </button>
         </div>
-        {panel === "structures" ? (
+        {/* Kept while other panels show, so that it remembers what was asked. */}
+        <div hidden={panel !== "route"}>
+          <RoutePanel
+            view={view}
+            choices={[
+              ...structures.flatMap((s) => (prizes[s.kind] ? [{ name: prizes[s.kind].name, kind: s.kind, prize: true }] : [])),
+              ...structures.map((s) => ({ name: structureNames[s.kind], kind: s.kind, prize: false })),
+            ]}
+            icons={icons}
+            from={spot ?? from}
+            fromWhat={spot ? "the point you right-clicked" : fromWhat}
+            visited={(p) => visited.includes(id({ ...p, prize: null }))}
+            route={route}
+            onRoute={(made) => {
+              setRoute(made);
+              if (!made) return;
+              setSpot(undefined);
+              setPicked(undefined);
+              // All of it in view.
+              const xs = [made.start[0], ...made.stops.map((s) => s.x)];
+              const zs = [made.start[1], ...made.stops.map((s) => s.z)];
+              const wide = (all: number[], pixels: number) => (Math.max(...all) - Math.min(...all)) / (pixels * 0.8 || 1);
+              const middle = (all: number[]) => (Math.max(...all) + Math.min(...all)) / 2;
+              const fit = Math.max(wide(xs, size.width), wide(zs, size.height), 3);
+              setCamera({ x: middle(xs), z: middle(zs), zoom: Math.min(fit, FURTHEST) });
+            }}
+            onStop={(stop) => {
+              setCamera({ x: stop.x, z: stop.z, zoom: Math.min(camera.zoom, 4) });
+              setSpot(undefined);
+              setPicked({ kind: stop.kind, x: stop.x, z: stop.z });
+            }}
+            onError={props.onError}
+          />
+        </div>
+        {panel === "route" ? null : panel === "structures" ? (
           <>
             <div className="all-none">
               <span>Click to show or hide</span>

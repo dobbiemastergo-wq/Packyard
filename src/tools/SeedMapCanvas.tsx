@@ -32,6 +32,8 @@ interface Props {
   /** Grey out all other biomes. */
   only: number | null;
   slime: Point[];
+  /** The points of a planned trip, to draw a line through. */
+  route?: Point[];
   markers: { key: string; at: Point; place?: Place; content: ReactNode }[];
   /** The block and biome under the mouse. */
   onPoint: (at: Point, biome: number | undefined) => void;
@@ -151,7 +153,21 @@ export function SeedMapCanvas(props: Props) {
       context.strokeRect(left, top, side, side);
     }
     drawEdge(context);
-  }, [view, camera, size, colours, only, slime, explored, drawn]);
+    drawRoute(context);
+  }, [view, camera, size, colours, only, slime, explored, drawn, props.route?.join()]);
+
+  /** A line with a dark edge, so that it shows on any biome. */
+  function drawRoute(context: CanvasRenderingContext2D) {
+    if (!props.route) return;
+    context.beginPath();
+    for (const point of props.route) context.lineTo(...toScreen(point));
+    context.lineJoin = "round";
+    for (const [width, colour] of [[6, "black"], [3, "white"]] as const) {
+      context.lineWidth = width;
+      context.strokeStyle = colour;
+      context.stroke();
+    }
+  }
 
   /** A dashed line where the chunks of the world end. */
   function drawEdge(context: CanvasRenderingContext2D) {

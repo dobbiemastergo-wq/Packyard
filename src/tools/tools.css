@@ -47,6 +47,15 @@
 .marker .place.picked { border: 3px solid var(--mark); }
 .marker .place .prize { position: absolute; right: -7px; bottom: -7px; pointer-events: none; }
 .marker .place .prize .art, .marker .place .prize .art.game { width: 20px; height: 20px; }
+.marker .stop { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 2px solid var(--back); border-radius: 10px; background: var(--mark); color: var(--back); font-size: var(--small); font-weight: 700; translate: -100% -100%; pointer-events: none; z-index: 1; }
+.route form { display: grid; grid-template-columns: 72px 1fr; gap: 6px; margin: 12px 0 0; }
+.route form input, .route form select { width: 100%; min-width: 0; }
+.route form button { grid-column: 1 / -1; justify-content: center; }
+.route ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.route li button { justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; background: none; text-align: left; }
+.route li button.visited { opacity: 0.45; }
+.route li b { min-width: 20px; }
+.route li small { display: block; color: var(--muted); }
 .marker .place.visited { opacity: 0.45; }
 .marker .spawn, .marker .you { font-size: var(--small); font-weight: 600; color: var(--text); text-shadow: 0 0 3px var(--back), 0 0 3px var(--back), 0 0 3px var(--back); white-space: nowrap; pointer-events: none; text-align: center; translate: -50% -6px; }
 .marker .you::before, .marker .spawn::before { content: ""; display: block; width: 8px; height: 8px; margin: 0 auto 2px; border: 2px solid var(--back); border-radius: 50%; background: var(--mark); }
