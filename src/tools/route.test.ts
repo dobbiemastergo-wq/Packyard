@@ -24,3 +24,12 @@ it("is shorter than always walking to the nearest", () => {
   const places = [at(10), at(-12), at(22), at(-30), at(34), at(-50)];
   expect(lengthOf(start, planRoute(start, places, 6))).toBeCloseTo(118);
 });
+
+it("counts the way home when asked to", () => {
+  // Further out on the one side, but two close by on either side make a longer trip home.
+  const places = [at(100), at(-110), at(230)];
+  expect(planRoute(start, places, 2).map((s) => s.x)).toEqual([100, 230]);
+  const home = planRoute(start, places, 2, true);
+  expect(home.map((s) => s.x).sort((a, b) => a - b)).toEqual([-110, 100]);
+  expect(lengthOf(start, home, true)).toBeCloseTo(420);
+});
