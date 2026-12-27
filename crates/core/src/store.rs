@@ -101,7 +101,7 @@ pub use removing::{PlayedWorld, Removal};
 pub use repairing::{Broken, Problem, Repaired};
 pub use schematics::{CopyTarget, Schematic};
 pub use screenshots::{PackScreenshot, Screenshot};
-pub use seed_map::{Position, SeedWorld};
+pub use seed_map::{Death, Position, SeedWorld};
 pub(crate) use servers::plain;
 pub use servers::{RecentServer, Server};
 pub use settings::{Cover, PackSettingsPage};

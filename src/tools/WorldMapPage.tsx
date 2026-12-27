@@ -54,6 +54,9 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
   const tiles = useRef(new Map<string, Tile | null>());
   const drag = useRef<{ x: number; y: number; from: [number, number] }>(undefined);
   const world = worlds?.[index];
+  const death = world?.death;
+  /** Where to go once the dimension has changed. */
+  const goTo = useRef<[number, number]>(undefined);
   const bpp = zooms[zoom];
   const step = Math.max(1, Math.ceil(bpp));
   const span = CELLS * step;
@@ -67,9 +70,12 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
   // Starts where the player was.
   useEffect(() => {
     const at = world?.player?.dimension === dimension ? world.player : undefined;
-    setMiddle(at ? [at.x, at.z] : [0, 0]);
+    setMiddle(goTo.current ?? (at ? [at.x, at.z] : [0, 0]));
+    goTo.current = undefined;
     setSpot(undefined);
-  }, [world, dimension]);
+    // Not when the worlds are read again, which would move the map.
+    // eslint-disable-next-line
+  }, [world?.pack_id, world?.folder, dimension]);
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;
@@ -149,6 +155,25 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
     const block = tile?.blocks[at];
     setUnder(`X ${x}, Z ${z}` + (tile && block ? ` · ${blockName(tile.palette[block])} at Y ${tile.heights[at]}` : ""));
   };
+  const showDeath = () => {
+    if (!death) return;
+    if (death.dimension === dimension) return setMiddle([death.x, death.z]);
+    goTo.current = [death.x, death.z];
+    setDimension(death.dimension);
+  };
+  /** Draws what was built or explored since, and finds a new death. */
+  const refresh = () => {
+    tiles.current.clear();
+    setLoaded((n) => n + 1);
+    seedWorlds().then((all) => {
+      setWorlds(all);
+      const same = all.findIndex((w) => w.pack_id === world!.pack_id && w.folder === world!.folder);
+      setIndex(Math.max(0, same));
+    }, props.onError);
+  };
+  // Where the death is in the window, when this dimension is its own.
+  const grave =
+    death?.dimension === dimension ? { left: (death.x - left) / bpp, top: (death.z - top) / bpp } : undefined;
   const closer = (by: number) => setZoom((z) => Math.min(zooms.length - 1, Math.max(0, z + by)));
 
   return (
@@ -178,13 +203,12 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
             <button aria-label="Zoom out" disabled={zoom === zooms.length - 1} onClick={() => closer(1)}>
               −
             </button>
-            <button
-              className="quiet"
-              onClick={() => {
-                tiles.current.clear();
-                setLoaded((n) => n + 1);
-              }}
-            >
+            {death && (
+              <button onClick={showDeath}>
+                Last death: {death.x}, {death.y}, {death.z} · {dimensions.find(([each]) => each === death.dimension)![1]}
+              </button>
+            )}
+            <button className="quiet" onClick={refresh}>
               Refresh
             </button>
             <span className="seed-hint">{under || "Only places you have been are shown."}</span>
@@ -211,6 +235,11 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
             onPointerUp={() => (drag.current = undefined)}
           >
             <canvas ref={canvas} />
+            {grave && (
+              <div className="marker" style={grave}>
+                <span className="died">You died here</span>
+              </div>
+            )}
             {spot && (
               <>
                 <div className="marker" style={{ left: (spot[0] - left) / bpp, top: (spot[1] - top) / bpp }}>
