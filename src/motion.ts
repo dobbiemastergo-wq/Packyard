@@ -122,8 +122,8 @@ function closeDialog(dialog: HTMLDialogElement) {
 /** A copy that only shows: nothing finds it or can use it. */
 function still(element: HTMLElement) {
   const copy = element.cloneNode(true) as HTMLElement;
-  for (const part of [copy, ...copy.querySelectorAll("[id], [name], [role], [aria-label]")]) {
-    for (const name of ["id", "name", "role", "aria-label"]) part.removeAttribute(name);
+  for (const part of [copy, ...copy.querySelectorAll("[id], [name]")]) {
+    for (const name of ["id", "name"]) part.removeAttribute(name);
   }
   copy.classList.add("leaving");
   copy.inert = true;
