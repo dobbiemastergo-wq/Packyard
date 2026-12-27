@@ -22,7 +22,7 @@ import { useGameIcons } from "./gameIcons";
 import { Art } from "./Picture";
 import { type Camera, CLOSEST, FURTHEST, SeedMapCanvas, type Size } from "./SeedMapCanvas";
 import { SpotPopup } from "./SpotPopup";
-import { biomeColour, biomeName, hiddenAtFirst, structureNames, wayTo } from "./words";
+import { biomeColour, biomeName, hiddenAtFirst, shownUpTo, structureNames, wayTo } from "./words";
 
 const dimensions: [Dimension, string][] = [
   ["overworld", "Overworld"],
@@ -30,10 +30,6 @@ const dimensions: [Dimension, string][] = [
   ["end", "End"],
 ];
 const versions = ["26.4", "26.3", "26.2", "26.1", "1.21.11", "1.21.8", "1.21.4", "1.21.1", "1.20.6", "1.19.4", "1.18.2", "1.16.5", "1.12.2"];
-/** Structures show while the squares they are tried in are at least this wide, in pixels. */
-const WIDE_ENOUGH = 40;
-/** For those tried in every chunk, but found in few: how far out they still show. */
-const EVERY_CHUNK: Record<string, number> = { mineshaft: 3, treasure: 3, geode: 1 };
 const START: Camera = { x: 0, z: 0, zoom: 3 };
 
 const remembered = (key: string, otherwise: string[]): string[] => {
@@ -203,17 +199,12 @@ function Explorer(props: {
     return all;
   }, [info]);
 
-  // Strongholds are far apart, so they show at any distance.
-  const near = structures.filter(
-    (s) =>
-      !hidden.includes(s.kind) &&
-      (s.kind === "stronghold" || camera.zoom <= (EVERY_CHUNK[s.kind] ?? s.spacing / WIDE_ENOUGH)),
-  );
+  const near = structures.filter((s) => !hidden.includes(s.kind) && camera.zoom <= shownUpTo(s.kind));
   const slimeShown = view.dimension === "overworld" && !hidden.includes("slime");
-  const kinds = [...near.map((s) => s.kind), ...(slimeShown && camera.zoom <= 2 ? ["slime"] : [])];
+  const kinds = [...near.map((s) => s.kind), ...(slimeShown && camera.zoom <= shownUpTo("slime") ? ["slime"] : [])];
   const tooFar = structures.filter((s) => !hidden.includes(s.kind) && !near.includes(s));
   // Named when there are few, so that it's clear why one doesn't show.
-  const tooFarNames = tooFar.length > 3 ? "all structures" : tooFar.map((s) => structureNames[s.kind].toLowerCase()).join(", ");
+  const tooFarNames = tooFar.length > 3 ? "more structures" : tooFar.map((s) => structureNames[s.kind].toLowerCase()).join(", ");
   const wanted = kinds.join();
 
   useEffect(() => {
