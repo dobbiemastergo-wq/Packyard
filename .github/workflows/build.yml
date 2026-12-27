@@ -122,10 +122,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri mesa-vulkan-drivers
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libegl1 libegl-mesa0 mesa-vulkan-drivers
       - run: xvfb-run -a -s "-screen 0 1280x720x24" cargo test -p modwright-core --locked live_real_game -- --ignored --nocapture
         env:
           PACKYARD_GAME: ${{ matrix.minecraft }}
+          # Newer versions find no way to draw on a screen like this through GLX.
+          SDL_VIDEO_FORCE_EGL: 1
           CARGO_PROFILE_DEV_DEBUG: 0
 
   app:

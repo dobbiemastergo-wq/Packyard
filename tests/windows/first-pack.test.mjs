@@ -228,7 +228,6 @@ test("a new player can make, play, stop and keep a pack", async (t) => {
     assert.equal(readFileSync(setting, "utf8"), "brought along");
     // The other tests start without it.
     rmSync(theirPack, { recursive: true });
-    await button("Open pack").click();
     await button("Delete").click();
     await button("Delete pack").click();
     await until("that pack to be deleted", () => packIds().length === 0);
