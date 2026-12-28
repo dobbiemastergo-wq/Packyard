@@ -173,11 +173,16 @@ function closeDialog(dialog: HTMLDialogElement) {
 }
 
 /** A copy that only shows: nothing finds it or can use it. */
-function still(element: HTMLElement) {
+export function still(element: HTMLElement) {
   const copy = element.cloneNode(true) as HTMLElement;
-  for (const part of [copy, ...copy.querySelectorAll("[id], [name]")]) {
-    for (const name of ["id", "name"]) part.removeAttribute(name);
+  for (const part of [copy, ...copy.querySelectorAll("[id], [name], [for], [aria-label], [aria-labelledby]")]) {
+    for (const name of ["id", "name", "for", "aria-label", "aria-labelledby"]) {
+      part.removeAttribute(name);
+    }
   }
+  // A copy forgets what was chosen in a list, and would show the first choice on its way out.
+  const lists = element.querySelectorAll("select");
+  copy.querySelectorAll("select").forEach((list, at) => (list.value = lists[at]!.value));
   copy.classList.add("leaving");
   copy.inert = true;
   copy.ariaHidden = "true";

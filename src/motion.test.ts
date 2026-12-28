@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest";
-import { wayOf } from "./motion";
+import { still, wayOf } from "./motion";
 
 test("goes the way of the tab or the back button", () => {
   document.body.innerHTML = `
@@ -12,4 +12,12 @@ test("goes the way of the tab or the back button", () => {
   expect(wayOf(document.querySelector(".tabs span"))).toBe("right");
   expect(wayOf(document.querySelector(".back"))).toBe("left");
   expect(wayOf(document.querySelector(".other"))).toBe("");
+});
+
+test("what leaves keeps its choices and can't be found", () => {
+  document.body.innerHTML = `<div><select aria-label="Difficulty"><option>Peaceful</option><option>Hard</option></select></div>`;
+  document.querySelector("select")!.value = "Hard";
+  const copy = still(document.querySelector("div")!);
+  expect(copy.querySelector("select")!.value).toBe("Hard");
+  expect(copy.querySelector("[aria-label]")).toBeNull();
 });
