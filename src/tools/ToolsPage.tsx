@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BannerPage } from "./BannerPage";
 import { BuildPage } from "./BuildPage";
 import type { Build } from "./builds";
 import { Circles } from "./Circles";
@@ -11,7 +12,7 @@ import { ToolIcon } from "./ToolIcon";
 import { WorldMapPage } from "./WorldMapPage";
 import "./tools.css";
 
-type Tool = "seed" | "circles" | "portals" | "enchant" | "commands" | "preview" | "materials" | "mapart" | "world";
+type Tool = "seed" | "circles" | "portals" | "enchant" | "commands" | "banner" | "preview" | "materials" | "mapart" | "world";
 
 const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: string; about: string }[] }[] = [
   {
@@ -32,7 +33,10 @@ const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: strin
   },
   {
     title: "Make your own",
-    tools: [{ tool: "commands", name: "Commands", about: "Build a /give or /summon without typing it." }],
+    tools: [
+      { tool: "banner", name: "Banner designer", about: "See it on a banner and a shield, and how to craft it." },
+      { tool: "commands", name: "Commands", about: "Build a /give or /summon without typing it." },
+    ],
   },
 ];
 
@@ -42,6 +46,7 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
   const [build, setBuild] = useState<Build | null>(null);
   const back = () => setOpen(null);
   if (open === "seed") return <SeedMap onBack={back} onError={props.onError} />;
+  if (open === "banner") return <BannerPage onBack={back} onError={props.onError} />;
   if (open === "circles") return <Circles onBack={back} />;
   if (open === "portals") return <Portals onBack={back} />;
   if (open === "enchant") return <Enchant onBack={back} />;

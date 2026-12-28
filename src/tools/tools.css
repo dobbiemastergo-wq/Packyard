@@ -142,3 +142,31 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
 .tool-card + .tool-card { margin-top: 14px; }
 .world-map { height: max(460px, calc(100vh - 290px)); cursor: grab; touch-action: none; }
 .marker .spot { display: block; width: 14px; height: 14px; border: 3px solid var(--mark); border-radius: 50%; box-shadow: 0 0 0 2px var(--back); translate: -50% -50%; pointer-events: none; }
+
+.banner-split { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; margin-top: 16px; }
+.banner-shown { position: sticky; top: 72px; display: flex; align-items: flex-end; gap: 24px; }
+.banner-shown figure { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0; }
+.banner-shown figcaption { color: var(--muted); font-size: var(--small); }
+.pixels { flex: none; image-rendering: pixelated; }
+.dye-row { display: grid; grid-template-columns: repeat(8, max-content); gap: 4px; }
+.dye-row button, .pattern-grid button { display: grid; place-items: center; min-height: 0; padding: 4px; border: 1px solid var(--edge); border-radius: var(--round-s); background: var(--raised); }
+.dye-row button[aria-pressed="true"], .pattern-grid button[aria-pressed="true"] { border-color: var(--mark); box-shadow: 0 0 0 1px var(--mark); }
+.dye-row i { width: 28px; height: 28px; }
+.pattern-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: 12px; }
+.pattern-grid button { padding: 6px 0; }
+.banner-layers { margin: 0 0 14px; padding: 0; list-style: none; }
+.banner-layers li { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-top: 1px solid var(--edge); }
+.banner-layers li > button:first-child { flex: 1; justify-content: flex-start; gap: 12px; text-align: left; }
+.banner-layers li > button:first-child[aria-pressed="true"] { border-color: var(--mark); }
+.craft-step { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--edge); }
+.craft-step p { flex: 1 1 200px; margin: 0; }
+.craft-step small { display: block; color: var(--muted); font-size: var(--small); }
+.slots { display: grid; grid-template-columns: repeat(var(--across), 40px); gap: 2px; }
+.slot { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: var(--round-s); background: var(--raised); }
+.slot img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.craft-arrow { color: var(--muted); }
+.banner-split .tool-command + .tool-command { margin-top: 8px; }
+@media (max-width: 900px) {
+  .banner-split { grid-template-columns: minmax(0, 1fr); }
+  .banner-shown { position: static; justify-content: center; }
+}
