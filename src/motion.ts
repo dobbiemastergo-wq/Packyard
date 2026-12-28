@@ -134,11 +134,11 @@ export function wayOf(target: EventTarget | null): Way {
 const title = () => document.querySelector("main h1")?.textContent ?? "";
 
 /** Sets the side that what comes next is on. */
-function aim(way: Way) {
+function aim(way: Way, hurry = true) {
   const root = document.documentElement;
   if ((root.dataset.way ?? "") === way) return;
   // What is still on its way arrives first, or it would jump to the other side.
-  for (const moving of document.getAnimations?.() ?? []) {
+  for (const moving of hurry ? (document.getAnimations?.() ?? []) : []) {
     if (["arrive", "deal"].includes((moving as CSSAnimation).animationName)) moving.finish();
   }
   root.dataset.way = way;
@@ -151,7 +151,8 @@ function turn(event: Event) {
   const was = title();
   // A click that opened another page, which only shows once it is there.
   setTimeout(() => {
-    if (title() !== was) aim("right");
+    // What is there now has only just set off, so it isn't hurried.
+    if (title() !== was) aim("right", false);
   });
 }
 
@@ -223,11 +224,13 @@ function closing(element: HTMLElement) {
 const STILL = ".bar, main, dialog, [popover], option, canvas, .marker, .leaving";
 
 /** Anything else that turns up, such as a button or a line of text, slides in from the side. */
-function popsUp(node: HTMLElement) {
+/** `changing` is for what was there already, so styles.css does not move it again. */
+function popsUp(node: Element, changing = false) {
   if (!document.body.contains(node) || node.closest(".marker, .leaving") || node.matches(STILL)) return false;
   if (node.querySelector("dialog")) return false;
   // Not twice: not what styles.css moves, nor what comes along with something that moves.
-  if (getComputedStyle(node).animationName !== "none") return false;
+  if (!changing && getComputedStyle(node).animationName !== "none") return false;
+  if (node.getAnimations().some((a) => a.playState === "running")) return false;
   for (let around = node.parentElement; around; around = around.parentElement) {
     if (around.getAnimations().some((a) => a.playState === "running")) return false;
   }
@@ -235,20 +238,69 @@ function popsUp(node: HTMLElement) {
 }
 
 /** Slides in from a little to the right. What it has of its own stays. */
-const slip = (element: HTMLElement) =>
+const slip = (element: Element) =>
   element.animate([{ opacity: 0, translate: "24px 0", offset: 0 }], { duration: TIME, easing: EASE });
 
+/** When each part last changed, to tell a change from something that keeps changing. */
+const changedAt = new WeakMap<Element, number>();
+const KEEPS = 600;
+
+/** A word, a number, a drawing or a picture that became something else slides in anew. */
+export function changed(records: Pick<MutationRecord, "type" | "target" | "addedNodes">[]) {
+  const parts = new Set<Element>();
+  for (const { type, target, addedNodes } of records) {
+    const element = target instanceof Element ? target : target.parentElement;
+    if (!element) continue;
+    // What is drawn as a whole moves as a whole.
+    const drawing = element.closest("svg");
+    if (drawing) {
+      if (type !== "attributes") parts.add(drawing);
+    } else if (type === "childList") {
+      if ([...addedNodes].some((node) => node.nodeType === Node.TEXT_NODE)) parts.add(element);
+    } else {
+      parts.add(element);
+    }
+  }
+  const now = performance.now();
+  for (const part of parts) {
+    const last = changedAt.get(part) ?? -KEEPS;
+    changedAt.set(part, now);
+    if (now - last >= KEEPS && moves() && popsUp(part, true)) slip(part);
+  }
+}
+
+/** Only appears: for what has its own place on a map, which must not be seen to move. */
+const fade = (element: Element) =>
+  element.animate([{ opacity: 0, offset: 0 }], { duration: SLIDE, easing: EASE });
+
+/** For what is painted anew, which nothing above can see. A map stays where it is. */
+export function redrawn(canvas: Element, map = false) {
+  const last = changedAt.get(canvas) ?? -KEEPS;
+  const now = performance.now();
+  changedAt.set(canvas, now);
+  if (now - last >= KEEPS && moves()) (map ? fade : slip)(canvas);
+}
+
 function opening(node: Node) {
-  if (!(node instanceof HTMLElement) || !node.isConnected || !moves()) return;
-  if (node.matches(PANELS)) {
+  if (!(node instanceof HTMLElement || node instanceof SVGSVGElement) || !node.isConnected) return;
+  if (!moves()) return;
+  if (node instanceof HTMLElement && node.matches(PANELS)) {
     const move = frames(node);
     node.animate(move, { duration: time(move), easing: EASE });
+  } else if (node instanceof HTMLElement && node.matches(".marker")) {
+    fade(node);
   } else if (popsUp(node)) {
     slip(node);
   }
 }
 
 export function startMotion() {
+  new MutationObserver(changed).observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributeFilter: ["src"],
+  });
   // A picture shows up when it has loaded, which is often after what it is in.
   window.addEventListener(
     "load",

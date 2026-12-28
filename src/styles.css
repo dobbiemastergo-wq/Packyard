@@ -501,7 +501,8 @@ input.colour-hue {
   /* What starts off to the side must not make the window scroll that way. */
   body { overflow-x: clip; }
   /* Nor what comes from below, which slides out from under the lower edge of the page. */
-  main { min-height: calc(100vh - 80px); overflow-y: clip; }
+  /* Only the outer one: a tool has its own inside it. */
+  #root > main { min-height: calc(100vh - 80px); overflow-y: clip; }
   dialog { overflow-x: hidden; }
   main > *, .page-tabs ~ * { animation: arrive 0.32s var(--glide) backwards; }
   .grid > *, .list > li { animation: arrive 0.32s var(--glide) backwards; }

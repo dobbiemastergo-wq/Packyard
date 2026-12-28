@@ -6,6 +6,7 @@ import { blockName } from "./builds";
 import { dataUrl } from "./dataUrl";
 import { SpotPopup } from "./SpotPopup";
 import { ToolHead } from "./ToolHead";
+import { redrawn } from "../motion";
 import { pictureOf } from "./worldPicture";
 
 /** Cells on each side of a tile, as the app's core cuts them. */
@@ -81,6 +82,11 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
     setSaved("");
     // Not when the worlds are read again, which would move the map.
     // eslint-disable-next-line
+  }, [world?.pack_id, world?.folder, dimension]);
+
+  // Another world or dimension is another map.
+  useEffect(() => {
+    if (canvas.current) redrawn(canvas.current, true);
   }, [world?.pack_id, world?.folder, dimension]);
   useLayoutEffect(() => {
     const element = box.current;
