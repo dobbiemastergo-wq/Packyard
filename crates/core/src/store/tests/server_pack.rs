@@ -497,12 +497,8 @@ async fn live_open_a_new_world() {
         unzip(&zip, &folder);
 
         let saves = store.game_folder(&pack.id).unwrap().join("saves");
-        fs::create_dir_all(folder.join("world")).unwrap();
-        fs::copy(
-            saves.join(&made).join("level.dat"),
-            folder.join("world/level.dat"),
-        )
-        .unwrap();
+        // All of it: 26.1 and newer keep the seed in a file of its own.
+        copy_folder(&saves.join(&made), &folder.join("world"));
         fs::write(folder.join("eula.txt"), "eula=true\n").unwrap();
 
         // Anything that needs the world can't be typed this early, so the seed is read

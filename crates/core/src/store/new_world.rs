@@ -1,14 +1,18 @@
-//! A new world with a chosen seed. Only `level.dat` is written; Minecraft makes the
+//! A new world with a chosen seed. Only what says so is written; Minecraft makes the
 //! rest, and picks the spawn point, when the world is first opened.
 
-use std::fs;
+use std::{fs, path::Path};
 
 use super::{Store, backups::WORLDS, worlds::free_name};
 use crate::{Error, Result, join::can_open, nbt, paths::file_name_for, versions};
 
-/// The file is written as this version of the game would, and newer ones bring it up
+/// The world is written as this version of the game would, and newer ones bring it up
 /// to date themselves. Older ones would not understand it.
 const WRITTEN_FOR: (&str, i32) = ("1.18.2", 2975);
+/// Minecraft 26.1 and newer keep worlds another way, and ask two questions before
+/// opening one written for an older version. So their worlds are written for the last
+/// of these that is not newer than the pack. 26.2 changed the files once more.
+const SPLIT_FOR: [(&str, i32); 2] = [("26.2", 4903), ("26.1", 4786)];
 /// The version of the world format, unchanged since Minecraft 1.3.
 const FORMAT: i32 = 19133;
 
@@ -64,7 +68,7 @@ fn dimension(name: &str, settings: &str, biomes: &[Vec<u8>], seed: i64) -> Vec<u
     )
 }
 
-fn level(name: &str, seed: i64, large: bool, creative: bool) -> Vec<u8> {
+fn dimensions(seed: i64, large: bool) -> Vec<u8> {
     let multi = |preset: &str| {
         [
             text("type", "minecraft:multi_noise"),
@@ -76,7 +80,7 @@ fn level(name: &str, seed: i64, large: bool, creative: bool) -> Vec<u8> {
     } else {
         "minecraft:overworld"
     };
-    let dimensions = group(
+    group(
         "dimensions",
         &[
             dimension(
@@ -98,29 +102,86 @@ fn level(name: &str, seed: i64, large: bool, creative: bool) -> Vec<u8> {
                 seed,
             ),
         ],
-    );
-    let data = group(
-        "Data",
-        &[
-            int("DataVersion", WRITTEN_FOR.1),
-            int("version", FORMAT),
-            text("LevelName", name),
-            int("GameType", i32::from(creative)),
-            byte("allowCommands", creative),
-            // The game then looks for a good place to start.
-            byte("initialized", false),
-            group(
-                "WorldGenSettings",
-                &[
-                    long("seed", seed),
-                    byte("generate_features", true),
-                    byte("bonus_chest", false),
-                    dimensions,
-                ],
-            ),
-        ],
-    );
-    group("", &[data])
+    )
+}
+
+/// The files of a new world, by where they go in its folder. `split` is for Minecraft
+/// 26.1 and newer, and says which version to write them for.
+fn files(
+    name: &str,
+    seed: i64,
+    large: bool,
+    creative: bool,
+    split: Option<(&str, i32)>,
+) -> Vec<(&'static str, Vec<u8>)> {
+    let version = split.unwrap_or(WRITTEN_FOR).1;
+    let mut data = vec![
+        int("DataVersion", version),
+        int("version", FORMAT),
+        text("LevelName", name),
+        int("GameType", i32::from(creative)),
+        byte("allowCommands", creative),
+        // The game then looks for a good place to start.
+        byte("initialized", false),
+    ];
+    if let Some((release, _)) = split {
+        // Without this, 26.1 and newer take the world for one from before them.
+        data.push(group(
+            "Version",
+            &[
+                int("Id", version),
+                text("Name", release),
+                text("Series", "main"),
+                byte("Snapshot", false),
+            ],
+        ));
+        // What Packyard looks for when it changes the difficulty of a world kept this way.
+        data.push(group(
+            "difficulty_settings",
+            &[
+                text("difficulty", "normal"),
+                byte("hardcore", false),
+                byte("locked", false),
+            ],
+        ));
+    }
+    let generation = |structures: &str| {
+        [
+            long("seed", seed),
+            byte(structures, true),
+            byte("bonus_chest", false),
+            dimensions(seed, large),
+        ]
+    };
+    if split.is_none() {
+        data.push(group("WorldGenSettings", &generation("generate_features")));
+        return vec![("level.dat", group("", &[group("Data", &data)]))];
+    }
+    let settings = group("data", &generation("generate_structures"));
+    vec![
+        (
+            "data/minecraft/world_gen_settings.dat",
+            group("", &[settings, int("DataVersion", version)]),
+        ),
+        ("level.dat", group("", &[group("Data", &data)])),
+    ]
+}
+
+fn split_for(minecraft: &str) -> Option<(&'static str, i32)> {
+    SPLIT_FOR
+        .into_iter()
+        .find(|(release, _)| !versions::is_newer(release, minecraft))
+}
+
+fn write(world: &Path, files: Vec<(&str, Vec<u8>)>) -> Result<()> {
+    for (path, data) in files {
+        let file = world.join(path);
+        if let Some(folder) = file.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        nbt::write_zipped(&file, &data)?;
+    }
+    Ok(())
 }
 
 impl Store {
@@ -154,8 +215,9 @@ impl Store {
         let folder = free_name(&saves, folder);
         let world = saves.join(&folder);
         fs::create_dir(&world)?;
-        let data = level(&name, seed, large, creative);
-        if let Err(error) = nbt::write_zipped(&world.join("level.dat"), &data) {
+        // The world says the pack's own version, which is what the world list shows.
+        let split = split_for(&pack.minecraft).map(|(_, id)| (pack.minecraft.as_str(), id));
+        if let Err(error) = write(&world, files(&name, seed, large, creative, split)) {
             let _ = fs::remove_dir_all(&world);
             return Err(error);
         }
@@ -169,15 +231,31 @@ mod tests {
     use crate::nbt::Nbt;
 
     #[test]
-    fn writes_a_level_that_says_its_seed() {
-        let read = Nbt::parse(&level("Cherry", -42, true, false)).unwrap();
-        let data = read.get("Data").unwrap();
-        assert_eq!(data.text("LevelName"), Some("Cherry"));
-        let settings = data.get("WorldGenSettings").unwrap();
-        assert_eq!(settings.number("seed"), Some(-42));
-        let overworld = settings.get("dimensions").unwrap();
-        let overworld = overworld.get("minecraft:overworld").unwrap();
-        let generator = overworld.get("generator").unwrap();
-        assert_eq!(generator.text("settings"), Some("minecraft:large_biomes"));
+    fn writes_each_version_as_it_keeps_worlds() {
+        assert_eq!(split_for("1.21.11"), None);
+        assert_eq!(split_for("26.1.2"), Some(("26.1", 4786)));
+        assert_eq!(split_for("26.4.1"), Some(("26.2", 4903)));
+    }
+
+    #[test]
+    fn writes_a_world_that_says_its_seed() {
+        for split in [None, split_for("26.1")] {
+            let mut files = files("Cherry", -42, true, false, split);
+            let level = Nbt::parse(&files.pop().unwrap().1).unwrap();
+            let data = level.get("Data").unwrap();
+            assert_eq!(data.text("LevelName"), Some("Cherry"));
+            let id = data.get("Version").and_then(|v| v.number("Id"));
+            assert_eq!(id, split.map(|(_, id)| i64::from(id)));
+            let settings = match files.pop() {
+                Some((_, file)) => Nbt::parse(&file).unwrap().get("data").cloned(),
+                None => data.get("WorldGenSettings").cloned(),
+            };
+            let settings = settings.unwrap();
+            assert_eq!(settings.number("seed"), Some(-42));
+            let overworld = settings.get("dimensions").unwrap();
+            let overworld = overworld.get("minecraft:overworld").unwrap();
+            let generator = overworld.get("generator").unwrap();
+            assert_eq!(generator.text("settings"), Some("minecraft:large_biomes"));
+        }
     }
 }
