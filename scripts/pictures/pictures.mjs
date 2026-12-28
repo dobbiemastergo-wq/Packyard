@@ -326,6 +326,9 @@ const answers = {
   caught_up: null,
   launcher_worlds: [],
   opens_pack_files: true,
+  added_by_you: null,
+  collection_news: null,
+  last_working: null,
   search_modpacks: { hits: [], offset: 0, total_hits: 0 },
 };
 const search = {
@@ -448,6 +451,7 @@ const pictures = {
         undo: null,
       },
       missing_mod: related("balm"),
+      last_working: { at: now - 26 * HOUR, minecraft: "1.21.1" },
     },
     go: async (tab) => {
       await button(tab, "Open pack").click();

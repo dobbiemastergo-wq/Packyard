@@ -46,7 +46,7 @@ Press the heart next to a mod to make it a favourite. A new pack can start with 
 
 <img src="docs/img/updates.webp" width="720" alt="A list of updates. Sodium goes to the newest version that works, because Iris Shaders needs an older one than the very newest.">
 
-Before a pack changes, Packyard checks what every new version says it needs and clashes with, and explains what doesn't fit. If the newest version of a mod doesn't, it offers the newest one that does. Some mods clash without saying so, which is why the pack and its worlds are backed up first. If one mod holds back the updates of others, Packyard shows which, and lets you choose what to switch off to update the rest. Every update can be undone. Give a backup a name to keep it for good, or delete the ones you don't need. You can also move a whole pack to another Minecraft version or mod loader, or to a newer version of the modpack, and see first what comes along.
+Before a pack changes, Packyard checks what every new version says it needs and clashes with, and explains what doesn't fit. If the newest version of a mod doesn't, it offers the newest one that does. Some mods clash without saying so, which is why the pack and its worlds are backed up first. If one mod holds back the updates of others, Packyard shows which, and lets you choose what to switch off to update the rest. Every update can be undone. And if the game crashes after you changed something, **Go back to when it worked** puts the mods and their settings back to how they were the last time it didn't. Your worlds aren't touched, and the pack as it is now is backed up first. Give a backup a name to keep it for good, or delete the ones you don't need. You can also move a whole pack to another Minecraft version or mod loader, or to a newer version of the modpack, and see first what comes along.
 
 ## What a mod brings along
 
@@ -70,7 +70,7 @@ Quick search opens and plays your packs, goes to any page or setting, and looks 
 
 ## When Minecraft crashes
 
-<img src="docs/img/crash.webp" width="720" alt="Minecraft couldn't start. Waystones needs Balm, which isn't in this pack. Below it is a button to add Balm.">
+<img src="docs/img/crash.webp" width="720" alt="Minecraft couldn't start. Waystones needs Balm, which isn't in this pack. Below it are buttons to add Balm and to go back to when it worked.">
 
 If the game freezes, press **Force close**. After a crash, Packyard reads it, says in plain words what most likely went wrong, and offers a fix: switch a mod off, add one that is missing, undo the last update, or give the game more memory. If the crash doesn't say which mod did it, Packyard tells you that too. You can turn this off in the settings.
 
