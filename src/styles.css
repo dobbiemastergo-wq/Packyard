@@ -507,23 +507,23 @@ input.colour-hue {
   /* Nor what comes from below, which slides out from under the lower edge of the page. */
   /* Only the outer one: a tool has its own inside it. */
   #root > main { min-height: calc(100vh - 80px); overflow-y: clip; }
-  /* A settings tab comes from above or below, and not over what stays put there. */
-  :root:is([data-way="up"], [data-way="down"]) .settings-page > div { overflow-y: clip; }
+  /* What comes from above or goes there passes under the headings, not over them. */
+  :root:is([data-way="up"], [data-way="down"]) main :is(.heading, .settings-heading, .page-tabs) { position: relative; z-index: 6; background: var(--back); box-shadow: 0 -32px var(--back); }
   dialog { overflow-x: hidden; }
   /* What holds cards stays put, as each of those slides by itself. */
-  :is(main > *, .page-tabs ~ *):not(.grid, .tool-grid, .settings-page, :has(.grid, .tool-grid, .news-item)),
+  :is(main > *, .page-tabs ~ *):not(.grid, .tool-grid, :has(.grid, .tool-grid, .news-item)),
   .grid > *, .tool-grid > *, .tool-card, .news-item, .list > li,
-  .tool-group, .settings-page > nav, .settings-page > div > p, .settings > * { animation: deal 0.55s var(--glide) backwards; }
+  .tool-group { animation: deal 0.55s var(--glide) backwards; }
   /* The one furthest from where they come from leads, or they would pass through each other. */
-  :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-child(2 of :not(.leaving)) { animation-delay: 40ms; }
-  :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-child(3 of :not(.leaving)) { animation-delay: 80ms; }
-  :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-child(4 of :not(.leaving)) { animation-delay: 120ms; }
-  :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-child(n + 5 of :not(.leaving)) { animation-delay: 160ms; }
-  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-child(n) { animation-delay: 160ms; }
-  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-last-child(4 of :not(.leaving)) { animation-delay: 120ms; }
-  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-last-child(3 of :not(.leaving)) { animation-delay: 80ms; }
-  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-last-child(2 of :not(.leaving)) { animation-delay: 40ms; }
-  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li, .settings > *):nth-last-child(1 of :not(.leaving)) { animation-delay: 0ms; }
+  :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-child(2 of :not(.leaving)) { animation-delay: 40ms; }
+  :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-child(3 of :not(.leaving)) { animation-delay: 80ms; }
+  :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-child(4 of :not(.leaving)) { animation-delay: 120ms; }
+  :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-child(n + 5 of :not(.leaving)) { animation-delay: 160ms; }
+  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-child(n) { animation-delay: 160ms; }
+  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-last-child(4 of :not(.leaving)) { animation-delay: 120ms; }
+  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-last-child(3 of :not(.leaving)) { animation-delay: 80ms; }
+  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-last-child(2 of :not(.leaving)) { animation-delay: 40ms; }
+  :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-last-child(1 of :not(.leaving)) { animation-delay: 0ms; }
 
   dialog[open] { animation: open 0.45s var(--glide) backwards; }
   dialog[open]::backdrop { animation: fade 0.45s ease-out backwards; }

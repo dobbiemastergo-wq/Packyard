@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest";
-import { still, wayOf } from "./motion";
+import { still, wayInList, wayOf } from "./motion";
 
 test("goes the way of the tab or the back button", () => {
   document.body.innerHTML = `
@@ -32,4 +32,10 @@ test("goes up or down in a list that goes down", () => {
   minecraft!.removeAttribute("aria-pressed");
   look!.setAttribute("aria-pressed", "true");
   expect(wayOf(minecraft!)).toBe("up");
+});
+
+test("goes by the order of a list that drops down", () => {
+  expect(wayInList(0, 2)).toBe("down");
+  expect(wayInList(2, 1)).toBe("up");
+  expect(wayInList(1, 1)).toBe("");
 });

@@ -109,13 +109,13 @@ function frames(element: HTMLElement): Keyframe[] {
 const time = (move: Keyframe[]) => (move.some((frame) => "transform" in frame) ? SLIDE : TIME);
 
 /** What is chosen from, where choosing changes what is shown. */
-const CHOICES = ".tabs, .skin-grid";
+const CHOICES = ".tabs, .switch, .skin-grid";
 
-/** Which page and tabs are open. */
+/** Which page and tabs are open, and what is chosen in its lists. */
 const where = () =>
-  [...document.querySelectorAll(`:is(${CHOICES}) [aria-pressed="true"], main h1`)]
+  [...document.querySelectorAll(`:is(${CHOICES}) [aria-pressed="true"], main h1, main select`)]
     .filter((e) => !e.closest(".leaving"))
-    .map((e) => e.textContent)
+    .map((e) => (e instanceof HTMLSelectElement ? e.value : e.textContent))
     .join("|");
 /** As it was before the click or key press that is being handled. */
 let before = "";
@@ -136,11 +136,12 @@ export function wayOf(target: EventTarget | null): Way {
   const from = chosen.getBoundingClientRect();
   const to = button.getBoundingClientRect();
   const further = tabs.indexOf(button) > tabs.indexOf(chosen);
-  // What is chosen from a grid is shown beside it, where it can't move sideways over the grid.
-  if (button.closest(".skin-grid")) return further ? "down" : "up";
   if (Math.abs(to.top - from.top) > from.height / 2) return to.top > from.top ? "down" : "up";
   return further ? "right" : "left";
 }
+
+/** The side of a choice from a list that drops down, which goes by the order in it. */
+export const wayInList = (from: number, to: number): Way => (to > from ? "down" : to < from ? "up" : "");
 
 const title = () =>
   [...document.querySelectorAll("main h1")].find((e) => !e.closest(".leaving"))?.textContent ?? "";
@@ -228,14 +229,22 @@ const OTHER: Record<string, string> = { left: "right", right: "left", up: "down"
 
 /**
  * What moves up or down stays within what holds it, and doesn't go over what is above or
- * below that. `side` is where it goes to or comes from, and the sides keep their shadow.
+ * below that. What is shown beside its choices doesn't go sideways over them either.
+ * `way` is the side it goes to or comes from.
  */
-function room(way: string, outside: boolean, part: DOMRect, holder?: DOMRect): Keyframe {
-  if ((way !== "up" && way !== "down") || !holder) return {};
-  const free = way === "up" ? part.top - holder.top : holder.bottom - part.bottom;
-  const cut = `calc(${outside ? "60vh" : "0px"} - ${Math.max(free, 0) + 8}px)`;
-  const [top, bottom] = way === "up" ? [cut, "-100vh"] : ["-100vh", cut];
-  return { clipPath: `inset(${top} -40px ${bottom})` };
+function room(element: Element, way: string, outside: boolean, part: DOMRect, holder?: DOMRect): Keyframe {
+  const beside = element.matches(".skin-details");
+  if (way === "up" || way === "down") {
+    if (!holder) return {};
+    const free = way === "up" ? part.top - holder.top : holder.bottom - part.bottom;
+    const cut = `calc(${outside ? "60vh" : "0px"} - ${Math.max(free, 0) + 8}px)`;
+    const [top, bottom] = way === "up" ? [cut, "-100vh"] : ["-100vh", cut];
+    return { clipPath: `inset(${top} -40px ${bottom})` };
+  }
+  if (!beside) return {};
+  const cut = `calc(${outside ? "100vw" : "0px"} - 8px)`;
+  const [right, left] = way === "right" ? [cut, "-40px"] : ["-40px", cut];
+  return { clipPath: `inset(-40px ${right} -40px ${left})` };
 }
 
 /**
@@ -261,9 +270,9 @@ function leave(copy: HTMLElement, at: DOMRect, holder?: DOMRect) {
   });
   const way = OTHER[cameFrom()]!;
   const gone = () => copy.remove();
-  const start = { translate: "0 0", ...room(way, false, at, holder) };
+  const start = { translate: "0 0", ...room(copy, way, false, at, holder) };
   // What leaves upwards is cut off at its top, which is the side it goes to.
-  const end = { translate: side(way), opacity: 0, ...room(way, true, at, holder) };
+  const end = { translate: side(way), opacity: 0, ...room(copy, way, true, at, holder) };
   copy.animate([start, end], {
     duration: LEAVE,
     easing: GLIDE,
@@ -295,8 +304,8 @@ function comeIn() {
   const rooms = own.map((part) => [part.getBoundingClientRect(), part.parentElement!.getBoundingClientRect()] as const);
   own.forEach((part, at) => {
     const [own, holder] = rooms[at]!;
-    const from = { translate: side(way), ...room(way, true, own, holder) };
-    part.animate([from, { translate: "0 0", ...room(way, false, own, holder) }], {
+    const from = { translate: side(way), ...room(part, way, true, own, holder) };
+    part.animate([from, { translate: "0 0", ...room(part, way, false, own, holder) }], {
       duration: LEAVE,
       delay: Math.min(at, 4) * 40,
       easing: GLIDE,
@@ -452,6 +461,30 @@ export function startMotion() {
     });
   };
   for (const event of ["click", "keydown"]) window.addEventListener(event, note, true);
+  // What was chosen in each list before, to tell which way the next choice goes.
+  const chosen = new WeakMap<HTMLSelectElement, number>();
+  const remember = ({ target }: Event) => {
+    if (target instanceof HTMLSelectElement) chosen.set(target, target.selectedIndex);
+  };
+  for (const event of ["focusin", "pointerdown", "keydown"]) window.addEventListener(event, remember, true);
+  // Before React hears of it, so that what it changes is moved like after a click.
+  window.addEventListener(
+    "input",
+    (event) => {
+      const list = event.target;
+      if (!(list instanceof HTMLSelectElement)) return;
+      const was = chosen.get(list);
+      if (was === undefined) return;
+      chosen.set(list, list.selectedIndex);
+      // As it was with the earlier choice.
+      const now = list.selectedIndex;
+      list.selectedIndex = was;
+      note(event);
+      list.selectedIndex = now;
+      aim(wayInList(was, now));
+    },
+    true,
+  );
   const { appendChild, insertBefore, removeChild } = Node.prototype;
   Node.prototype.appendChild = function <T extends Node>(node: T) {
     const fresh = !node.isConnected;

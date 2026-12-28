@@ -164,6 +164,8 @@ async function connect() {
   );
   page = await until("the window", () => browser.contexts()[0]?.pages()[0]);
   page.setDefaultTimeout(60_000);
+  // What slides out leaves a copy of itself for a moment, and a search for text would find both.
+  await page.emulateMedia({ reducedMotion: "reduce" });
 }
 
 const powershell = (script) =>

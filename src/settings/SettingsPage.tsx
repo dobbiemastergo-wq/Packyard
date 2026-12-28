@@ -32,7 +32,8 @@ export function SettingsPage(props: {
             </button>
           ))}
         </nav>
-        <div>
+        {/* A new one for each tab, so that its box and what is in it move as one. */}
+        <div key={tab}>
           {tab === "minecraft" && <p>For all packs. A pack's own settings go first.</p>}
           <div className="settings">
             {tab === "minecraft" && <MinecraftSettings onError={onError} />}
