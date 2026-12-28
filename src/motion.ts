@@ -76,6 +76,8 @@ const MOST_ROWS = 3;
 let rows: HTMLElement[] = [];
 
 const TIME = 240;
+/** For what slides all the way: windows and popups. */
+const SLIDE = 400;
 const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const moves = () =>
@@ -86,10 +88,12 @@ const moves = () =>
 function frames(element: HTMLElement): Keyframe[] {
   const { position, translate } = getComputedStyle(element);
   if (position === "fixed" || position === "absolute") {
+    // A message comes up from under the window, what hangs over the page from its side.
+    const from = position === "fixed" ? "translateY(100vh)" : "translateX(100vw)";
     const moved = translate && translate !== "none" ? translate : "0px";
     return [
-      { opacity: 0, transform: "translateY(16px) scale(0.94)", translate: moved },
-      { opacity: 1, transform: "none", translate: moved },
+      { transform: from, translate: moved },
+      { transform: "none", translate: moved },
     ];
   }
   const height = `${element.getBoundingClientRect().height}px`;
@@ -100,6 +104,9 @@ function frames(element: HTMLElement): Keyframe[] {
   ];
 }
 
+/** A popup slides further than a panel unfolds, so it takes longer. */
+const time = (move: Keyframe[]) => (move.some((frame) => "transform" in frame) ? SLIDE : TIME);
+
 /** Which page and tabs are open. */
 const where = () =>
   [...document.querySelectorAll('.tabs [aria-pressed="true"], main h1')]
@@ -107,6 +114,46 @@ const where = () =>
     .join("|");
 /** As it was before the click or key press that is being handled. */
 let before = "";
+
+type Way = "left" | "right" | "";
+
+/**
+ * The side that what comes next is on: a tab further along is to the right, as is a page
+ * that is opened. The way back is to the left.
+ */
+export function wayOf(target: EventTarget | null): Way {
+  const button = target instanceof Element ? target.closest("button") : null;
+  if (!button) return "";
+  if (button.matches(".back, [data-back]")) return "left";
+  const tabs = [...(button.closest(".tabs")?.querySelectorAll("button") ?? [])];
+  const chosen = tabs.findIndex((tab) => tab.getAttribute("aria-pressed") === "true");
+  if (chosen < 0 || tabs[chosen] === button) return "";
+  return tabs.indexOf(button) > chosen ? "right" : "left";
+}
+
+const title = () => document.querySelector("main h1")?.textContent ?? "";
+
+/** Sets the side that what comes next is on. */
+function aim(way: Way) {
+  const root = document.documentElement;
+  if ((root.dataset.way ?? "") === way) return;
+  // What is still on its way arrives first, or it would jump to the other side.
+  for (const moving of document.getAnimations?.() ?? []) {
+    if (["arrive", "deal"].includes((moving as CSSAnimation).animationName)) moving.finish();
+  }
+  root.dataset.way = way;
+}
+
+function turn(event: Event) {
+  const way = event.type === "click" ? wayOf(event.target) : "";
+  aim(way);
+  if (way) return;
+  const was = title();
+  // A click that opened another page, which only shows once it is there.
+  setTimeout(() => {
+    if (title() !== was) aim("right");
+  });
+}
 
 /** A dialog is above the page, so its copy has to be too. */
 function closeDialog(dialog: HTMLDialogElement) {
@@ -122,15 +169,20 @@ function closeDialog(dialog: HTMLDialogElement) {
   document.body.append(holder);
   copy.showPopover();
   copy.scrollTop = scrolled;
-  setTimeout(() => holder.remove(), TIME);
+  setTimeout(() => holder.remove(), SLIDE);
 }
 
 /** A copy that only shows: nothing finds it or can use it. */
-function still(element: HTMLElement) {
+export function still(element: HTMLElement) {
   const copy = element.cloneNode(true) as HTMLElement;
-  for (const part of [copy, ...copy.querySelectorAll("[id], [name]")]) {
-    for (const name of ["id", "name"]) part.removeAttribute(name);
+  for (const part of [copy, ...copy.querySelectorAll("[id], [name], [for], [aria-label], [aria-labelledby]")]) {
+    for (const name of ["id", "name", "for", "aria-label", "aria-labelledby"]) {
+      part.removeAttribute(name);
+    }
   }
+  // A copy forgets what was chosen in a list, and would show the first choice on its way out.
+  const lists = element.querySelectorAll("select");
+  copy.querySelectorAll("select").forEach((list, at) => (list.value = lists[at]!.value));
   copy.classList.add("leaving");
   copy.inert = true;
   copy.ariaHidden = "true";
@@ -150,9 +202,9 @@ function closing(element: HTMLElement) {
     const gone = () => copy.remove();
     // What goes because another page or tab opens didn't close.
     queueMicrotask(() => where() !== before && gone());
-    copy.animate(move, { duration: TIME, easing: EASE, fill: "forwards" }).onfinish = gone;
+    copy.animate(move, { duration: time(move), easing: EASE, fill: "forwards" }).onfinish = gone;
     // A window that isn't shown doesn't run animations.
-    setTimeout(gone, TIME * 2);
+    setTimeout(gone, SLIDE * 2);
     if (!element.matches(ROWS)) return;
     if (rows.length === 0) {
       queueMicrotask(() => {
@@ -164,15 +216,50 @@ function closing(element: HTMLElement) {
   }
 }
 
+/**
+ * What isn't slid in when it shows up: it moves by itself, is drawn again all the time, or is
+ * a whole part of the window.
+ */
+const STILL = ".bar, main, dialog, [popover], option, canvas, .marker, .leaving";
+
+/** Anything else that turns up, such as a button or a line of text, slides in from the side. */
+function popsUp(node: HTMLElement) {
+  if (!document.body.contains(node) || node.closest(".marker, .leaving") || node.matches(STILL)) return false;
+  if (node.querySelector("dialog")) return false;
+  // Not twice: not what styles.css moves, nor what comes along with something that moves.
+  if (getComputedStyle(node).animationName !== "none") return false;
+  for (let around = node.parentElement; around; around = around.parentElement) {
+    if (around.getAnimations().some((a) => a.playState === "running")) return false;
+  }
+  return true;
+}
+
+/** Slides in from a little to the right. What it has of its own stays. */
+const slip = (element: HTMLElement) =>
+  element.animate([{ opacity: 0, translate: "24px 0", offset: 0 }], { duration: TIME, easing: EASE });
+
 function opening(node: Node) {
-  if (node instanceof HTMLElement && node.isConnected && node.matches(PANELS) && moves()) {
-    node.animate(frames(node), { duration: TIME, easing: EASE });
+  if (!(node instanceof HTMLElement) || !node.isConnected || !moves()) return;
+  if (node.matches(PANELS)) {
+    const move = frames(node);
+    node.animate(move, { duration: time(move), easing: EASE });
+  } else if (popsUp(node)) {
+    slip(node);
   }
 }
 
 export function startMotion() {
-  const note = () => {
+  // A picture shows up when it has loaded, which is often after what it is in.
+  window.addEventListener(
+    "load",
+    ({ target }) => {
+      if (target instanceof HTMLImageElement && moves() && popsUp(target)) slip(target);
+    },
+    true,
+  );
+  const note = (event: Event) => {
     before = where();
+    turn(event);
     // Once the new page is there, what goes after it did close.
     setTimeout(() => (before = where()));
   };
