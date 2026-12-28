@@ -1353,6 +1353,9 @@ test("a new player can make, play, stop and keep a pack", LIMIT, async (t) => {
     });
     writeFileSync(join(folder, "pack.json"), JSON.stringify(saved));
 
+    // Packyard hasn't seen these changes, so start it afresh: it may hold an older check.
+    await page.reload();
+    await button("Open pack").click();
     await button("Updates").click();
     // The check starts by itself if the library had already seen an update.
     const check = button("Check for updates");
