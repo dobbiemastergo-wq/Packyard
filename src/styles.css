@@ -477,7 +477,7 @@ input.colour-hue {
 }
 .notice.bad { border-color: var(--danger); }
 /* A yellow button in every row would drown the one that matters on the page. */
-.list li > button.primary { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); color: var(--mark); }
+.list li > button.primary { border: 1px solid var(--mark); background: color-mix(in srgb, var(--accent) 15%, var(--surface)); color: var(--mark); }
 .list li > button.primary:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); filter: none; }
 .list li > button.remove { width: 36px; min-width: 0; min-height: 36px; padding: 0; background: none; color: var(--muted); }
 .list li > button.remove:hover:not(:disabled) { color: var(--danger); }

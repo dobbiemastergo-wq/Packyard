@@ -1320,8 +1320,7 @@ test("a new player can make, play, stop and keep a pack", LIMIT, async (t) => {
     // The pack says it too. Its own backups are still there.
     const taken = page.locator(".pack-size");
     await taken.getByText(/^\d+(\.\d)? [KMG]B$/).waitFor();
-    await button("More for this pack").click();
-    const legend = page.locator(".pack-menu:popover-open .stored-parts");
+    const legend = taken.locator(".stored-parts");
     await legend.getByText(/^Mods \d/).waitFor();
     await legend.getByText("Worlds less than 1 MB").waitFor();
     assert.ok(readdirSync(join(packs, id, "backups")).length > 0);

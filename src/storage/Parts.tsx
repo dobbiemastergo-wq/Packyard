@@ -68,14 +68,14 @@ export function useStoredPack(pack: Pack, tab: string) {
   return stored;
 }
 
-/** The size and its bar. What the colours mean is in the page's ⋯ menu. */
+/** The size, its bar and what the colours mean. */
 export function PackSize({ stored }: { stored: api.StoredPack | null }) {
   return (
     <div className="pack-size">
       {stored && (
         <>
           <strong>{size(stored.size)}</strong>
-          <Bar pack={stored} />
+          <Parts pack={stored} />
         </>
       )}
     </div>
