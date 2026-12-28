@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Place as OrePlace } from "./ores";
 
 export type Dimension = "overworld" | "nether" | "end";
 export type Point = [number, number];
@@ -73,3 +74,7 @@ export const routePlaces = (view: View, kind: string, from: Point, want: number,
   invoke<Place[]>("seed_route_places", { view, kind, from, want, withPrize });
 export const nearestBiome = (view: View, biome: number, from: Point) =>
   invoke<Point | null>("seed_nearest_biome", { view, biome, from });
+
+/** The releases that the mining height tool knows, newest first. */
+export const oreVersions = () => invoke<string[]>("ore_versions");
+export const oreData = (minecraft: string) => invoke<OrePlace[]>("ore_data", { minecraft });

@@ -170,3 +170,22 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
   .banner-split { grid-template-columns: minmax(0, 1fr); }
   .banner-shown { position: static; justify-content: center; }
 }
+
+.ore-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ore-head h2 { margin: 0; }
+.ore-chip { border: 1px solid var(--edge); background: none; color: var(--muted); }
+.ore-chip[aria-pressed="true"] { border-color: var(--line); background: var(--raised); color: var(--text); }
+.ore-weight { display: grid; grid-template-columns: 130px 260px 48px; align-items: center; gap: 12px; }
+.ore-weight input { padding: 0; border: 0; background: none; }
+.ore-weight b { text-align: right; font-variant-numeric: tabular-nums; }
+.wants + .tool-answer, .ore-weight + .tool-answer, .seed-hint + .tool-answer { margin-top: 14px; }
+.ore-curve { margin: 0 0 10px; }
+.ore-curve svg { display: block; width: 100%; height: 80px; }
+.ore-curve polygon { fill: var(--mark); fill-opacity: 0.15; }
+.ore-curve polyline { fill: none; stroke: var(--mark); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ore-curve line { stroke: var(--text); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ore-curve figcaption { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--small); }
+.ore-results li { display: grid; grid-template-columns: 130px 260px 48px 1fr; gap: 12px; align-items: baseline; }
+.ore-results b { text-align: right; font-variant-numeric: tabular-nums; }
+.ore-results small { color: var(--muted); }
+.ore-results i { align-self: center; height: 6px; border-radius: var(--round-s); background: linear-gradient(to right, var(--mark) calc(var(--part) * 100%), var(--raised) 0); }

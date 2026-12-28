@@ -43,6 +43,7 @@ mod modrinth_app;
 mod mrpack;
 mod nbt;
 mod news;
+mod ore_heights;
 mod other_apps;
 mod other_packs;
 mod pack_format;
@@ -97,6 +98,7 @@ pub use model::{Dependency, DependencyKind, Loader, Pack, PackFile};
 pub use modrinth_app::ModrinthApp;
 pub use mrpack::{Preview, preview};
 pub use news::NewsItem;
+pub use ore_heights::{Place as OrePlace, Spread as OreSpread, ore_places, ore_versions};
 pub use other_apps::{App, AppPack, OtherApps};
 pub use packs_folder::{NewPlace, PacksFolder};
 pub use pages::{

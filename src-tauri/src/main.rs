@@ -22,6 +22,7 @@ mod mod_settings;
 mod modpacks;
 mod moving;
 mod opened;
+mod ores;
 mod pack_files;
 mod packs_folder;
 mod repairing;
@@ -419,6 +420,8 @@ fn main() {
             builds::save_build,
             block_models::block_models,
             block_models::game_textures,
+            ores::ore_versions,
+            ores::ore_data,
             seed_map::seed_worlds,
             seed_map::seed_info,
             seed_map::seed_from_text,
