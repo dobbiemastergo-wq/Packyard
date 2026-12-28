@@ -30,6 +30,7 @@ const PANELS = [
   ".map-group",
   ".mod-in-pack",
   ".settings-more",
+  ".sharing",
   ".content-group > .list",
   ".mod-group > .list",
   ".mod-setting > section",

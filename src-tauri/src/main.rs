@@ -145,6 +145,8 @@ pub(crate) async fn hand_over(app: &App<'_>, id: &str) -> Result<bool> {
     let _turn = app.launcher.lock().await;
     let store = app.store.lock().await.clone();
     store.check_free(id)?;
+    // The pack can be played without it too.
+    let _ = app.store.lock().await.share_settings();
     let launcher = Launcher::find()?;
     let (pack, game) = (store.get(id)?, store.game_folder(id)?);
     let options = store.launch_options(id)?;
@@ -407,6 +409,11 @@ fn main() {
             game_settings::copy_game_settings,
             game_settings::can_undo_game_settings,
             game_settings::undo_game_settings,
+            game_settings::sharing_choices,
+            game_settings::choose_sharing,
+            game_settings::share_settings,
+            game_settings::pack_sharing,
+            game_settings::put_back_own_settings,
             share::share_pack,
             share::read_code,
             share::install_shared,

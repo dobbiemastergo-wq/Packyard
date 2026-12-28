@@ -25,6 +25,7 @@ export const packSettings: (Listed & { group: PackGroup })[] = [
   { title: "Java", also: "version runtime", group: "minecraft" },
   { title: "Extra Java options", also: "arguments args jvm flags", group: "minecraft" },
   { title: "Options and keybinds", also: "keys controls copy", group: "files" },
+  { title: "Same in every pack", also: "sync share keys keybinds options mods exclude", group: "files" },
   { title: "Check and repair", also: "fix damaged missing broken files", group: "files" },
 ];
 
@@ -33,6 +34,7 @@ export const appSettings: (Listed & { tab: SettingsTab })[] = [
   { title: "RAM", also: "memory gb", tab: "minecraft" },
   { title: "Window size", also: "resolution screen width height", tab: "minecraft" },
   { title: "Extra Java options", also: "arguments args jvm flags", tab: "minecraft" },
+  { title: "Same in every pack", also: "sync share keys keybinds options mod settings", tab: "minecraft" },
   { title: "Options for new packs", also: "keys keybinds controls", tab: "minecraft" },
   { title: "Theme", also: "look light dark mode", tab: "look" },
   { title: "Colour", also: "look color accent", tab: "look" },

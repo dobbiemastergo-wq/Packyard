@@ -49,6 +49,7 @@ mod server_pack;
 mod servers;
 mod settings;
 mod share;
+mod shared_settings;
 mod starting;
 mod storage;
 mod trying;

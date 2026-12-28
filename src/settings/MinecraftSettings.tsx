@@ -1,6 +1,7 @@
 import * as api from "./api";
 import { Check, Memory, Setting, TextSetting, WindowSize } from "./controls";
 import { NewPacks } from "./GameSettings";
+import { SharedSettings } from "./SharedSettings";
 import { useSaved } from "./useSaved";
 
 /** Where the slider starts when the player takes over. */
@@ -53,6 +54,7 @@ export function MinecraftSettings(props: { onError: (error: unknown) => void }) 
           onChange={(java_args) => set({ java_args })}
         />
       </Setting>
+      <SharedSettings onError={props.onError} />
       <NewPacks onError={props.onError} />
     </>
   );

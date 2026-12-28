@@ -5,6 +5,8 @@
 //! an older file by itself, but no game can convert a newer file back. Minecraft
 //! 1.13 also gave keys other names, and stops reading at a key it doesn't know.
 
+use std::collections::BTreeMap;
+
 use crate::Loader;
 
 /// These belong to a pack or a moment, not to the player.
@@ -133,6 +135,79 @@ pub(crate) fn share(
         text: shared.write(),
         keys,
     })
+}
+
+/// What is in a file that the game wrote, and the version that wrote it. Only the
+/// settings that are the player's, which leaves out [`NOT_SHARED`].
+pub(crate) fn players(text: &str) -> Option<(BTreeMap<String, String>, u32)> {
+    let options = Options::parse(text)?;
+    let lines = options
+        .lines
+        .into_iter()
+        .filter(|(name, _)| name != VERSION && !NOT_SHARED.contains(&name.as_str()));
+    Some((lines.collect(), options.version))
+}
+
+/// Whether a game that writes `version` can be given `value` for `name`, where it
+/// has `old` now. Without `old` only keys are given, as the game may not know the rest.
+pub(crate) fn takes(
+    name: &str,
+    value: &str,
+    old: Option<&str>,
+    version: u32,
+    loader: Loader,
+) -> bool {
+    if is_key(name) {
+        let combinations = matches!(loader, Loader::Forge | Loader::NeoForge);
+        return version >= NAMED_KEYS
+            && is_known_key(value)
+            && (combinations || !value.contains(':'));
+    }
+    // Some settings are written another way in another version of the game.
+    let form = |v: &str| {
+        (
+            v.starts_with('"'),
+            v.parse::<f64>().is_ok(),
+            v == "true" || v == "false",
+        )
+    };
+    old.is_some_and(|old| form(old) == form(value))
+}
+
+/// Whether keys are written by name, which is how they can be shared.
+pub(crate) fn named_keys(version: u32) -> bool {
+    version >= NAMED_KEYS
+}
+
+/// Changes some lines and leaves everything else as it is, also what isn't UTF-8.
+/// Nothing as a value takes the line out.
+pub(crate) fn with_lines(options: &[u8], changes: &BTreeMap<String, Option<String>>) -> Vec<u8> {
+    let mut left = changes.clone();
+    let mut after = Vec::with_capacity(options.len());
+    for line in options.split_inclusive(|b| *b == b'\n') {
+        let text = line.trim_ascii_end();
+        let name = text.split(|b| *b == b':').next().unwrap_or_default();
+        match std::str::from_utf8(name)
+            .ok()
+            .and_then(|n| left.remove_entry(n))
+        {
+            Some((name, Some(value))) => {
+                after.extend_from_slice(format!("{name}:{value}").as_bytes());
+                after.extend_from_slice(&line[text.len()..]);
+            }
+            Some((_, None)) => {}
+            None => after.extend_from_slice(line),
+        }
+    }
+    for (name, value) in left {
+        if let Some(value) = value {
+            if !after.is_empty() && !after.ends_with(b"\n") {
+                after.push(b'\n');
+            }
+            after.extend_from_slice(format!("{name}:{value}\n").as_bytes());
+        }
+    }
+    after
 }
 
 /// What a key does.
