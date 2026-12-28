@@ -101,3 +101,13 @@ footer { margin-top: clamp(72px, 9vw, 128px); padding-block: 32px 48px; border-t
 footer p + p { max-width: 50em; margin-top: 12px; }
 footer a { display: inline-block; margin-right: 22px; color: var(--text); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.guide { max-width: 760px; padding-top: clamp(40px, 6vw, 72px); }
+.guide h1 { font-size: clamp(30px, 4vw, 46px); }
+.guide h2 { margin-top: 48px; font-size: 26px; }
+.guide ol { margin-top: 16px; padding-left: 1.4em; }
+.guide li { padding-block: 4px; }
+.guide p { margin-top: 16px; }
+.guide .shot { margin-top: 32px; }
+.guide .end h2 { margin-top: 0; }
+.guide .end p { margin-top: 0; }

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to find which mod is crashing Minecraft</title>
+  <meta name="description" content="Read the crash report, then switch off half of your mods at a time until the cause is left. With or without Packyard.">
+  <meta name="theme-color" content="#a9dcf2">
+  <link rel="canonical" href="https://dobbiemastergo-wq.github.io/Packyard/find-the-mod-that-crashes.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How to find which mod is crashing Minecraft">
+  <meta property="og:description" content="Read the crash report, then switch off half of your mods at a time until the cause is left. With or without Packyard.">
+  <meta property="og:url" content="https://dobbiemastergo-wq.github.io/Packyard/find-the-mod-that-crashes.html">
+  <meta property="og:image" content="https://dobbiemastergo-wq.github.io/Packyard/img/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="img/icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <div class="sky">
+    <header class="wrap">
+      <a class="brand" href="./">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#0e1d20"/><g transform="translate(10.9 9.6) scale(.68)" stroke-width="7" stroke-linejoin="round"><path d="M11 9h40v35H21v13H11Zm5 3v29h30V12Z" fill="#ffcf5a" fill-rule="evenodd" stroke="#ffcf5a"/><path d="M27.5 23h7v7h-7Z" fill="#f0f6f2" stroke="#f0f6f2"/></g></svg>
+        Packyard
+      </a>
+      <nav aria-label="Main">
+        <a href="./">About Packyard</a>
+        <a href="https://github.com/dobbiemastergo-wq/Packyard">GitHub</a>
+      </nav>
+    </header>
+  </div>
+
+  <main id="main" class="wrap guide">
+    <h1>Find which mod is crashing Minecraft</h1>
+    <p class="lead">Start with what the crash says. If it names no mod, narrow it down by halves.</p>
+    <h2>Read the crash first</h2>
+    <p>Look in the pack's game folder for the newest file in <code>crash-reports</code>, or at the end of <code>logs/latest.log</code>. A missing mod or a wrong version is often named there.</p>
+    <h2>Then halve your mods</h2>
+    <ol>
+      <li>Back up your worlds, and test in a new world.</li>
+      <li>Move half of the mods out of the <code>mods</code> folder. Keep the ones that others need together with the mods that need them.</li>
+      <li>Start the game and see whether the problem still happens.</li>
+      <li>Still there: the cause is in the half that stayed. Gone: it is in the half you moved.</li>
+      <li>Repeat with that half until one mod, or a pair that doesn't get along, is left.</li>
+    </ol>
+    <h2>With Packyard</h2>
+    <p>After a crash, Packyard says in plain words what most likely went wrong, and offers a fix. If it can't tell, open the pack, open the ⋯ menu above the mods and press <strong>Find the broken mod</strong>. Packyard does the halving for you: you play and say whether it still happens. Your worlds are put away in the meantime, and everything is put back afterwards.</p>
+    <img class="shot" src="img/culprit.webp" loading="lazy" width="1672" height="926" alt="Packyard searching for the broken mod, asking whether the problem still happens.">
+    <section class="end">
+      <h2>Get Packyard</h2>
+      <p>A free, open-source launcher for Minecraft: Java Edition on Windows 10 and 11. It plays through the official Minecraft Launcher, so you need to own the game.</p>
+      <a class="button" data-download href="https://github.com/dobbiemastergo-wq/Packyard/releases/latest">Download for Windows</a>
+      <small data-release>Free and open source</small>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p><a href="./">Packyard</a> <a href="update-a-modpack.html">Update a modpack</a> <a href="find-the-mod-that-crashes.html">Find the mod that crashes</a> <a href="modrinth-collection-to-modpack.html">Collection to modpack</a> <a href="https://github.com/dobbiemastergo-wq/Packyard">Source code</a></p>
+    <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+  </footer>
+  <script src="site.js"></script>
+</body>
+</html>
