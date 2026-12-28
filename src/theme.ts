@@ -2,11 +2,20 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type Theme = "dark" | "light" | "system";
 type Shown = "dark" | "light";
+export type TextSize = "normal" | "large" | "larger";
+
+export const textSizes: { size: TextSize; name: string; scale: number }[] = [
+  { size: "normal", name: "Normal", scale: 1 },
+  { size: "large", name: "Large", scale: 1.12 },
+  { size: "larger", name: "Larger", scale: 1.25 },
+];
 
 export interface Look {
   theme: Theme;
   /** What buttons and highlights are coloured with, such as `#ffcf5a`. */
   colour: string;
+  /** How large the text is. */
+  size: TextSize;
 }
 
 export const colours = [
@@ -18,7 +27,7 @@ export const colours = [
   { name: "Pink", colour: "#f79bdc" },
 ];
 
-const usual: Look = { theme: "dark", colour: colours[0].colour };
+const usual: Look = { theme: "dark", colour: colours[0].colour, size: "normal" };
 
 /** How strongly text has to stand out from what is behind it. */
 const READABLE = 4.5;
@@ -65,6 +74,7 @@ export function readLook(saved: string | null): Look & { shown?: Shown } {
     return {
       theme: ["dark", "light", "system"].includes(look.theme) ? look.theme : usual.theme,
       colour: /^#[0-9a-f]{6}$/i.test(look.colour) ? look.colour : usual.colour,
+      size: textSizes.some((t) => t.size === look.size) ? look.size : usual.size,
       shown: look.shown === "light" ? "light" : "dark",
     };
   } catch {
@@ -84,6 +94,9 @@ function show(look: Look, shown: Shown) {
   page.style.setProperty("--accent", look.colour);
   page.style.setProperty("--on-accent", onAccent);
   page.style.setProperty("--mark", mark);
+  const { scale } = textSizes.find((t) => t.size === look.size)!;
+  page.style.setProperty("--text-scale", String(scale));
+  page.dataset.text = look.size;
   // Remembered, so that the next start has the right colours before Windows is asked.
   localStorage.setItem(KEY, JSON.stringify({ ...look, shown }));
 }

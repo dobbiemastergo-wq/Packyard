@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Broken } from "./Broken";
+import { noteError } from "./noteError";
 import * as api from "./api";
 import { AppUpdate } from "./AppUpdate";
 import { CreatePack } from "./CreatePack";
@@ -80,7 +82,10 @@ export function App() {
   const [shortcuts, setShortcuts] = useState(0);
   const [files, setFiles] = useState<string[]>([]);
 
-  const fail = useCallback((error: unknown) => setNotice({ text: String(error), bad: true }), []);
+  const fail = useCallback((error: unknown) => {
+    noteError(error);
+    setNotice({ text: String(error), bad: true });
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -339,6 +344,7 @@ export function App() {
         />
       </header>
       <main key={page}>
+        <Broken page={`${page} ${openId} ${!!finding}`}>
         {page === "skins" ? (
           <Suspense>
             <SkinsPage onNotice={setNotice} onError={fail} />
@@ -432,6 +438,7 @@ export function App() {
             />
           )
         )}
+        </Broken>
       </main>
       <CloseQuestion />
       {creating && (

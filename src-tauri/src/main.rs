@@ -11,6 +11,7 @@ mod crashed;
 mod culprit;
 mod desktop;
 mod downloads;
+mod errors;
 mod faster;
 mod favourites;
 mod friends;
@@ -50,6 +51,7 @@ use serde::Serialize;
 use skins::Skins;
 use tauri::{Manager, State, ipc::Channel};
 use tauri_plugin_dialog::FilePath;
+use tauri_plugin_window_state::StateFlags;
 use tokio::sync::Mutex;
 
 struct Packyard {
@@ -225,6 +227,13 @@ fn main() {
             },
         ))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        // Opens the window where it was, as large as it was.
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(app_update::AppUpdate::default())
@@ -237,6 +246,7 @@ fn main() {
             // as the official launcher, write there. This can move the folder, so it
             // comes before anything that uses it.
             let data = modwright_core::data_folder(&app.path().home_dir()?);
+            errors::start(&data);
             app.manage(Skins::open(data.join("skins"))?);
             app.manage(Friends::open(data.join("friends.json"))?);
             let folder = PacksFolder::new(&data);
@@ -505,6 +515,7 @@ fn main() {
             whole::apply_whole,
             app_update::find_app_update,
             app_update::install_app_update,
+            errors::note_error,
         ])
         .run(tauri::generate_context!())
         .expect("Packyard couldn't start");

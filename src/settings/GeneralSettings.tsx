@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { explainCrashes, explainsCrashes } from "../crash/api";
+import { saveTells, tells } from "../downloads/tell";
 import { type PlayBackups, playBackups, savePlayBackups } from "../history/api";
 import { About } from "./About";
 import { Check, Setting } from "./controls";
@@ -14,6 +16,7 @@ export function GeneralSettings(props: {
 }) {
   const [explains, setExplains] = useSaved(explainsCrashes, explainCrashes, props.onError);
   const [backups, setBackups] = useSaved<PlayBackups>(playBackups, savePlayBackups, props.onError);
+  const [notifies, setNotifies] = useState(tells);
 
   return (
     <>
@@ -54,6 +57,16 @@ export function GeneralSettings(props: {
         {explains !== null && (
           <Check label="Explain crashes" checked={explains} onChange={setExplains} />
         )}
+      </Setting>
+      <Setting title="Notifications">
+        <Check
+          label="Tell me when a long download is done"
+          checked={notifies}
+          onChange={(on) => {
+            saveTells(on);
+            setNotifies(on);
+          }}
+        />
       </Setting>
       <PackFilesSetting onError={props.onError} />
       <LinksSetting onError={props.onError} />
