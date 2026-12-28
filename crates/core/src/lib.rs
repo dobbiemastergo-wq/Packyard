@@ -46,6 +46,7 @@ mod news;
 mod ore_heights;
 mod other_apps;
 mod other_packs;
+mod own_log;
 mod pack_format;
 mod packs_folder;
 mod pages;
@@ -100,6 +101,7 @@ pub use mrpack::{Preview, preview};
 pub use news::NewsItem;
 pub use ore_heights::{Place as OrePlace, Spread as OreSpread, ore_places, ore_versions};
 pub use other_apps::{App, AppPack, OtherApps};
+pub use own_log::{note as note_own, start as start_own_log};
 pub use packs_folder::{NewPlace, PacksFolder};
 pub use pages::{
     Contained, Found, InstallLink, LINKS, Made, Maker, MakerKind, ModpackContents, ModpackVersion,

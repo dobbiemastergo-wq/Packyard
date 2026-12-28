@@ -10,7 +10,7 @@ use std::{
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 use super::{LogKind, Store};
-use crate::{Result, privacy::clean};
+use crate::{Result, own_log, privacy::clean};
 
 /// The game's own settings, without the server that was last played on.
 fn options(game: &Path) -> Option<String> {
@@ -57,6 +57,9 @@ impl Store {
         let mut parts = vec![("pack.txt".to_owned(), self.about(id, packyard)?)];
         if let Some(options) = options(&self.game_folder(id)?) {
             parts.push(("options.txt".into(), options));
+        }
+        if let Some(errors) = own_log::read() {
+            parts.push(("packyard.txt".into(), clean(&errors)));
         }
         // The newest of each kind.
         let logs = self.logs(id)?;

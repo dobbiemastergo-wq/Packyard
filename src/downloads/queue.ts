@@ -58,6 +58,10 @@ export class Queue {
   #steps = new Map<number, OnStep>();
   /** Set by the app, to tell the player that something failed. */
   onFailure: (error: unknown) => void = () => {};
+  /** Called when work that was in the list is over, with how long it took. Not when stopped. */
+  onFinished: (task: Readonly<Task<unknown>>, failed: boolean, ms: number) => void = () => {};
+  /** Since when each running job has been in the list. */
+  #since = new Map<number, number>();
 
   /** `stop` stops running work, by the function that it reports its steps to. */
   constructor(private stop: (onStep: OnStep) => Promise<void>) {}
@@ -122,7 +126,12 @@ export class Queue {
   }
 
   async #start({ id, task }: Job) {
-    const onStep = (step: Step) => this.#change(id, { step, hidden: false });
+    const onStep = (step: Step) => {
+      // Not counting the question it may have started with.
+      if (task.hide === "until step" && this.#find(id)?.hidden) this.#since.set(id, Date.now());
+      this.#change(id, { step, hidden: false });
+    };
+    this.#since.set(id, Date.now());
     this.#steps.set(id, onStep);
     this.#change(id, { state: "running" });
     try {
@@ -143,12 +152,17 @@ export class Queue {
       }
     } finally {
       this.#steps.delete(id);
+      this.#since.delete(id);
       this.#startNext();
     }
   }
 
   #finish(id: number, change: Partial<Job>) {
     const job = this.#find(id);
+    if (job && !job.hidden && !job.task.check) {
+      const ms = Date.now() - (this.#since.get(id) ?? Date.now());
+      this.onFinished(job.task, change.state === "failed", ms);
+    }
     // Still hidden means that nothing was done, such as when no file was chosen.
     if (!job || job.hidden || (job.task.hide && job.task.hide !== "until step")) {
       return this.#remove(id);

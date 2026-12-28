@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ColourPicker } from "../ColourPicker";
-import { changeLook, colours, savedLook, type Theme } from "../theme";
+import { changeLook, colours, savedLook, textSizes, type Theme } from "../theme";
 import { Setting } from "./controls";
 
 const themes: [Theme, string][] = [
@@ -24,6 +24,15 @@ export function LookSettings() {
         <div className="tabs">
           {themes.map(([theme, name]) => (
             <button key={theme} aria-pressed={look.theme === theme} onClick={() => change({ theme })}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </Setting>
+      <Setting title="Text size">
+        <div className="tabs">
+          {textSizes.map(({ size, name }) => (
+            <button key={size} aria-pressed={look.size === size} onClick={() => change({ size })}>
               {name}
             </button>
           ))}

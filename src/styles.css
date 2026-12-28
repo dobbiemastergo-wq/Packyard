@@ -30,12 +30,12 @@
   --handle-edge: #000a;
   /* The page grows with the window, so a maximized window isn't mostly empty. */
   --page: clamp(1216px, 72vw, 1840px);
-  /* Every size of text. */
-  --small: 13px;
-  --body: 14px;
-  --strong: 15px;
-  --title: 18px;
-  --large: 26px;
+  /* Every size of text. --text-scale is the text size from the settings. */
+  --small: calc(13px * var(--text-scale, 1));
+  --body: calc(14px * var(--text-scale, 1));
+  --strong: calc(15px * var(--text-scale, 1));
+  --title: calc(18px * var(--text-scale, 1));
+  --large: calc(26px * var(--text-scale, 1));
   /* Every corner: marks, controls, rows and cards, and panels. */
   --round-s: 6px;
   --round: 10px;
@@ -229,6 +229,15 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .bar:has(.app-update) .quick-open span, .app-update-name { display: none; }
 }
 .app-update { flex: none; margin-left: auto; white-space: nowrap; }
+/* And so does larger text. */
+@media (max-width: 1040px) {
+  :root:is([data-text="large"], [data-text="larger"]) .bar { gap: 8px; padding-inline: 10px; }
+  :root:is([data-text="large"], [data-text="larger"]) .bar .tabs { gap: 0; }
+  :root:is([data-text="large"], [data-text="larger"]) .bar .tabs button { padding: 0 7px; }
+  :root:is([data-text="large"], [data-text="larger"]) .bar .brand { padding: 0; }
+  :root:is([data-text="large"], [data-text="larger"]) .bar .quick-open { flex: none; padding: 0 10px; }
+  :root:is([data-text="large"], [data-text="larger"]) .bar .quick-open span { display: none; }
+}
 .release-notes { margin-bottom: 12px; white-space: pre-line; }
 main { max-width: var(--page); margin: 0 auto; padding: 20px 32px 96px; }
 
@@ -298,6 +307,8 @@ main > .heading:first-child { margin-top: 4px; }
   background: var(--surface);
   text-align: center;
 }
+/* The whole window, when a crash took the bar with it. */
+#root > .broken { margin: 24px; }
 .empty p, .none { color: var(--muted); }
 .none { padding: 24px 6px; }
 
