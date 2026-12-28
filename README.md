@@ -38,7 +38,7 @@ Click the name of who made a mod or a modpack to see everything else they made. 
 
 <img src="docs/img/collection.webp" width="820" alt="A pack made from the collection Cosy building: 9 of its 11 mods work with Fabric 1.21.1, and each has a checkbox.">
 
-Paste the link to a public collection on Modrinth under **Find packs**, and choose what goes in the pack. Packyard suggests the Minecraft version and mod loader that most of it is for, and adds what those mods need. Mods that clash are left out, and you see why.
+Paste the link to a public collection on Modrinth under **Find packs**, and choose what goes in the pack. Packyard suggests the Minecraft version and mod loader that most of it is for, and adds what those mods need. Mods that clash are left out, and you see why. When mods are added to the collection later, the pack offers them too.
 
 Press the heart next to a mod to make it a favourite. A new pack can start with all your favourites that work in it.
 
@@ -72,7 +72,7 @@ Quick search opens and plays your packs, goes to any page or setting, and looks 
 
 <img src="docs/img/crash.webp" width="720" alt="Minecraft couldn't start. Waystones needs Balm, which isn't in this pack. Below it is a button to add Balm.">
 
-Packyard reads the crash, says in plain words what most likely went wrong, and offers a fix: switch a mod off, add one that is missing, undo the last update, or give the game more memory. If the crash doesn't say which mod did it, Packyard tells you that too. You can turn this off in the settings.
+If the game freezes, press **Force close**. After a crash, Packyard reads it, says in plain words what most likely went wrong, and offers a fix: switch a mod off, add one that is missing, undo the last update, or give the game more memory. If the crash doesn't say which mod did it, Packyard tells you that too. You can turn this off in the settings.
 
 ## Finding the broken mod
 
@@ -102,6 +102,8 @@ Add, rename and remove a pack's servers without starting the game, and see who i
 
 See a world's seed and advancements without starting the game, and change its name, difficulty, commands and rules. Add data packs from Modrinth, and back up, restore or copy the world. Died in lava? Get only your inventory back from a backup, and keep everything you built since.
 
+Worlds you played while Packyard was closed are backed up when you open it again. And you can copy worlds from normal Minecraft into a pack, on the first start or later. The originals stay as they are.
+
 Downloaded a map? Drag it onto a pack, as a zip or a folder, and it's one of the pack's worlds.
 
 <img src="docs/img/smaller.webp" width="480" alt="Making Riverside smaller by taking out land where nobody was for longer than 15 seconds, 1 minute or 5 minutes. For each it says how much smaller the world gets.">
@@ -120,7 +122,7 @@ This uses [e4mc](https://modrinth.com/mod/e4mc), a free mod by someone else, and
 
 <img src="docs/img/tools.webp" width="640" alt="The Tools page: a seed map, a world map, and tools for building, for survival and for commands.">
 
-- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like. It can find a seed that has what you want near spawn, and send places and routes to Xaero's Minimap. One button makes a new world with the seed you're looking at, for Minecraft 1.18.2 or newer.
+- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like. It can find a seed that has what you want near spawn, and send places and routes to Xaero's Minimap, JourneyMap or FTB Chunks. One button makes a new world with the seed you're looking at, for Minecraft 1.18.2 or newer.
 - **World map:** look around one of your worlds from above, without starting the game. It shows where you last died, and you can save it as a picture.
 - **Schematic preview and material list:** turn a build around, look inside it, and see how many stacks and shulker boxes it needs. Tick off what you have collected.
 - **Circles and domes,** layer by layer, and **map art** from a picture, saved as a schematic.
@@ -138,6 +140,9 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 - Fabric, NeoForge, Forge and Quilt packs, or Minecraft without mods. Snapshots and April Fools versions too, if you ask for them.
 - Choose the exact version of the mod loader.
 - Find add-ons for a mod, and remove helper mods that nothing needs any more.
+- See what you added to a modpack yourself.
+- A warning when two mods use the same key, with a way to change one.
+- New worlds for Minecraft 26 open without questions about upgrading them.
 - Mods, resource packs and shaders from Modrinth. What a mod needs is added by itself.
 - Copy your packs straight from the Modrinth App, CurseForge, Prism Launcher, MultiMC, ATLauncher or GDLauncher, with their worlds and settings.
 - Your own files: drag them onto a pack.
@@ -167,7 +172,9 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 - Pin your favourite packs to the top, and use a screenshot as a pack's picture.
 - Play any pack straight from the library, and see how long you have played them all.
 - On a PC with two graphics cards, such as many laptops, Minecraft gets the fast one.
-- A warning when your PC has too little free memory for a pack.
+- A warning when your PC has too little free memory for a pack, or too little room for a download.
+- Forge and NeoForge get Java by themselves when your PC has none that is new enough.
+- The back button on your mouse goes back a page.
 - Packyard's own window needs very little memory while you play.
 - See each pack's screenshots and logs.
 - RAM, window size and Java, for all packs or for one. Copy your Minecraft options and keybinds between packs.
