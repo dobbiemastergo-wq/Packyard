@@ -387,6 +387,8 @@ test("a new player can make, play, stop and keep a pack", LIMIT, async (t) => {
     await button("Make a copy").click();
     await button("Make the copy").click();
     await page.getByText("First pack copy was made").waitFor();
+    // With a second pack, Packyard asks once whether they should share their options.
+    await page.getByRole("dialog").getByRole("button", { name: "No, thanks" }).click();
     const copy = packIds().find((name) => name !== id);
     assert.deepEqual(modsIn(copy), modsIn(id));
 
