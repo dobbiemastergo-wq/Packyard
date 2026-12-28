@@ -21,3 +21,15 @@ test("what leaves keeps its choices and can't be found", () => {
   expect(copy.querySelector("select")!.value).toBe("Hard");
   expect(copy.querySelector("[aria-label]")).toBeNull();
 });
+
+test("goes up or down in a list that goes down", () => {
+  document.body.innerHTML = `<nav class="tabs"><button aria-pressed="true">Minecraft</button><button>Look</button></nav>`;
+  const [minecraft, look] = document.querySelectorAll("button");
+  const at = (top: number) => () => ({ top, height: 30 }) as DOMRect;
+  minecraft!.getBoundingClientRect = at(0);
+  look!.getBoundingClientRect = at(32);
+  expect(wayOf(look!)).toBe("down");
+  minecraft!.removeAttribute("aria-pressed");
+  look!.setAttribute("aria-pressed", "true");
+  expect(wayOf(minecraft!)).toBe("up");
+});

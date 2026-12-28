@@ -16,7 +16,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Nothing new should just appear. Pages and tabs slide a short way from the side they are on, and popups, menus and cards can be seen sliding all the way in. `src/motion.ts` and the movement in `src/styles.css` do this for most things, so check that what you add moves that way too, without jumping.
+Nothing new should just appear. Pages and tabs slide all the way in from the side they are on (above or below in a list that goes down) while the old one slides out, and popups, menus and cards can be seen sliding all the way in. `src/motion.ts` and the movement in `src/styles.css` do this for most things, so check that what you add moves that way too, without jumping.
 
 When to run the full tests, which install Packyard on Windows and use it:
 
