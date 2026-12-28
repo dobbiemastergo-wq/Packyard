@@ -73,6 +73,9 @@ type Configs = BTreeMap<String, BTreeMap<String, ConfigValue>>;
 #[serde(default)]
 struct Shared {
     choices: SharingChoices,
+    /// Whether the player has answered the question about sharing, or found it
+    /// by themselves.
+    asked: bool,
     /// The newest version of Minecraft that wrote one of the options.
     version: u32,
     options: BTreeMap<String, String>,
@@ -153,6 +156,7 @@ impl Store {
                 save_record(&folder, &record)?;
             }
         }
+        shared.asked |= choices.options || choices.mods;
         shared.choices = choices;
         if start && let Some(from) = from {
             let text = read_bytes(&self.game_folder(from)?.join(OPTIONS))?.unwrap_or_default();
@@ -164,6 +168,38 @@ impl Store {
         }
         self.save_shared(&shared)?;
         self.share_settings()
+    }
+
+    /// The packs whose options all can get, when it is time to ask the player
+    /// about that: once, when there are two packs or more. The one that was
+    /// played last comes first. Nothing when it isn't time.
+    pub fn sharing_offer(&self) -> Result<Vec<String>> {
+        let shared = self.shared()?;
+        if shared.asked || shared.choices.options || shared.choices.mods {
+            return Ok(Vec::new());
+        }
+        let packs = self.list()?.packs;
+        if packs.len() < 2 {
+            return Ok(Vec::new());
+        }
+        let mut found = Vec::new();
+        for pack in packs {
+            let game = self.game_folder(&pack.id)?;
+            if options_of(&game).is_some() {
+                // A pack that was never played may only have what its maker chose.
+                let played = modified(&game.join("logs").join("latest.log"));
+                found.push((played, modified(&game.join(OPTIONS)), pack.id));
+            }
+        }
+        found.sort_by(|a, b| b.cmp(a));
+        Ok(found.into_iter().map(|(_, _, id)| id).collect())
+    }
+
+    /// The player doesn't want to be asked again.
+    pub fn decline_sharing(&self) -> Result<()> {
+        let mut shared = self.shared()?;
+        shared.asked = true;
+        self.save_shared(&shared)
     }
 
     /// Takes what the player changed since last time, and gives it to the other

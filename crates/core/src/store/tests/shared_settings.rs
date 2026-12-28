@@ -90,3 +90,28 @@ async fn shares_only_the_mod_settings_that_the_player_changed() {
     assert!(config(&theirs).contains("zoom = 3"));
     assert!(config(&mine).contains("zoom = 2"));
 }
+
+#[tokio::test]
+async fn asks_once_when_there_are_packs_to_share_between() {
+    let w = World::new().await;
+    let offer = || w.store.sharing_offer().unwrap();
+    let first = w.pack().await;
+    w.write(&first, "options.txt", MINE);
+    assert!(offer().is_empty());
+
+    // Many at once, of which one was played.
+    let mut packs = Vec::new();
+    for _ in 0..10 {
+        let pack = w.pack().await;
+        w.write(&pack, "options.txt", THEIRS);
+        packs.push(pack);
+    }
+    let fresh = w.pack().await;
+    w.write(&packs[4], "logs/latest.log", "played");
+    assert_eq!(offer().len(), 11);
+    assert_eq!(offer()[0], packs[4].id);
+    assert!(!offer().contains(&fresh.id));
+
+    w.store.decline_sharing().unwrap();
+    assert!(offer().is_empty());
+}

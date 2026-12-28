@@ -51,6 +51,68 @@ function StartDialog(props: {
   );
 }
 
+/**
+ * Asks once, as soon as there are packs to share between. It is only there while
+ * nothing is being installed, so that many imports end in one question.
+ */
+export function SharingQuestion(props: { packs: Pack[]; onError: (error: unknown) => void }) {
+  const { packs, onError } = props;
+  const [offer, setOffer] = useState<string[]>([]);
+  const [from, setFrom] = useState("");
+  const [mods, setMods] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api.sharingOffer().then(setOffer, onError);
+  }, [packs.length, onError]);
+  const offered = offer.flatMap((id) => packs.filter((pack) => pack.id === id));
+  if (offered.length === 0 || packs.length < 2) return null;
+  const chosen = offered.some((pack) => pack.id === from) ? from : offered[0].id;
+
+  function later() {
+    setOffer([]);
+    api.declineSharing().catch(onError);
+  }
+  async function share() {
+    setBusy(true);
+    setError("");
+    try {
+      await api.chooseSharing({ options: true, mods, excluded: [] }, chosen);
+      setOffer([]);
+    } catch (e) {
+      setError(String(e));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <Dialog title="The same keys and options in all your packs?" onClose={later}>
+      <p>Change them in one pack, and the others get it too. Take them from:</p>
+      <select className="start-from" aria-label="Start with the options of" value={chosen} onChange={(e) => setFrom(e.target.value)}>
+        {offered.map((pack) => (
+          <option key={pack.id} value={pack.id}>
+            {pack.name}
+          </option>
+        ))}
+      </select>
+      <Check label="Also the mod settings you change from now on" checked={mods} onChange={setMods} />
+      <p>You can leave packs out, or turn this off, under Settings.</p>
+      {error && (
+        <p className="error" role="alert">
+          <Problem text={error} />
+        </p>
+      )}
+      <div className="buttons">
+        <button onClick={later}>No, thanks</button>
+        <button className="primary" disabled={busy} onClick={() => void share()}>
+          {busy ? "Sharing…" : "Yes, share them"}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
 /** What every pack that takes part has the same. */
 export function SharedSettings({ onError }: { onError: (error: unknown) => void }) {
   const [packs, setPacks] = useState<Pack[]>([]);

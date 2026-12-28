@@ -20,6 +20,9 @@ export interface PackSharing {
 }
 
 export const sharingChoices = () => invoke<SharingChoices>("sharing_choices");
+/** The packs to start from, when it is time to ask about sharing. Otherwise empty. */
+export const sharingOffer = () => invoke<string[]>("sharing_offer");
+export const declineSharing = () => invoke<void>("decline_sharing");
 /** `from` is the pack whose options the others get when sharing them is switched on. */
 export const chooseSharing = (choices: SharingChoices, from?: string) =>
   invoke<SharingReport>("choose_sharing", { choices, from: from ?? null });
