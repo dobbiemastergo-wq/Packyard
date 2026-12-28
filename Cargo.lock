@@ -2354,7 +2354,7 @@ dependencies = [
 
 [[package]]
 name = "modwright-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "base64 0.23.1",
  "flate2",
@@ -2847,7 +2847,7 @@ dependencies = [
 
 [[package]]
 name = "packyard"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "modwright-core",
  "serde",
@@ -2868,7 +2868,7 @@ dependencies = [
 
 [[package]]
 name = "packyard-seeds"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "cc",
 ]

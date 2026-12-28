@@ -279,6 +279,13 @@ const answers = {
   check_memory: { needs: 4, free: 9 * 1024 ** 3, enough: true },
   recent_servers: [],
   sharing_offer: [],
+  new_pack_settings: { from: "latest", servers: true },
+  share_settings: { packs: 0, skipped: [] },
+  app_settings: {
+    defaults: { memory: null, window: null, java_args: "", windows_chooses_card: false },
+    memory: { total: 16, most: 12 },
+    cards: [],
+  },
   recent_worlds: [],
   list_worlds: worlds,
   world_details: details,
@@ -493,6 +500,18 @@ const pictures = {
       await button(tab, "Mod settings").click();
       await tab.getByRole("searchbox").fill("distance");
       return tab.locator(".mod-settings");
+    },
+  },
+  sharing: {
+    width: 900,
+    height: 1200,
+    answers: { sharing_choices: { options: true, mods: true, excluded: ["sky"] } },
+    go: async (tab) => {
+      await button(tab, "Settings").click();
+      await tab.getByRole("button", { name: "Minecraft", exact: true }).click();
+      const part = tab.locator(".setting").filter({ has: tab.getByRole("group", { name: "Packs that take part" }) });
+      await part.waitFor();
+      return part;
     },
   },
   crash: {
@@ -775,7 +794,7 @@ async function take(name) {
   await tab.waitForTimeout(1000); // for the 3D player and the fonts
   // A part of a page gets the room around it that it has in the app.
   const png = await (part ?? tab).screenshot({
-    style: `.update-section, .mod-settings, .contents, .servers, [aria-label="Jump back in"] { padding: 28px; }
+    style: `.update-section, .mod-settings, .contents, .servers, .setting, [aria-label="Jump back in"] { padding: 28px; }
       [aria-label="Jump back in"] .heading { margin-top: 0; }
       .update-section, .mod-panel, .crash, dialog { border-radius: 0 !important; }
       .crash { border: 0 !important; }`,
