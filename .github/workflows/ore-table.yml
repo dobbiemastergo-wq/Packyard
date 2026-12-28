@@ -1,0 +1,43 @@
+# Temporary: makes crates/core/src/ore_heights.json from the game itself.
+name: ore table
+on:
+  push:
+    branches: [claude/ore-height]
+jobs:
+  table:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Get each release's world generation files
+        run: |
+          set -e
+          mkdir games
+          manifest=$(curl -sf https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+          echo "$manifest" | jq -r '.versions[] | select(.type=="release") | .id + " " + .url' |
+          while read -r id url; do
+            work=$RUNNER_TEMP/$id
+            mkdir -p "$work" && cd "$work"
+            curl -sf "$url" | jq -r .downloads.server.url | xargs curl -sf -o server.jar
+            unzip -oq server.jar 'META-INF/versions/*' -d bundle
+            inner=$(find bundle -name '*.jar' | head -1)
+            if unzip -l "$inner" | grep -q data/minecraft/worldgen/placed_feature/; then
+              unzip -oq "$inner" 'data/minecraft/worldgen/*' -d out
+              from=out/data/minecraft/worldgen
+              echo "$id has the files"
+            else
+              java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports --server >/dev/null
+              from=$(dirname "$(find generated -type d -name placed_feature | head -1)")
+              echo "$id made the files at $from"
+            fi
+            cp -r "$from" "$GITHUB_WORKSPACE/games/$id"
+            cd "$GITHUB_WORKSPACE"
+            rm -rf "$work"
+            # 1.18 is the oldest with these files.
+            [ "$id" = 1.18 ] && break
+          done
+      - name: Make the table
+        run: ORE_GAMES="$GITHUB_WORKSPACE/games" cargo test -p modwright-core make_the_table -- --ignored --nocapture
