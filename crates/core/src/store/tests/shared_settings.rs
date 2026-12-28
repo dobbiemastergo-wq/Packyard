@@ -26,11 +26,15 @@ async fn shares_options_and_keeps_a_way_back() {
     w.write(&mine, "options.txt", MINE);
     w.write(&theirs, "options.txt", THEIRS);
     w.write(&out, "options.txt", THEIRS);
+    // Only a few lines, as a pack maker may ship it.
+    let few = w.pack().await;
+    w.write(&few, "options.txt", "version:3955\nfov:0.0\n");
 
     let mut wanted = choices(true, false);
     wanted.excluded.insert(out.id.clone());
     let report = w.store.choose_sharing(wanted, Some(&mine.id)).unwrap();
-    assert_eq!((report.packs, report.skipped.len()), (3, 0));
+    assert_eq!((report.packs, report.skipped.len()), (4, 0));
+    assert!(options(&few).unwrap().contains("autoJump:false\n"));
     assert_eq!(
         options(&theirs).unwrap(),
         "version:3955\nfov:0.5\nautoJump:false\nlastServer:x\nkey_key.jump:key.keyboard.j\nkey_key.theirs:key.keyboard.t\n"

@@ -392,8 +392,12 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
                 let mut changes = BTreeMap::new();
                 for (name, value) in &shared.options {
                     let old = now.get(name);
+                    // A pack maker's file may only list a few options. The same
+                    // version of the game knows the rest too.
+                    let missing = old.is_none() && *version == shared.version;
                     if old != Some(value)
-                        && takes(name, value, old.map(String::as_str), *version, pack.loader)
+                        && (missing && !name.starts_with("key_")
+                            || takes(name, value, old.map(String::as_str), *version, pack.loader))
                     {
                         // The first value that was replaced is the pack's own, until something
                         // else than sharing puts another there, such as an update.
