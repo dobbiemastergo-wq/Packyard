@@ -72,7 +72,7 @@ Quick search opens and plays your packs, goes to any page or setting, and looks 
 
 <img src="docs/img/crash.webp" width="720" alt="Minecraft couldn't start. Waystones needs Balm, which isn't in this pack. Below it are buttons to add Balm and to go back to when it worked.">
 
-If the game freezes, press **Force close**. After a crash, Packyard reads it, says in plain words what most likely went wrong, and offers a fix: switch a mod off, add one that is missing, undo the last update, or give the game more memory. If the crash doesn't say which mod did it, Packyard tells you that too. You can turn this off in the settings.
+If the game freezes, press **Force close**. After a crash, Packyard reads the game's log and crash report, says in plain words what most likely went wrong, and offers a fix: switch a mod off, add one that is missing, undo the last update, or give the game more memory. If the crash doesn't say which mod did it, Packyard tells you that too. You can turn this off in the settings.
 
 ## Finding the broken mod
 
@@ -126,7 +126,11 @@ This uses [e4mc](https://modrinth.com/mod/e4mc), a free mod by someone else, and
 - **World map:** look around one of your worlds from above, without starting the game. It shows where you last died, and you can save it as a picture.
 - **Schematic preview and material list:** turn a build around, look inside it, and see how many stacks and shulker boxes it needs. Tick off what you have collected.
 - **Circles and domes,** layer by layer, and **map art** from a picture, saved as a schematic.
+- **Mining heights:** tick the ores you want, and see the best height to dig, in the Overworld and the Nether.
+- **Banner designer:** design a banner and a shield with up to six patterns, see what to craft in which order, or copy the command.
 - **Nether portals** that link, the cheapest order to use the anvil, and `/give` and `/summon` commands without typing them.
+
+<img src="docs/img/banner.webp" width="720" alt="The banner designer: a banner and a shield with the same design of hills and a yellow sun, next to the colours and patterns to choose from.">
 
 ## Your colours
 
@@ -144,7 +148,7 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 - A warning when two mods use the same key, with a way to change one.
 - New worlds for Minecraft 26 open without questions about upgrading them.
 - Mods, resource packs and shaders from Modrinth. What a mod needs is added by itself.
-- Copy your packs straight from the Modrinth App, CurseForge, Prism Launcher, MultiMC, ATLauncher or GDLauncher, with their worlds and settings.
+- Copy your packs straight from the Modrinth App, CurseForge, Prism Launcher, MultiMC, ATLauncher or GDLauncher, with their worlds and settings. Packs you copied before are marked.
 - Your own files: drag them onto a pack.
 - Mod pages with descriptions, pictures, changelogs and a choice of version.
 - Remove a mod together with the mods that need it.
