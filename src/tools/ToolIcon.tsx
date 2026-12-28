@@ -50,6 +50,12 @@ const icons = {
       <path d="M7 9h14c-.5 2.5-2.5 4-5.5 4.5V16l2.5 4H8l2.5-4v-2.5C6.5 13 4 11.5 3 9zM6 3v4M4 5h4" />
     </>
   ),
+  banner: (
+    <>
+      <path className="soft" d="M7 5h10v13l-5-3-5 3z" />
+      <path d="M4 5h16M7 5h10v13l-5-3-5 3zM12 3v2M12 15v6" />
+    </>
+  ),
   commands: (
     <>
       <path className="soft" d="M3 5h18v14H3z" />
