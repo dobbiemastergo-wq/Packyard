@@ -147,6 +147,8 @@ impl Store {
             return self.ready(id);
         }
         recover(&folder)?;
+        // No reason to refuse the change if this fails.
+        let _ = self.note_working(id);
         Ok(folder)
     }
 
@@ -157,6 +159,7 @@ impl Store {
             return Err(Error::msg("Close Minecraft first. It is using this pack."));
         }
         recover(&folder)?;
+        let _ = self.note_working(id);
         Ok(folder)
     }
 }

@@ -19,6 +19,7 @@ use walkdir::WalkDir;
 use super::{
     Store, TEMP_PREFIX,
     backups::{BACKUPS, folders_in},
+    working::WORKING,
     worlds::WORLD_BACKUPS,
 };
 use crate::{Result, file_id::identify, halt, kind::OFF, mrpack::SHARED_FOLDERS};
@@ -119,9 +120,11 @@ fn backed_up(pack: &Path) -> Vec<PathBuf> {
     let backups = pack.join(BACKUPS);
     let names = folders_in(&backups).unwrap_or_default();
     let mut found = Vec::new();
-    for name in names.iter().filter(|n| !n.starts_with(TEMP_PREFIX)) {
+    let all = names.iter().filter(|n| !n.starts_with(TEMP_PREFIX));
+    // The copy of the last game that went fine counts too.
+    for copy in all.map(|n| backups.join(n)).chain([pack.join(WORKING)]) {
         for folder in SHARED_FOLDERS {
-            let files = WalkDir::new(backups.join(name).join("files").join(folder));
+            let files = WalkDir::new(copy.join("files").join(folder));
             let files = files.into_iter().filter_map(|e| e.ok());
             let files = files.filter(|e| e.file_type().is_file() && is_packed(e.path()));
             found.extend(files.map(|e| e.into_path()));

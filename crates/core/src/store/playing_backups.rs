@@ -148,6 +148,9 @@ impl Store {
         moment: PlayMoment,
         progress: Progress<'_>,
     ) -> Result<()> {
+        // Before and after playing are good moments to keep what works. Not being
+        // able to is no reason to stop.
+        let _ = self.note_working(id);
         let choices = self.play_backups()?;
         let (wanted, reason) = match moment {
             PlayMoment::Before => (choices.before, "Before you played"),
