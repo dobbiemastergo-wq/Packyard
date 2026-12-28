@@ -190,7 +190,7 @@ export function PackSettings(props: {
           </button>
         ))}
       </nav>
-      <div className="settings">
+      <div className="settings" key={group}>
         {group === "general" && (
           <>
               <NameAndPicture pack={pack} onChange={props.onChange} onError={onError} />

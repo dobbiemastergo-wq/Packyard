@@ -31,7 +31,7 @@ export function BuildView({ build, layers }: { build: Build; layers: number }) {
     const element = box.current!;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     } catch {
       element.textContent = "This PC can't draw in 3D.";
       return;

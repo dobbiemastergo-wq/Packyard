@@ -108,40 +108,56 @@ function frames(element: HTMLElement): Keyframe[] {
 /** A popup slides further than a panel unfolds, so it takes longer. */
 const time = (move: Keyframe[]) => (move.some((frame) => "transform" in frame) ? SLIDE : TIME);
 
-/** Which page and tabs are open. */
+/** What is chosen from, where choosing changes what is shown. */
+const CHOICES = ".tabs, .switch, .skin-grid";
+
+/** Which page and tabs are open, and what is chosen in its lists. */
 const where = () =>
-  [...document.querySelectorAll('.tabs [aria-pressed="true"], main h1')]
-    .map((e) => e.textContent)
+  [...document.querySelectorAll(`:is(${CHOICES}) [aria-pressed="true"], main h1, main select`)]
+    .filter((e) => !e.closest(".leaving"))
+    .map((e) => (e instanceof HTMLSelectElement ? e.value : e.textContent))
     .join("|");
 /** As it was before the click or key press that is being handled. */
 let before = "";
 
-type Way = "left" | "right" | "";
+type Way = "left" | "right" | "up" | "down" | "";
 
 /**
- * The side that what comes next is on: a tab further along is to the right, as is a page
- * that is opened. The way back is to the left.
+ * The side that what comes next is on: a tab further along is to the right, or below in a
+ * list that goes down, as is a page that is opened to the right. The way back is to the left.
  */
 export function wayOf(target: EventTarget | null): Way {
   const button = target instanceof Element ? target.closest("button") : null;
   if (!button) return "";
-  if (button.matches(".back, [data-back]")) return "left";
-  const tabs = [...(button.closest(".tabs")?.querySelectorAll("button") ?? [])];
-  const chosen = tabs.findIndex((tab) => tab.getAttribute("aria-pressed") === "true");
-  if (chosen < 0 || tabs[chosen] === button) return "";
-  return tabs.indexOf(button) > chosen ? "right" : "left";
+  if (button.matches(".back, [data-back], .brand")) return "left";
+  const tabs = [...(button.closest(CHOICES)?.querySelectorAll("button") ?? [])];
+  const chosen = tabs.find((tab) => tab.getAttribute("aria-pressed") === "true");
+  if (!chosen || chosen === button) return "";
+  const from = chosen.getBoundingClientRect();
+  const to = button.getBoundingClientRect();
+  const further = tabs.indexOf(button) > tabs.indexOf(chosen);
+  if (Math.abs(to.top - from.top) > from.height / 2) return to.top > from.top ? "down" : "up";
+  return further ? "right" : "left";
 }
 
-const title = () => document.querySelector("main h1")?.textContent ?? "";
+/** The side of a choice from a list that drops down, which goes by the order in it. */
+export const wayInList = (from: number, to: number): Way => (to > from ? "down" : to < from ? "up" : "");
+
+const title = () =>
+  [...document.querySelectorAll("main h1")].find((e) => !e.closest(".leaving"))?.textContent ?? "";
+
+/** What is on its way arrives at once, or it would jump when the next move starts. */
+function arrive() {
+  for (const moving of document.getAnimations?.() ?? []) {
+    if (["arrive", "deal"].includes((moving as CSSAnimation).animationName)) moving.finish();
+  }
+}
 
 /** Sets the side that what comes next is on. */
 function aim(way: Way, hurry = true) {
   const root = document.documentElement;
   if ((root.dataset.way ?? "") === way) return;
-  // What is still on its way arrives first, or it would jump to the other side.
-  for (const moving of hurry ? (document.getAnimations?.() ?? []) : []) {
-    if (["arrive", "deal"].includes((moving as CSSAnimation).animationName)) moving.finish();
-  }
+  if (hurry) arrive();
   root.dataset.way = way;
 }
 
@@ -185,37 +201,148 @@ export function still(element: HTMLElement) {
   // A copy forgets what was chosen in a list, and would show the first choice on its way out.
   const lists = element.querySelectorAll("select");
   copy.querySelectorAll("select").forEach((list, at) => (list.value = lists[at]!.value));
+  // Nor does it keep what was painted, so that is painted again.
+  const paintings = element.querySelectorAll("canvas");
+  copy.querySelectorAll("canvas").forEach((canvas, at) => canvas.getContext("2d")?.drawImage(paintings[at]!, 0, 0));
   copy.classList.add("leaving");
   copy.inert = true;
   copy.ariaHidden = "true";
   return copy;
 }
 
+/** Where everything was before the click or key press that is being handled. */
+let places: WeakMap<Element, DOMRect> | null = null;
+/** What it has put on the page. */
+let added: HTMLElement[] = [];
+/** How long a page takes to leave, which is as long as the next one takes to arrive. */
+const LEAVE = 550;
+const GLIDE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
+/** Where something starts that comes from the `way` side. */
+function side(way: string) {
+  if (way === "left") return "-100vw 0";
+  if (way === "up") return "0 -60vh";
+  if (way === "down") return "0 60vh";
+  return "100vw 0";
+}
+const OTHER: Record<string, string> = { left: "right", right: "left", up: "down", down: "up" };
+
+/**
+ * What moves up or down stays within what holds it, and doesn't go over what is above or
+ * below that. What is shown beside its choices doesn't go sideways over them either.
+ * `way` is the side it goes to or comes from.
+ */
+function room(element: Element, way: string, outside: boolean, part: DOMRect, holder?: DOMRect): Keyframe {
+  const beside = element.matches(".skin-details");
+  if (way === "up" || way === "down") {
+    if (!holder) return {};
+    const free = way === "up" ? part.top - holder.top : holder.bottom - part.bottom;
+    const cut = `calc(${outside ? "60vh" : "0px"} - ${Math.max(free, 0) + 8}px)`;
+    const [top, bottom] = way === "up" ? [cut, "-100vh"] : ["-100vh", cut];
+    return { clipPath: `inset(${top} -40px ${bottom})` };
+  }
+  if (!beside) return {};
+  const cut = `calc(${outside ? "100vw" : "0px"} - 8px)`;
+  const [right, left] = way === "right" ? [cut, "-40px"] : ["-40px", cut];
+  return { clipPath: `inset(-40px ${right} -40px ${left})` };
+}
+
+/**
+ * The side that what takes something's place comes from. A click that only showed afterwards
+ * to open something has set none yet, and what it opens is to the right.
+ */
+const cameFrom = () => (document.documentElement.dataset.way ||= "right");
+
+/** What another page or tab takes the place of slides out on the other side. */
+function leave(copy: HTMLElement, at: DOMRect, holder?: DOMRect) {
+  if (!at.width || !at.height || at.bottom < 0 || at.top > window.innerHeight) return copy.remove();
+  for (const dialog of copy.querySelectorAll("dialog")) dialog.remove();
+  Object.assign(copy.style, {
+    position: "fixed",
+    left: `${at.left}px`,
+    top: `${at.top}px`,
+    width: `${at.width}px`,
+    height: `${at.height}px`,
+    minHeight: "0",
+    maxWidth: "none",
+    margin: "0",
+    zIndex: "5",
+  });
+  const way = OTHER[cameFrom()]!;
+  const gone = () => copy.remove();
+  const start = { translate: "0 0", ...room(copy, way, false, at, holder) };
+  // What leaves upwards is cut off at its top, which is the side it goes to.
+  const end = { translate: side(way), opacity: 0, ...room(copy, way, true, at, holder) };
+  copy.animate([start, end], {
+    duration: LEAVE,
+    easing: GLIDE,
+    fill: "forwards",
+  }).onfinish = gone;
+  setTimeout(gone, LEAVE * 2);
+}
+
+/**
+ * What a click put on a page or tab that it opened slides in, one part after another, the
+ * one furthest from where it comes from first.
+ */
+function comeIn() {
+  const parts = added.filter((part) => part.isConnected && !part.closest(".leaving"));
+  added = [];
+  if (where() === before) return parts.forEach(opening);
+  const way = cameFrom();
+  const moving = (part: Element) => part.getAnimations().length > 0;
+  // Not what moves already, comes along with something that does, or holds cards that do.
+  const own = parts.filter((part) => {
+    if (part.matches(STILL) || moving(part) || part.querySelector(".grid, .tool-grid, .news-item")) return false;
+    for (let around = part.parentElement; around; around = around.parentElement) {
+      if (parts.includes(around) || moving(around)) return false;
+    }
+    return !part.matches(".grid, .tool-grid");
+  });
+  if (way === "left" || way === "up") own.reverse();
+  // Measured before any of them moves.
+  const rooms = own.map((part) => [part.getBoundingClientRect(), part.parentElement!.getBoundingClientRect()] as const);
+  own.forEach((part, at) => {
+    const [own, holder] = rooms[at]!;
+    const from = { translate: side(way), ...room(part, way, true, own, holder) };
+    part.animate([from, { translate: "0 0", ...room(part, way, false, own, holder) }], {
+      duration: LEAVE,
+      delay: Math.min(at, 4) * 40,
+      easing: GLIDE,
+      fill: "backwards",
+    });
+  });
+}
+
 function closing(element: HTMLElement) {
   const dialog = element.matches("dialog[open]")
     ? element
     : element.querySelector<HTMLElement>("dialog[open]");
-  if (dialog) {
-    closeDialog(dialog as HTMLDialogElement);
-  } else if (element.matches(PANELS) || element.matches(ROWS)) {
-    const move = frames(element).reverse();
-    const copy = still(element);
-    element.parentNode!.insertBefore(copy, element);
+  if (dialog) return closeDialog(dialog as HTMLDialogElement);
+  const at = places?.get(element);
+  const folds = element.matches(PANELS) || element.matches(ROWS);
+  if (!folds && !at) return;
+  const holder = places?.get(element.parentElement!);
+  const move = folds ? frames(element).reverse() : [];
+  const copy = still(element);
+  element.parentNode!.insertBefore(copy, element);
+  // Once the click has been handled, it shows whether another page or tab was opened.
+  queueMicrotask(() => {
+    if (where() !== before) return at ? leave(copy, at, holder) : copy.remove();
+    if (!folds) return copy.remove();
     const gone = () => copy.remove();
-    // What goes because another page or tab opens didn't close.
-    queueMicrotask(() => where() !== before && gone());
     copy.animate(move, { duration: time(move), easing: EASE, fill: "forwards" }).onfinish = gone;
     // A window that isn't shown doesn't run animations.
     setTimeout(gone, SLIDE * 2);
-    if (!element.matches(ROWS)) return;
-    if (rows.length === 0) {
-      queueMicrotask(() => {
-        if (rows.length > MOST_ROWS) for (const row of rows) row.remove();
-        rows = [];
-      });
-    }
-    rows.push(copy);
+  });
+  if (!element.matches(ROWS)) return;
+  if (rows.length === 0) {
+    queueMicrotask(() => {
+      if (rows.length > MOST_ROWS && where() === before) for (const row of rows) row.remove();
+      rows = [];
+    });
   }
+  rows.push(copy);
 }
 
 /**
@@ -285,7 +412,7 @@ export function redrawn(canvas: Element, map = false) {
 function opening(node: Node) {
   if (!(node instanceof HTMLElement || node instanceof SVGSVGElement) || !node.isConnected) return;
   if (!moves()) return;
-  if (node instanceof HTMLElement && node.matches(PANELS)) {
+  if (node instanceof HTMLElement && node.matches(PANELS) && getComputedStyle(node).animationName === "none") {
     const move = frames(node);
     node.animate(move, { duration: time(move), easing: EASE });
   } else if (node instanceof HTMLElement && node.matches(".marker")) {
@@ -310,25 +437,66 @@ export function startMotion() {
     },
     true,
   );
+  /** What is put on the page while a click is handled waits to see what the click did. */
+  const put = (node: Node) => {
+    // What is put into something that isn't on the page yet comes along with that.
+    if (!places || !(node instanceof HTMLElement) || !node.isConnected) return opening(node);
+    if (added.push(node) === 1) queueMicrotask(comeIn);
+  };
   const note = (event: Event) => {
     before = where();
     turn(event);
+    if (wayOf(event.target) && event.type === "click") arrive();
+    places = null;
+    if (moves()) {
+      places = new WeakMap();
+      for (const part of document.querySelectorAll("main, main *")) {
+        if (part instanceof HTMLElement) places.set(part, part.getBoundingClientRect());
+      }
+    }
     // Once the new page is there, what goes after it did close.
-    setTimeout(() => (before = where()));
+    setTimeout(() => {
+      before = where();
+      places = null;
+    });
   };
   for (const event of ["click", "keydown"]) window.addEventListener(event, note, true);
+  // What was chosen in each list before, to tell which way the next choice goes.
+  const chosen = new WeakMap<HTMLSelectElement, number>();
+  const remember = ({ target }: Event) => {
+    if (target instanceof HTMLSelectElement) chosen.set(target, target.selectedIndex);
+  };
+  for (const event of ["focusin", "pointerdown", "keydown"]) window.addEventListener(event, remember, true);
+  // Before React hears of it, so that what it changes is moved like after a click.
+  window.addEventListener(
+    "input",
+    (event) => {
+      const list = event.target;
+      if (!(list instanceof HTMLSelectElement)) return;
+      const was = chosen.get(list);
+      if (was === undefined) return;
+      chosen.set(list, list.selectedIndex);
+      // As it was with the earlier choice.
+      const now = list.selectedIndex;
+      list.selectedIndex = was;
+      note(event);
+      list.selectedIndex = now;
+      aim(wayInList(was, now));
+    },
+    true,
+  );
   const { appendChild, insertBefore, removeChild } = Node.prototype;
   Node.prototype.appendChild = function <T extends Node>(node: T) {
     const fresh = !node.isConnected;
     appendChild.call(this, node);
-    if (fresh) opening(node);
+    if (fresh) put(node);
     return node;
   };
   Node.prototype.insertBefore = function <T extends Node>(node: T, next: Node | null) {
     // React also moves what is already there, which isn't opening.
     const fresh = !node.isConnected;
     insertBefore.call(this, node, next);
-    if (fresh && !(node instanceof Element && node.classList.contains("leaving"))) opening(node);
+    if (fresh && !(node instanceof Element && node.classList.contains("leaving"))) put(node);
     return node;
   };
   Node.prototype.removeChild = function <T extends Node>(node: T) {

@@ -77,7 +77,7 @@ export const themeColour = (name: string) =>
  */
 export class SkinScene {
   readonly canvas = document.createElement("canvas");
-  private renderer = new WebGLRenderer({ canvas: this.canvas, alpha: true });
+  private renderer = new WebGLRenderer({ canvas: this.canvas, alpha: true, preserveDrawingBuffer: true });
   private scene = new Scene();
   private camera = new PerspectiveCamera(30, 1, 1, 200);
   private player = new Group();
