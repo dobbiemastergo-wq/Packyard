@@ -7,6 +7,7 @@ import { Chosen, Status } from "../ui";
 import * as api from "./api";
 import { Memory, Setting, TextSetting, WindowSize } from "./controls";
 import { ShareOptions } from "./GameSettings";
+import { PackShared } from "./SharedSettings";
 import { ShortcutSetting } from "./desktop";
 import { changeCover, changePicture, removePicture, useArt } from "./pictures";
 import "./settings.css";
@@ -250,6 +251,7 @@ export function PackSettings(props: {
         )}
         {group === "files" && (
           <>
+              <PackShared pack={pack} onError={onError} />
               <ShareOptions pack={pack} onError={onError} />
               <RepairSetting pack={pack} repair={props.repair} onRemove={props.onRemove} />
           </>

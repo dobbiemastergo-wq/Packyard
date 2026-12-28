@@ -1,4 +1,7 @@
-use modwright_core::{Launcher, NewPackSettings, Pack, Result, SettingsCopy, Store};
+use modwright_core::{
+    Launcher, NewPackSettings, Pack, PackSharing, Result, SettingsCopy, SharingChoices,
+    SharingReport, Store,
+};
 
 use crate::App;
 
@@ -37,4 +40,34 @@ pub async fn can_undo_game_settings(app: App<'_>, id: String) -> Result<bool> {
 #[tauri::command]
 pub async fn undo_game_settings(app: App<'_>, id: String) -> Result<()> {
     app.store.lock().await.undo_game_settings(&id)
+}
+
+#[tauri::command]
+pub async fn sharing_choices(app: App<'_>) -> Result<SharingChoices> {
+    app.store.lock().await.sharing_choices()
+}
+
+#[tauri::command]
+pub async fn choose_sharing(
+    app: App<'_>,
+    choices: SharingChoices,
+    from: Option<String>,
+) -> Result<SharingReport> {
+    let store = app.store.lock().await;
+    store.choose_sharing(choices, from.as_deref())
+}
+
+#[tauri::command]
+pub async fn share_settings(app: App<'_>) -> Result<SharingReport> {
+    app.store.lock().await.share_settings()
+}
+
+#[tauri::command]
+pub async fn pack_sharing(app: App<'_>, id: String) -> Result<PackSharing> {
+    app.store.lock().await.pack_sharing(&id)
+}
+
+#[tauri::command]
+pub async fn put_back_own_settings(app: App<'_>, id: String) -> Result<()> {
+    app.store.lock().await.put_back_own_settings(&id)
 }

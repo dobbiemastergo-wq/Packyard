@@ -21,6 +21,7 @@ import { importedNotice, importPack } from "./packFilesApi";
 import { PacksAway } from "./PacksAway";
 import { type Place, QuickSearch } from "./quick/QuickSearch";
 import { onGamesEnded } from "./playing";
+import { shareSettings } from "./settings/sharingApi";
 import { ToSetting } from "./settings/controls";
 import { packsFolder } from "./settings/packsFolderApi";
 import { SettingsPage, type SettingsTab } from "./settings/SettingsPage";
@@ -114,6 +115,8 @@ export function App() {
   useEffect(
     () =>
       onGamesEnded((ids) => {
+        // What was changed in that game goes to the other packs.
+        shareSettings().catch(() => {});
         for (const pack of known.current?.filter((p) => ids.includes(p.id)) ?? []) {
           backUpAfter(pack);
         }
@@ -125,6 +128,8 @@ export function App() {
   useEffect(() => {
     if (!packs || looked.current) return;
     looked.current = true;
+    // Games that ended while Packyard was closed.
+    shareSettings().catch(() => {});
     catchUp(packs).catch(fail);
   }, [packs, fail]);
 

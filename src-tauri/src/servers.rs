@@ -120,6 +120,8 @@ pub async fn go(app: &App<'_>, id: &str, name: &str, to: &Destination) -> Result
     let _turn = app.launcher.lock().await;
     let store = app.store.lock().await.clone();
     store.check_free(id)?;
+    // The pack can be played without it too.
+    let _ = app.store.lock().await.share_settings();
     let picked = Launcher::find()?
         .add_joining(
             &app.api,

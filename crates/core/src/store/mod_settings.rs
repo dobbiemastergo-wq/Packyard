@@ -20,15 +20,15 @@ use crate::{
     paths::safe_relative,
 };
 
-const CONFIG: &str = "config";
+pub(super) const CONFIG: &str = "config";
 /// In the pack's folder: what was changed, oldest first.
 const CHANGES: &str = "mod-settings.json";
 const KEEP: usize = 50;
 const KEEP_BYTES: usize = 4 * 1024 * 1024;
 /// Larger files are data, not settings.
-const MAX_BYTES: u64 = 1024 * 1024;
+pub(super) const MAX_BYTES: u64 = 1024 * 1024;
 /// With more than this, a file is easier to change as text.
-const MAX_SETTINGS: usize = 1500;
+pub(super) const MAX_SETTINGS: usize = 1500;
 
 #[derive(Debug, Serialize)]
 pub struct ConfigPage {
