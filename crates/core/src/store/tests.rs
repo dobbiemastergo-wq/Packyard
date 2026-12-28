@@ -50,6 +50,7 @@ mod servers;
 mod settings;
 mod share;
 mod shared_settings;
+mod shared_stress;
 mod shared_versions;
 mod starting;
 mod storage;

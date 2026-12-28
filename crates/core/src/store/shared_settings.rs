@@ -14,7 +14,6 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use sha1::{Digest, Sha1};
 use walkdir::WalkDir;
 
 use super::{
@@ -86,9 +85,11 @@ struct Shared {
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Record {
-    /// A mark of the pack's mods, to tell an update from what the player does.
-    mods: String,
-    /// Since when the mods are different, until the game has run with them. A new
+    /// The Minecraft and modpack version, and the mods, to tell an update from
+    /// what the player does.
+    made_for: String,
+    mods_had: BTreeSet<String>,
+    /// Since when those are different, until the game has run with them. A new
     /// version of a mod may rewrite its settings then.
     changed_at: Option<u64>,
     /// How the options were left. Nothing if they weren't looked at before.
@@ -97,6 +98,10 @@ struct Record {
     /// what is different then isn't the player's.
     options_from: String,
     config: Option<Configs>,
+    /// How they were when the pack was left out or sharing was switched off, to
+    /// tell later what the player changed since.
+    left_options: Option<BTreeMap<String, String>>,
+    left_config: Option<Configs>,
     /// What was there before something else was put over it. Nothing if the
     /// line wasn't there.
     own_options: BTreeMap<String, Option<String>>,
@@ -154,11 +159,11 @@ impl Store {
             let mut record = record(&folder)?;
             let out = choices.excluded.contains(&pack.id);
             let had = (record.options.is_some(), record.config.is_some());
-            if out || options_off {
-                record.options = None;
+            if (out || options_off) && record.options.is_some() {
+                record.left_options = record.options.take();
             }
-            if out || mods_off {
-                record.config = None;
+            if (out || mods_off) && record.config.is_some() {
+                record.left_config = record.config.take();
             }
             if had != (record.options.is_some(), record.config.is_some()) {
                 save_record(&folder, &record)?;
@@ -218,6 +223,16 @@ impl Store {
         self.save_shared(&shared)
     }
 
+    /// A copy of a pack that keeps its own settings keeps them too.
+    pub(super) fn keep_out_as(&self, original: &str, copy: &str) -> Result<()> {
+        let mut shared = self.shared()?;
+        if shared.choices.excluded.contains(original) {
+            shared.choices.excluded.insert(copy.to_owned());
+            self.save_shared(&shared)?;
+        }
+        Ok(())
+    }
+
     /// Takes what the player changed since last time, and gives it to the other
     /// packs. A pack whose game runs is left alone.
     pub fn share_settings(&self) -> Result<SharingReport> {
@@ -261,20 +276,30 @@ impl Store {
         targets.sort_by_key(|target| target.used);
 
         for target in &mut targets {
-            let mods = mark(&target.pack);
             let record = &mut target.record;
-            if !record.mods.is_empty() && record.mods != mods {
+            // Adding a mod leaves the settings of the others alone. Another
+            // version of one may not.
+            let made_for = format!("{} {}", target.pack.minecraft, target.pack.version);
+            let mods = mods_of(&target.pack);
+            if !record.made_for.is_empty()
+                && (record.made_for != made_for || !record.mods_had.is_subset(&mods))
+            {
                 record.changed_at = Some(seconds(SystemTime::now()));
             }
-            record.mods = mods;
+            record.made_for = made_for;
+            record.mods_had = mods;
             let game = target.folder.join("files");
             if choices.options
                 && let Some(before) = &record.options
-                && let Some((now, version)) = options_of(&game)
-                && record.options_from == written_by(&target.pack, version)
+                && let Some((now, version)) = whole_options_of(&game)
+                && let Some(converted) = converted(&record.options_from, &target.pack, version)
             {
                 for (name, value) in now {
-                    let changed = before.get(&name).is_some_and(|old| *old != value);
+                    // A game that rewrites the file as its own version may write
+                    // some things another way. That isn't the player.
+                    let changed = before
+                        .get(&name)
+                        .is_some_and(|old| *old != value && (!converted || same_form(old, &value)));
                     if !changed || !shareable(&name, version) {
                         continue;
                     }
@@ -311,7 +336,7 @@ impl Store {
         // What no pack has given yet, from the one used last.
         if choices.options {
             for target in targets.iter().rev() {
-                if let Some((now, version)) = options_of(&target.folder.join("files")) {
+                if let Some((now, version)) = whole_options_of(&target.folder.join("files")) {
                     for (name, value) in now {
                         if shareable(&name, version) {
                             let value = spelled(&name, &value, u32::MAX);
@@ -395,6 +420,21 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
         let now = bytes
             .as_ref()
             .and_then(|b| players(&String::from_utf8_lossy(b)));
+        // A pack maker may list a few options without the line that says which
+        // game wrote them.
+        let unversioned = now.is_none() && bytes.as_deref().is_some_and(is_unversioned);
+        let (bytes, now) = match bytes {
+            Some(bytes) if unversioned => {
+                let version = shared
+                    .version
+                    .min(crate::game_options::data_version(&pack.minecraft));
+                let mut text = format!("version:{version}\n").into_bytes();
+                text.extend_from_slice(&bytes);
+                let now = players(&String::from_utf8_lossy(&text));
+                (Some(text), now)
+            }
+            bytes => (bytes, now),
+        };
         let new = match (&bytes, &now) {
             // A pack that wasn't played yet. The game fills in the rest.
             (None, _) => {
@@ -421,14 +461,15 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
                     let old = now.get(name);
                     // A pack maker's file may only list a few options. The same
                     // version of the game knows the rest too.
-                    let missing = old.is_none() && *version == shared.version;
+                    let missing = old.is_none() && (*version == shared.version || unversioned);
                     if old != Some(value)
                         && (missing && !name.starts_with("key_")
                             || takes(name, value, old.map(String::as_str), *version, pack.loader))
                     {
                         // The first value that was replaced is the pack's own, until something
                         // else than sharing puts another there, such as an update.
-                        let written = record.options.as_ref().and_then(|o| o.get(name));
+                        let last = record.options.as_ref().or(record.left_options.as_ref());
+                        let written = last.and_then(|o| o.get(name));
                         let outside = written.is_some() && written != old;
                         if outside || !record.own_options.contains_key(name) {
                             record.own_options.insert(name.clone(), old.cloned());
@@ -436,7 +477,7 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
                         changes.insert(name.clone(), Some(value.clone()));
                     }
                 }
-                (!changes.is_empty()).then(|| with_lines(bytes, &changes))
+                (!changes.is_empty() || unversioned).then(|| with_lines(bytes, &changes))
             }
             // Not written by the game, so it stays as it is.
             _ => None,
@@ -463,7 +504,8 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
             };
             let (after, replaced) = changed(format, text.clone(), wanted);
             for (name, old) in replaced {
-                let written = record.config.as_ref().and_then(|c| c.get(path)?.get(&name));
+                let last = record.config.as_ref().or(record.left_config.as_ref());
+                let written = last.and_then(|c| c.get(path)?.get(&name));
                 let outside = written.is_some_and(|written| !same(written, &old));
                 let own = record.own_config.entry(path.clone()).or_default();
                 if outside || !own.contains_key(&name) {
@@ -487,6 +529,12 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
             fs::create_dir_all(parent)?;
         }
         write(&file, &bytes)?;
+    }
+    if options.is_some() {
+        record.left_options = None;
+    }
+    if config.is_some() {
+        record.left_config = None;
     }
     record.options = options;
     record.config = config;
@@ -594,15 +642,46 @@ fn options_of(game: &Path) -> Option<(BTreeMap<String, String>, u32)> {
     players(&String::from_utf8_lossy(&bytes))
 }
 
-fn mark(pack: &Pack) -> String {
-    let mut files: Vec<&str> = pack.files.iter().map(|f| f.sha1.as_str()).collect();
-    files.sort_unstable();
-    let mut hash = Sha1::new();
-    hash.update(&pack.minecraft);
-    for file in files {
-        hash.update(file);
+fn mods_of(pack: &Pack) -> BTreeSet<String> {
+    let mods = pack.files.iter().filter(|f| f.path.starts_with("mods/"));
+    mods.map(|f| f.sha1.clone()).collect()
+}
+
+/// Whether the options can be compared with how they were left, and if so,
+/// whether the game has rewritten them as another version since then.
+fn converted(left_by: &str, pack: &Pack, version: u32) -> Option<bool> {
+    if left_by == written_by(pack, version) {
+        return Some(false);
     }
-    hash.finalize().iter().map(|b| format!("{b:02x}")).collect()
+    // The same Minecraft and modpack, so only the game's own version number.
+    let before: u32 = left_by.split(' ').next()?.parse().ok()?;
+    let same_pack = left_by == written_by(pack, before);
+    (same_pack && named_keys(before) == named_keys(version)).then_some(true)
+}
+
+/// Without a last line that was only half written, by a game that was ended.
+fn whole_options_of(game: &Path) -> Option<(BTreeMap<String, String>, u32)> {
+    let bytes = read_bytes(&game.join(OPTIONS)).ok().flatten()?;
+    let end = bytes.iter().rposition(|b| *b == b'\n')?;
+    players(&String::from_utf8_lossy(&bytes[..=end]))
+}
+
+/// Settings without the line that says which version wrote them, and not from
+/// before versions, when keys were numbers.
+fn is_unversioned(options: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(options);
+    !text.contains('\0')
+        && text.lines().any(|line| line.contains(':'))
+        && !text.lines().any(|line| line.starts_with("version:"))
+}
+
+/// Forgets how a pack's mod settings were left, after an older copy of them was
+/// put back. What is different then isn't a change to hand to other packs.
+pub(super) fn forget_config(folder: &Path) -> Result<()> {
+    let mut record = record(folder)?;
+    record.config = None;
+    record.left_config = None;
+    save_record(folder, &record)
 }
 
 fn modified(file: &Path) -> Option<SystemTime> {
