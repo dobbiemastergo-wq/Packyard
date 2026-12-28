@@ -62,6 +62,12 @@ Put mods in groups of your own, fold them, and switch a whole group on or off. P
 
 Switch resource packs on and put them in order without starting the game. If a pack has a mod such as Litematica, WorldEdit or Create, drag your schematics onto it, and copy them to other packs.
 
+## The same keys and settings in every pack
+
+<img src="docs/img/sharing.webp" width="720" alt="The setting Same in every pack: options and keybinds, and mod settings, with a checkbox for each pack that takes part.">
+
+Change your keys or video settings in one pack, and the others get them before you play them. Packyard asks once, at your second pack. It can carry the mod settings too, the ones you change from then on. Leave out any pack you want to keep as it is, and each pack can get its own settings back.
+
 ## Find anything with Ctrl+K
 
 <img src="docs/img/quick.webp" width="680" alt="Quick search for far: the pack Far horizons, a way to play it, and two mods on Modrinth.">
@@ -180,6 +186,7 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 - Forge and NeoForge get Java by themselves when your PC has none that is new enough.
 - The back button on your mouse goes back a page.
 - Packyard's own window needs very little memory while you play.
+- Downloads and other long work show on the taskbar, and you hear when a long one is done.
 - See each pack's screenshots and logs.
 - RAM, window size and Java, for all packs or for one. Copy your Minecraft options and keybinds between packs.
 - Desktop shortcuts that play a pack or go straight to a world.
@@ -187,6 +194,7 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 - Keep your packs on another drive.
 
 **Looks**
+- Normal, large or larger text, and a window that opens where you left it.
 - A skin library with ready-made skins, a 3D preview and a built-in editor. You add the finished skin in the official launcher.
 - 38 drawn landscapes for your packs, or your own picture.
 
