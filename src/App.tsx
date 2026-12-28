@@ -414,25 +414,22 @@ export function App() {
         ) : (
           packs &&
           !welcome.looking && (
-            <>
-              {!installing && files.length === 0 && <SharingQuestion packs={packs} onError={fail} />}
-              <Library
-                packs={packs}
-                onOpen={setOpenId}
-                onCreate={() => setCreating(true)}
-                onFind={() => setFinding({})}
-                onUseCode={() => setUsingCode(true)}
-                onImport={chooseImport}
-                onCopied={async (pack) => {
-                  await reload();
-                  setNotice({ text: `${pack.name} was made` });
-                }}
-                onDeleted={(pack) => void deleted(pack)}
-                onChange={update}
-                onNotice={setNotice}
-                onError={fail}
-              />
-            </>
+            <Library
+              packs={packs}
+              onOpen={setOpenId}
+              onCreate={() => setCreating(true)}
+              onFind={() => setFinding({})}
+              onUseCode={() => setUsingCode(true)}
+              onImport={chooseImport}
+              onCopied={async (pack) => {
+                await reload();
+                setNotice({ text: `${pack.name} was made` });
+              }}
+              onDeleted={(pack) => void deleted(pack)}
+              onChange={update}
+              onNotice={setNotice}
+              onError={fail}
+            />
           )
         )}
       </main>
@@ -450,6 +447,10 @@ export function App() {
       )}
       {usingCode && (
         <UseCode onClose={() => setUsingCode(false)} expectPack={expectPack} />
+      )}
+      {/* Where an import ends, which is often the page of the last pack. */}
+      {packs && page === "packs" && !finding && !welcome.offered && !installing && files.length === 0 && (
+        <SharingQuestion packs={packs} onError={fail} />
       )}
       {packs && (
         <TrialQuestion
