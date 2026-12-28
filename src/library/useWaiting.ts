@@ -26,6 +26,9 @@ const keyOf = (pack: Pack) =>
     ...pack.files.map((f) => `${f.path} ${f.version_id} ${f.pinned ?? false}`),
   ].join("\n");
 
+/** What the library found for this pack, if it looked. */
+export const knownWaiting = (pack: Pack) => known.get(keyOf(pack))?.waiting ?? null;
+
 /** Looks which packs have updates, one after the other. By the id of each pack. */
 export function useWaiting(packs: Pack[]) {
   const [, setFound] = useState(0);
@@ -48,5 +51,5 @@ export function useWaiting(packs: Pack[]) {
       current = false;
     };
   }, [packs]);
-  return (pack: Pack) => known.get(keyOf(pack))?.waiting ?? null;
+  return knownWaiting;
 }
