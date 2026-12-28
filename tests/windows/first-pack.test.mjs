@@ -2025,7 +2025,8 @@ test("a new player can make, play, stop and keep a pack", LIMIT, async (t) => {
     await button("New pack").click();
     await page.getByLabel("Name").fill("Pictures");
     await page.getByLabel("Minecraft version").selectOption("1.21.1");
-    await page.getByLabel("NeoForge").check({ force: true });
+    // A forced check can miss while the window slides in. The label waits until it is still.
+    await page.locator("label.choice", { hasText: "NeoForge" }).click();
     await button("Create pack").click();
     await page.getByRole("searchbox").waitFor();
     const notice = page.locator(".notice").getByRole("button", { name: "Close" });
