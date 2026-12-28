@@ -27,7 +27,7 @@ use crate::{
     config::{ConfigValue, Format},
     extras::OPTIONS,
     game::playing,
-    game_options::{named_keys, players, takes, with_lines},
+    game_options::{named_keys, players, same_form, spelled, takes, with_lines},
 };
 
 /// In Packyard's own folder, because it is about every pack.
@@ -93,6 +93,9 @@ struct Record {
     changed_at: Option<u64>,
     /// How the options were left. Nothing if they weren't looked at before.
     options: Option<BTreeMap<String, String>>,
+    /// Which game and modpack version wrote them. A new one rewrites the file, and
+    /// what is different then isn't the player's.
+    options_from: String,
     config: Option<Configs>,
     /// What was there before something else was put over it. Nothing if the
     /// line wasn't there.
@@ -119,6 +122,11 @@ impl Store {
 
     pub fn sharing_choices(&self) -> Result<SharingChoices> {
         Ok(self.shared()?.choices)
+    }
+
+    pub(super) fn shares_options(&self, id: &str) -> Result<bool> {
+        let choices = self.sharing_choices()?;
+        Ok(choices.options && !choices.excluded.contains(id))
     }
 
     /// Saves the choices and shares right away. `from` is the pack whose options
@@ -163,7 +171,14 @@ impl Store {
             let (options, version) = players(&String::from_utf8_lossy(&text)).ok_or_else(|| {
                 Error::msg("That pack has no options yet. Play it once, then try again.")
             })?;
-            shared.options = options;
+            shared.options = options
+                .into_iter()
+                .filter(|(name, _)| shareable(name, version))
+                .map(|(name, value)| {
+                    let value = spelled(&name, &value, u32::MAX);
+                    (name, value)
+                })
+                .collect();
             shared.version = version;
         }
         self.save_shared(&shared)?;
@@ -185,14 +200,15 @@ impl Store {
         let mut found = Vec::new();
         for pack in packs {
             let game = self.game_folder(&pack.id)?;
-            if options_of(&game).is_some() {
+            if let Some((_, version)) = options_of(&game) {
                 // A pack that was never played may only have what its maker chose.
                 let played = modified(&game.join("logs").join("latest.log"));
-                found.push((played, modified(&game.join(OPTIONS)), pack.id));
+                let written = modified(&game.join(OPTIONS));
+                found.push((named_keys(version), played, written, pack.id));
             }
         }
         found.sort_by(|a, b| b.cmp(a));
-        Ok(found.into_iter().map(|(_, _, id)| id).collect())
+        Ok(found.into_iter().map(|(_, _, _, id)| id).collect())
     }
 
     /// The player doesn't want to be asked again.
@@ -255,10 +271,18 @@ impl Store {
             if choices.options
                 && let Some(before) = &record.options
                 && let Some((now, version)) = options_of(&game)
+                && record.options_from == written_by(&target.pack, version)
             {
                 for (name, value) in now {
-                    let keys_fit = !name.starts_with("key_") || named_keys(version);
-                    if keys_fit && before.get(&name).is_some_and(|old| *old != value) {
+                    let changed = before.get(&name).is_some_and(|old| *old != value);
+                    if !changed || !shareable(&name, version) {
+                        continue;
+                    }
+                    // An older game mustn't bring back how it used to be written.
+                    let outdated = version < shared.version
+                        && (shared.options.get(&name)).is_some_and(|s| !same_form(s, &value));
+                    if !outdated {
+                        let value = spelled(&name, &value, u32::MAX);
                         shared.options.insert(name, value);
                         shared.version = shared.version.max(version);
                     }
@@ -289,7 +313,8 @@ impl Store {
             for target in targets.iter().rev() {
                 if let Some((now, version)) = options_of(&target.folder.join("files")) {
                     for (name, value) in now {
-                        if !name.starts_with("key_") || named_keys(version) {
+                        if shareable(&name, version) {
+                            let value = spelled(&name, &value, u32::MAX);
                             shared.options.entry(name).or_insert(value);
                         }
                     }
@@ -374,8 +399,9 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
             // A pack that wasn't played yet. The game fills in the rest.
             (None, _) => {
                 let mut text = format!("version:{}\n", shared.version);
+                let game = crate::game_options::data_version(&pack.minecraft);
                 for (name, value) in &shared.options {
-                    text += &format!("{name}:{value}\n");
+                    text += &format!("{name}:{}\n", spelled(name, value, game));
                 }
                 let new = crate::game_options::share(&text, None, &pack.minecraft, pack.loader)
                     .ok_or_else(|| Error::msg("Those options can't be read"))?;
@@ -391,6 +417,7 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
             (Some(bytes), Some((now, version))) => {
                 let mut changes = BTreeMap::new();
                 for (name, value) in &shared.options {
+                    let value = &spelled(name, value, *version);
                     let old = now.get(name);
                     // A pack maker's file may only list a few options. The same
                     // version of the game knows the rest too.
@@ -419,6 +446,12 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
         if let Some(new) = new {
             writes.push((file, new));
         }
+    }
+
+    if let Some((_, version)) =
+        options_of_text(writes.first().map(|(_, b)| b.as_slice())).or_else(|| options_of(&game))
+    {
+        record.options_from = written_by(&pack, version);
     }
 
     let mut config = None;
@@ -541,6 +574,19 @@ fn configs(game: &Path) -> Configs {
         (!values.is_empty()).then_some((path, values))
     });
     found.collect()
+}
+
+/// Keys that are numbers, from before Minecraft 1.13, can't be given to others.
+fn shareable(name: &str, version: u32) -> bool {
+    !name.starts_with("key_") || named_keys(version)
+}
+
+fn written_by(pack: &Pack, version: u32) -> String {
+    format!("{version} {} {}", pack.minecraft, pack.version)
+}
+
+fn options_of_text(bytes: Option<&[u8]>) -> Option<(BTreeMap<String, String>, u32)> {
+    players(&String::from_utf8_lossy(bytes?))
 }
 
 fn options_of(game: &Path) -> Option<(BTreeMap<String, String>, u32)> {
