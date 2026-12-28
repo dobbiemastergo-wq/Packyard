@@ -167,8 +167,7 @@ export function CrashReport(props: {
     }
   }
 
-  // Going back to what worked undoes the last update too.
-  const all = possible(pack, crash).filter((fix) => fix.do !== "undo" || !props.worked);
+  const all = possible(pack, crash);
   const off = all.find((fix) => fix.do === "off");
   const others = off?.do === "off" ? alongWith(off.mod) : [];
   return (
