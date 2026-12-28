@@ -12,13 +12,35 @@ use serde::Serialize;
 use serde_json::Value;
 use zip::ZipArchive;
 
-use crate::Result;
+use crate::{Api, Error, Result};
 
 /// Far more than any of these files.
 const MAX_BYTES: u64 = 1024 * 1024;
 /// Models build on each other, a few deep.
 const MAX_PARENTS: usize = 16;
 const ASSETS: &str = "assets/minecraft";
+
+impl Api {
+    /// The folder to read the game's pictures and models from. That is the launcher's,
+    /// but someone who has never played has no game there. Then Packyard keeps its
+    /// own copy of the newest release in `own`, straight from Mojang.
+    pub async fn game_folder(&self, launcher: &Path, own: &Path) -> Result<PathBuf> {
+        if newest_jar(&launcher.join("versions")).is_some() {
+            return Ok(launcher.to_owned());
+        }
+        if newest_jar(&own.join("versions")).is_none() {
+            let versions = self.minecraft_snapshots_too().await?;
+            let release = versions
+                .iter()
+                .find(|v| v.split('.').all(|n| n.parse::<u32>().is_ok()))
+                .ok_or_else(|| Error::msg("Mojang lists no Minecraft release"))?;
+            let jar = own.join("versions").join(release);
+            self.minecraft_jar(release, &jar.join(format!("{release}.jar")))
+                .await?;
+        }
+        Ok(own.to_owned())
+    }
+}
 
 /// What the game says about some blocks. Names are without `minecraft:`.
 #[derive(Debug, Default, Serialize)]
@@ -31,8 +53,7 @@ pub struct BlockModels {
     pub textures: HashMap<String, Vec<u8>>,
 }
 
-/// The models of these blocks from the newest release that the launcher has in
-/// `folder`. Blocks that it doesn't know are left out, all of them without a game.
+/// The models of these blocks from the newest release that there is in `folder`. Blocks that it doesn't know are left out, all of them without a game.
 pub fn block_models(folder: &Path, blocks: &[String]) -> Result<BlockModels> {
     let mut found = BlockModels::default();
     let Some(jar) = newest_jar(&folder.join("versions")) else {
@@ -212,5 +233,61 @@ mod tests {
         let pictures = game_textures(folder.path(), &named).unwrap();
         assert_eq!(pictures.len(), 1);
         assert_eq!(pictures["block/stone"], b"a picture");
+    }
+
+    #[tokio::test]
+    async fn fetches_the_game_for_someone_who_never_played() {
+        use sha1::{Digest, Sha1};
+        use wiremock::{Mock, MockServer, ResponseTemplate, matchers::path};
+
+        let server = MockServer::start().await;
+        let at = |to: &str| format!("{}{to}", server.uri());
+        let manifest = serde_json::json!({ "versions": [
+            { "id": "26w01a", "type": "snapshot", "url": at("/snapshot.json") },
+            { "id": "1.21.4", "type": "release", "url": at("/1.21.4.json") },
+        ] });
+        let client = serde_json::json!({
+            "url": at("/client.jar"), "sha1": hex::encode(Sha1::digest(b"the game")),
+        });
+        for (to, reply) in [
+            (
+                "/manifest.json",
+                ResponseTemplate::new(200).set_body_json(manifest),
+            ),
+            (
+                "/1.21.4.json",
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({ "downloads": { "client": client } })),
+            ),
+            (
+                "/client.jar",
+                ResponseTemplate::new(200).set_body_bytes(b"the game"),
+            ),
+        ] {
+            Mock::given(path(to))
+                .respond_with(reply)
+                .expect(if to == "/manifest.json" { 1..=2 } else { 1..=1 })
+                .mount(&server)
+                .await;
+        }
+        let api = Api::new(crate::Endpoints {
+            minecraft: at("/manifest.json"),
+            allow_http: true,
+            ..Default::default()
+        })
+        .unwrap();
+        let folder = tempfile::tempdir().unwrap();
+        let (launcher, own) = (folder.path().join("launcher"), folder.path().join("own"));
+
+        assert_eq!(api.game_folder(&launcher, &own).await.unwrap(), own);
+        assert!(own.join("versions/1.21.4/1.21.4.jar").is_file());
+        // The second time it is there already.
+        assert_eq!(api.game_folder(&launcher, &own).await.unwrap(), own);
+
+        // Once the player has played, the launcher's game is used.
+        let played = launcher.join("versions/1.20.1");
+        std::fs::create_dir_all(&played).unwrap();
+        std::fs::write(played.join("1.20.1.jar"), "").unwrap();
+        assert_eq!(api.game_folder(&launcher, &own).await.unwrap(), launcher);
     }
 }
