@@ -10,7 +10,9 @@ use std::{
 
 use serde::Serialize;
 
-use super::{Change, Snapshot, Store, read_pack, storage::newest_deleted};
+use super::{
+    Change, Snapshot, Store, culprit::SAME_CRASH_SECONDS, read_pack, storage::newest_deleted,
+};
 use crate::{
     Pack, PackFile, Result,
     crash::{Clue, Ending, classes, clues, core_of, ending, reached_menu, summary},
@@ -85,7 +87,7 @@ impl Store {
             return Ok(Some(run));
         };
         run.reached_menu = reached_menu(&log);
-        run.state = match ending(&log) {
+        run.state = match how_it_ended(&game, &log) {
             Ending::Crashed => RunState::Crashed,
             _ if playing().iter().any(|p| p == id) => RunState::Playing,
             Ending::Started => RunState::Fine,
@@ -117,6 +119,21 @@ impl Store {
     pub(super) fn before_last_update(&self, id: &str, folder: &Path) -> Result<Option<Snapshot>> {
         let automatic = self.backups(id)?.into_iter().find(|b| !b.by_hand);
         Ok(automatic.filter(|b| !b.changes.is_empty() && b.created > newest_deleted(folder)))
+    }
+}
+
+/// How the game in this pack's folder ended, going by its log that says `log`.
+/// Minecraft 26 doesn't put a crash while starting in the log, so a crash report
+/// from that moment counts too.
+pub(super) fn how_it_ended(game: &Path, log: &str) -> Ending {
+    let ended = fs::metadata(game.join("logs").join("latest.log")).and_then(|m| m.modified());
+    let start = ended
+        .ok()
+        .and_then(|t| t.checked_sub(Duration::from_secs(SAME_CRASH_SECONDS)));
+    let reports = game.join("crash-reports");
+    match start.and_then(|start| newest(&reports, "crash-", ".txt", start)) {
+        Some(_) => Ending::Crashed,
+        None => ending(log),
     }
 }
 

@@ -290,3 +290,20 @@ async fn says_nothing_about_games_that_were_part_of_a_search() {
     s.crash(&pack, BLAMES_A);
     assert!(s.explain(&pack).is_some());
 }
+
+/// Minecraft 26 writes a crash while starting to a report, and not to its log.
+#[tokio::test]
+async fn a_report_counts_when_the_log_stops_short() {
+    let (s, pack) = shop().await;
+    s.crash(&pack, "[Render thread/INFO]: Setting user: Alex\n");
+    assert!(s.explain(&pack).is_none());
+
+    let report = "crash-reports/crash-client.txt";
+    s.write(&pack, report, "Description: Initializing game\n");
+    s.date(&pack, report, 2);
+    assert!(s.explain(&pack).is_some());
+
+    // Nor is that a game to go back to.
+    s.w.store.note_working(&pack.id).unwrap();
+    assert!(s.w.store.last_working(&pack.id).unwrap().is_none());
+}

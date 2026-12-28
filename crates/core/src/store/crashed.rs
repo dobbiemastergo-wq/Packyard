@@ -12,17 +12,16 @@ use serde::{Deserialize, Serialize};
 use super::{
     Snapshot, Store,
     culprit::{SAME_CRASH_SECONDS, is_searching},
-    last_run::{MAX_SUSPECTS, blamed, changed_in, java_crash_details, newest, read_text, tail},
+    last_run::{
+        MAX_SUSPECTS, blamed, changed_in, how_it_ended, java_crash_details, newest, read_text, tail,
+    },
     read_pack,
     settings::{SETTINGS, read, write},
     updates::mods_in,
 };
 use crate::{
     Api, MemoryAdvice, Pack, PackFile, Related, Result,
-    crash::{
-        Ending, Trouble, clues, core_of, ending, java_trouble, named, reached_menu, summary,
-        trouble,
-    },
+    crash::{Ending, Trouble, clues, core_of, java_trouble, named, reached_menu, summary, trouble},
     game::playing,
     jar,
     kind::OFF,
@@ -155,7 +154,7 @@ impl Store {
             Some(_) => read_text(&log)?,
             None => String::new(),
         };
-        let crashed = ending(&log) == Ending::Crashed;
+        let crashed = how_it_ended(&game, &log) == Ending::Crashed;
         if !crashed && java.is_none() {
             return Ok(None);
         }
