@@ -1,7 +1,7 @@
-use modwright_core::{Applied, LastRun, Pack, Result, Snapshot, Store, UpdateReport};
+use modwright_core::{Applied, LastRun, Pack, Result, Snapshot, Store, UpdateReport, Working};
 use tauri::ipc::Channel;
 
-use crate::{App, Step, reporter};
+use crate::{App, Step, reporter, servers::in_background};
 
 /// Changes nothing in the pack.
 /// Applying the updates fails if the pack was changed in the meantime.
@@ -45,6 +45,26 @@ pub async fn apply_held_back(
 #[tauri::command]
 pub async fn last_run(app: App<'_>, id: String) -> Result<Option<LastRun>> {
     app.store.lock().await.last_run(&id)
+}
+
+/// Nothing if no game went fine yet, or the pack is still the same as then.
+#[tauri::command]
+pub async fn last_working(app: App<'_>, id: String) -> Result<Option<Working>> {
+    let store = app.store.lock().await.clone();
+    // Keeping a copy of the last game can mean copying all mods.
+    in_background(move || {
+        // Whatever goes wrong with that, the copy from before is still there.
+        let _ = store.note_working(&id);
+        store.last_working(&id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn restore_working(app: App<'_>, id: String, progress: Channel<Step>) -> Result<Pack> {
+    let store = app.store.lock().await.claim(&id)?;
+    let work = move |store: &Store| store.restore_working(&id);
+    app.downloads.change(&progress, store, work).await
 }
 
 #[tauri::command]

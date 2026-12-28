@@ -259,6 +259,8 @@ export function PackPage(props: {
         crashing={crashing}
         disabled={updates.busy !== undefined}
         onUndo={updates.setGoingBack}
+        worked={updates.working !== null}
+        onWorked={() => updates.setGoingToWorking(true)}
         onCheckUpdates={() => {
           setTab("updates");
           updates.check();

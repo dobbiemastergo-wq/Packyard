@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 import type { Notice } from "./App";
 import type { Pack } from "./api";
+import { GAME_ENDED } from "./crash/Crash";
 import { downloads, useJobs } from "./downloads/downloads";
 import { changing, isActive, type Job, type Task } from "./downloads/queue";
 import { listWorlds } from "./history/api";
@@ -18,8 +19,10 @@ const verdicts = {
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-const when = (backup: api.Backup) =>
-  new Date(backup.created * 1000).toLocaleString("en-GB", {
+const when = (backup: api.Backup) => date(backup.created);
+
+const date = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleString("en-GB", {
     day: "numeric",
     month: "long",
     hour: "2-digit",
@@ -51,11 +54,15 @@ export function useUpdates(props: {
   const [run, setRun] = useState<api.LastRun | null>(null);
   const [backups, setBackups] = useState<api.Backup[]>([]);
   const [goingBack, setGoingBack] = useState<api.Backup | null>(null);
+  const [working, setWorking] = useState<api.Working | null>(null);
+  const [goingToWorking, setGoingToWorking] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       setRun(await api.lastRun(pack.id));
       setBackups(await api.listBackups(pack.id));
+      // Last, because keeping a copy of the last game can take a moment.
+      setWorking(await api.lastWorking(pack.id));
     } catch (error) {
       onError(error);
     }
@@ -67,7 +74,11 @@ export function useUpdates(props: {
     void refresh();
     const onFocus = () => void refresh();
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    window.addEventListener(GAME_ENDED, onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener(GAME_ENDED, onFocus);
+    };
   }, [refresh, pack]);
 
   const found = reports.get(pack.id);
@@ -98,6 +109,20 @@ export function useUpdates(props: {
     refresh,
     goingBack,
     setGoingBack,
+    working,
+    goingToWorking,
+    setGoingToWorking,
+    goToWorking: () => {
+      setGoingToWorking(false);
+      work("Going back to when it worked", {
+        work: (onStep) => api.restoreWorking(pack.id, onStep),
+        done: (restored) => {
+          onChange(restored);
+          onNotice({ text: `${pack.name} is back to how it was when it last worked` });
+          return refresh();
+        },
+      });
+    },
     toggle: (key: string) => {
       if (!found) return;
       const next = new Set(found.chosen);
@@ -160,7 +185,36 @@ export function useUpdates(props: {
 
 export function GoBack({ pack, updates }: { pack: Pack; updates: Updating }) {
   const backup = updates.goingBack;
+  if (updates.goingToWorking && updates.working) {
+    return <WorkingDialog pack={pack} working={updates.working} updates={updates} />;
+  }
   return backup && <GoBackDialog key={backup.id} pack={pack} backup={backup} updates={updates} />;
+}
+
+function WorkingDialog(props: { pack: Pack; working: api.Working; updates: Updating }) {
+  const { pack, working, updates } = props;
+  const close = () => updates.setGoingToWorking(false);
+  return (
+    <Dialog title="Go back to when it worked?" onClose={close}>
+      <p>
+        The mods and their settings go back to how they were on {date(working.at)}, the last time
+        the game didn't crash. The pack as it is now is backed up first. Your worlds stay as they
+        are.
+      </p>
+      {working.minecraft !== pack.minecraft && (
+        <p>
+          The pack goes back to Minecraft {working.minecraft}. Worlds you played in{" "}
+          {pack.minecraft} can break in it.
+        </p>
+      )}
+      <div className="buttons">
+        <button onClick={close}>Cancel</button>
+        <button className="primary" onClick={() => updates.goToWorking()}>
+          Go back
+        </button>
+      </div>
+    </Dialog>
+  );
 }
 
 function GoBackDialog(props: { pack: Pack; backup: api.Backup; updates: Updating }) {
@@ -505,6 +559,14 @@ function Backups({ pack, updates }: { pack: Pack; updates: Updating }) {
         Each one has the mods, settings and worlds. Your own backups stay, and so do those
         with a name. Settings, General says how many automatic ones are kept.
       </p>
+      {updates.working && (
+        <p className="worked">
+          <button disabled={busy !== undefined} onClick={() => updates.setGoingToWorking(true)}>
+            Go back to when it worked
+          </button>
+          <span>Mods and settings from {date(updates.working.at)}. Worlds stay as they are.</span>
+        </p>
+      )}
       {backups.length > 0 && (
         <ul className="list update-list">
           {backups.map((b) => (

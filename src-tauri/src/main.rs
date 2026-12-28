@@ -327,6 +327,8 @@ fn main() {
             updates::back_up,
             updates::name_backup,
             updates::restore_backup,
+            updates::last_working,
+            updates::restore_working,
             moving::check_move,
             moving::move_pack,
             moving::move_copy,

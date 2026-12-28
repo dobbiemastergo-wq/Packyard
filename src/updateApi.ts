@@ -72,6 +72,16 @@ export const applyHeldBack = (id: string, group: number, onStep: (step: Step) =>
     progress: reporting(onStep),
   });
 export const lastRun = (id: string) => invoke<LastRun | null>("last_run", { id });
+/** The mods and settings of the last game that didn't crash. */
+export interface Working {
+  /** Seconds since 1970. */
+  at: number;
+  minecraft: string;
+}
+/** Null if no game went fine yet, or the pack is still the same as then. */
+export const lastWorking = (id: string) => invoke<Working | null>("last_working", { id });
+export const restoreWorking = (id: string, onStep: (step: Step) => void) =>
+  invoke<Pack>("restore_working", { id, progress: reporting(onStep) });
 export const listBackups = (id: string) => invoke<Backup[]>("list_backups", { id });
 export const backUp = (id: string, onStep: (step: Step) => void) =>
   invoke<Backup>("back_up", { id, progress: reporting(onStep) });

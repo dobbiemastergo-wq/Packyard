@@ -55,6 +55,9 @@ export function CrashReport(props: {
   pack: Pack;
   crashing: Crashing;
   disabled: boolean;
+  /** Whether there is a setup from a game that didn't crash to go back to. */
+  worked: boolean;
+  onWorked: () => void;
   /** Fixes that other parts of the page do. */
   onUndo: (backup: NonNullable<api.Crash["undo"]>) => void;
   onCheckUpdates: () => void;
@@ -164,7 +167,8 @@ export function CrashReport(props: {
     }
   }
 
-  const all = possible(pack, crash);
+  // Going back to what worked undoes the last update too.
+  const all = possible(pack, crash).filter((fix) => fix.do !== "undo" || !props.worked);
   const off = all.find((fix) => fix.do === "off");
   const others = off?.do === "off" ? alongWith(off.mod) : [];
   return (
@@ -191,6 +195,11 @@ export function CrashReport(props: {
         </details>
       )}
       <div className="buttons">
+        {props.worked && (
+          <button disabled={busy || props.disabled} onClick={props.onWorked}>
+            Go back to when it worked
+          </button>
+        )}
         {all.map((fix, i) => {
           const { text, onClick, waiting } = button(fix);
           return (
