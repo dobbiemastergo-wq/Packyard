@@ -75,7 +75,7 @@ const ROWS = ".list > li, .grid > *";
 const MOST_ROWS = 3;
 let rows: HTMLElement[] = [];
 
-const TIME = 240;
+const TIME = 400;
 const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const moves = () =>
@@ -86,17 +86,20 @@ const moves = () =>
 function frames(element: HTMLElement): Keyframe[] {
   const { position, translate } = getComputedStyle(element);
   if (position === "fixed" || position === "absolute") {
+    // A message comes up from under the window, what hangs over the page from its side.
+    const from = position === "fixed" ? "translateY(100vh)" : "translateX(100vw)";
     const moved = translate && translate !== "none" ? translate : "0px";
     return [
-      { opacity: 0, transform: "translateY(16px) scale(0.94)", translate: moved },
-      { opacity: 1, transform: "none", translate: moved },
+      { transform: from, translate: moved },
+      { transform: "none", translate: moved },
     ];
   }
   const height = `${element.getBoundingClientRect().height}px`;
   const flat = { height: "0px", minHeight: "0px", marginBlock: "0px", paddingBlock: "0px" };
+  // It makes room and flies into it.
   return [
-    { ...flat, borderBlockWidth: "0px", opacity: 0, overflow: "clip" },
-    { height, opacity: 1, overflow: "clip" },
+    { ...flat, borderBlockWidth: "0px", transform: "translateX(100vw)", overflow: "clip" },
+    { height, transform: "none", overflow: "clip" },
   ];
 }
 

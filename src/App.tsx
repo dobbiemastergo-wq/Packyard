@@ -331,7 +331,7 @@ export function App() {
           onOpen={openPack}
         />
       </header>
-      <main>
+      <main key={page}>
         {page === "skins" ? (
           <Suspense>
             <SkinsPage onNotice={setNotice} onError={fail} />
