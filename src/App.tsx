@@ -5,7 +5,7 @@ import { CreatePack } from "./CreatePack";
 import { CloseQuestion } from "./downloads/CloseQuestion";
 import { Downloads } from "./downloads/DownloadList";
 import { followInstallLink, type InstallLink } from "./desktopApi";
-import { downloads } from "./downloads/downloads";
+import { downloads, useJobs } from "./downloads/downloads";
 import { isActive } from "./downloads/queue";
 import { loadFavourites } from "./favourites/favourites";
 import { FindPacks, type FindStart } from "./FindPacks";
@@ -21,6 +21,7 @@ import { importedNotice, importPack } from "./packFilesApi";
 import { PacksAway } from "./PacksAway";
 import { type Place, QuickSearch } from "./quick/QuickSearch";
 import { onGamesEnded } from "./playing";
+import { SharingQuestion } from "./settings/SharedSettings";
 import { shareSettings } from "./settings/sharingApi";
 import { ToSetting } from "./settings/controls";
 import { packsFolder } from "./settings/packsFolderApi";
@@ -271,6 +272,7 @@ export function App() {
   const trials = useTrials(packs, fail);
   const releases = useReleases();
   const welcome = useWelcome(packs && packs.length);
+  const installing = useJobs().some(isActive);
   useOpened((opened) => {
     if (opened.kind === "play") {
       playPack(opened);
@@ -445,6 +447,10 @@ export function App() {
       )}
       {usingCode && (
         <UseCode onClose={() => setUsingCode(false)} expectPack={expectPack} />
+      )}
+      {/* Where an import ends, which is often the page of the last pack. */}
+      {packs && page === "packs" && !finding && !welcome.offered && !installing && files.length === 0 && (
+        <SharingQuestion packs={packs} onError={fail} />
       )}
       {packs && (
         <TrialQuestion

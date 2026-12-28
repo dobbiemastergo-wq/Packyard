@@ -17,6 +17,8 @@ const USED: &str = NOT_SHARED[0];
 const ACCEPTED: &str = NOT_SHARED[1];
 /// Minecraft 1.13, the first with named keys.
 const NAMED_KEYS: u32 = 1519;
+/// Minecraft 1.11, the first with `en_us` for `en_US`.
+const LOWER_LANGUAGES: u32 = 819;
 /// The newest that is in the list of [`data_version`].
 const NEWEST: u32 = 4671;
 /// What the game takes a file for that is older than data versions.
@@ -163,7 +165,12 @@ pub(crate) fn takes(
             && is_known_key(value)
             && (combinations || !value.contains(':'));
     }
-    // Some settings are written another way in another version of the game.
+    old.is_some_and(|old| same_form(old, value))
+}
+
+/// Some settings are written another way in another version of the game, which
+/// can't read the other way.
+pub(crate) fn same_form(a: &str, b: &str) -> bool {
     let form = |v: &str| {
         (
             v.starts_with('"'),
@@ -171,7 +178,23 @@ pub(crate) fn takes(
             v == "true" || v == "false",
         )
     };
-    old.is_some_and(|old| form(old) == form(value))
+    form(a) == form(b)
+}
+
+/// The value as a game that writes `version` spells it. Before Minecraft 1.11 the
+/// country of a language had capitals: `en_US`.
+pub(crate) fn spelled(name: &str, value: &str, version: u32) -> String {
+    match value.split_once('_') {
+        Some((language, country)) if name == "lang" => {
+            let country = if version < LOWER_LANGUAGES {
+                country.to_uppercase()
+            } else {
+                country.to_lowercase()
+            };
+            format!("{language}_{country}")
+        }
+        _ => value.to_owned(),
+    }
 }
 
 /// Whether keys are written by name, which is how they can be shared.
@@ -420,7 +443,7 @@ pub(crate) fn has_named_packs(minecraft: &str) -> bool {
 
 /// The data version of the first release that this Minecraft is close to. For one
 /// that isn't known, which is most likely newer, it is the highest number.
-fn data_version(minecraft: &str) -> u32 {
+pub(crate) fn data_version(minecraft: &str) -> u32 {
     let mut parts = minecraft.split('.').map_while(|n| n.parse::<u32>().ok());
     let mut next = || parts.next();
     let (Some(1), minor, patch) = (next(), next(), next().unwrap_or(0)) else {

@@ -71,3 +71,13 @@ pub async fn pack_sharing(app: App<'_>, id: String) -> Result<PackSharing> {
 pub async fn put_back_own_settings(app: App<'_>, id: String) -> Result<()> {
     app.store.lock().await.put_back_own_settings(&id)
 }
+
+#[tauri::command]
+pub async fn sharing_offer(app: App<'_>) -> Result<Vec<String>> {
+    app.store.lock().await.sharing_offer()
+}
+
+#[tauri::command]
+pub async fn decline_sharing(app: App<'_>) -> Result<()> {
+    app.store.lock().await.decline_sharing()
+}

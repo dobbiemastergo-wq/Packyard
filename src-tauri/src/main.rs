@@ -410,6 +410,8 @@ fn main() {
             game_settings::can_undo_game_settings,
             game_settings::undo_game_settings,
             game_settings::sharing_choices,
+            game_settings::sharing_offer,
+            game_settings::decline_sharing,
             game_settings::choose_sharing,
             game_settings::share_settings,
             game_settings::pack_sharing,

@@ -172,6 +172,11 @@ impl Store {
     }
 
     pub fn can_undo_game_settings(&self, id: &str) -> Result<bool> {
+        // While the pack shares its options, what is put back would go to all of
+        // them. Sharing has its own way back.
+        if self.shares_options(id)? {
+            return Ok(false);
+        }
         Ok(self.folder(id)?.join(BEFORE).join(CHANGED).is_file())
     }
 

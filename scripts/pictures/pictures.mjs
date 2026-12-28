@@ -278,6 +278,7 @@ const answers = {
   play_times: { valley: 41 * HOUR, trains: 28 * HOUR, far: 12 * HOUR, sky: 7 * HOUR, winter: 35 * HOUR },
   check_memory: { needs: 4, free: 9 * 1024 ** 3, enough: true },
   recent_servers: [],
+  sharing_offer: [],
   recent_worlds: [],
   list_worlds: worlds,
   world_details: details,
