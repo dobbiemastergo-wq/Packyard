@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { BannerPage } from "./BannerPage";
 import { BuildPage } from "./BuildPage";
 import type { Build } from "./builds";
@@ -47,6 +47,10 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
   const [open, setOpen] = useState<Tool | null>(null);
   const [build, setBuild] = useState<Build | null>(null);
   const back = () => setOpen(null);
+  // A tool starts at its top, however far down its tile was.
+  useLayoutEffect(() => {
+    if (open) window.scrollTo?.(0, 0);
+  }, [open]);
   if (open === "seed") return <SeedMap onBack={back} onError={props.onError} />;
   if (open === "banner") return <BannerPage onBack={back} onError={props.onError} />;
   if (open === "circles") return <Circles onBack={back} />;

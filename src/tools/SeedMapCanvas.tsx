@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { redrawn } from "../motion";
 import type { Own, Place, Point, View } from "./api";
 import { CELLS, paint, Tiles } from "./tiles";
 import { scaleFor } from "./words";
@@ -119,6 +120,8 @@ export function SeedMapCanvas(props: Props) {
     return all.sort((a, b) => far(a) - far(b));
   };
 
+  // Another world or dimension is another map.
+  useEffect(() => redrawn(canvas.current!, true), [view.seed, view.dimension, view.minecraft, view.large]);
   useEffect(() => {
     if (size.width) tiles.want(view, world, scale, visible());
   });
