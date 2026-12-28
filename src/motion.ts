@@ -108,6 +108,36 @@ const where = () =>
 /** As it was before the click or key press that is being handled. */
 let before = "";
 
+type Way = "left" | "right" | "";
+
+/**
+ * The side that what comes next is on: a tab further along is to the right, as is a page
+ * that is opened. The way back is to the left.
+ */
+export function wayOf(target: EventTarget | null): Way {
+  const button = target instanceof Element ? target.closest("button") : null;
+  if (!button) return "";
+  if (button.matches(".back, [data-back]")) return "left";
+  const tabs = [...(button.closest(".tabs")?.querySelectorAll("button") ?? [])];
+  const chosen = tabs.findIndex((tab) => tab.getAttribute("aria-pressed") === "true");
+  if (chosen < 0 || tabs[chosen] === button) return "";
+  return tabs.indexOf(button) > chosen ? "right" : "left";
+}
+
+const title = () => document.querySelector("main h1")?.textContent ?? "";
+
+function turn(event: Event) {
+  const root = document.documentElement;
+  const way = event.type === "click" ? wayOf(event.target) : "";
+  root.dataset.way = way;
+  if (way) return;
+  const was = title();
+  // A click that opened another page, which only shows once it is there.
+  setTimeout(() => {
+    if (title() !== was) root.dataset.way = "right";
+  });
+}
+
 /** A dialog is above the page, so its copy has to be too. */
 function closeDialog(dialog: HTMLDialogElement) {
   // Some get their size from the element around them.
@@ -171,8 +201,9 @@ function opening(node: Node) {
 }
 
 export function startMotion() {
-  const note = () => {
+  const note = (event: Event) => {
     before = where();
+    turn(event);
     // Once the new page is there, what goes after it did close.
     setTimeout(() => (before = where()));
   };

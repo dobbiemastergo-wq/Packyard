@@ -493,7 +493,13 @@ input.colour-hue {
   .card:hover { translate: 0 -4px; border-color: var(--line); box-shadow: var(--shadow); }
   button.card:active:not(:disabled) { scale: 0.985; }
 
-  /* A new page, or another tab of one, comes in from below, its parts one after another. */
+  /* A new page, or another tab of one, comes in from the side that it is on, its parts one
+     after another. ./motion.ts says which side, and everything else comes in from below. */
+  :root { --from-x: 0px; --from-y: 14px; }
+  :root[data-way="right"] { --from-x: 32px; --from-y: 0px; }
+  :root[data-way="left"] { --from-x: -32px; --from-y: 0px; }
+  /* What starts off to the side must not make the window scroll that way. */
+  body { overflow-x: clip; }
   main > *, .page-tabs ~ * { animation: arrive 0.32s var(--glide) backwards; }
   .grid > *, .list > li { animation: arrive 0.32s var(--glide) backwards; }
   :is(main > *, .page-tabs ~ *, .grid > *, .list > li):nth-child(2) { animation-delay: 40ms; }
@@ -553,7 +559,7 @@ input.colour-hue {
     .tabs.page-tabs button[aria-pressed="true"] { border-color: transparent; }
   }
 }
-@keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+@keyframes arrive { from { opacity: 0; transform: translate(var(--from-x), var(--from-y)); } }
 @keyframes open { from { opacity: 0; transform: translateY(8px) scale(0.95); } }
 @keyframes close { to { opacity: 0; transform: translateY(8px) scale(0.95); } }
 @keyframes fade { from { opacity: 0; } }
