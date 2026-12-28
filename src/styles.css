@@ -500,15 +500,11 @@ input.colour-hue {
   :root { --card-x: 0px; --card-y: 45vh; }
   :root[data-way="right"] { --card-x: 100vw; --card-y: 0px; }
   :root[data-way="left"] { --card-x: -100vw; --card-y: 0px; }
-  :root[data-way="down"] { --card-x: 0px; --card-y: 60vh; }
-  :root[data-way="up"] { --card-x: 0px; --card-y: -60vh; }
   /* What starts off to the side must not make the window scroll that way. */
   body { overflow-x: clip; }
   /* Nor what comes from below, which slides out from under the lower edge of the page. */
   /* Only the outer one: a tool has its own inside it. */
   #root > main { min-height: calc(100vh - 80px); overflow-y: clip; }
-  /* What comes from above or goes there passes under the headings, not over them. */
-  :root:is([data-way="up"], [data-way="down"]) main :is(.heading, .settings-heading, .page-tabs) { position: relative; z-index: 6; background: var(--back); box-shadow: 0 -32px var(--back); }
   dialog { overflow-x: hidden; }
   /* What holds cards stays put, as each of those slides by itself. */
   :is(main > *, .page-tabs ~ *):not(.grid, .tool-grid, :has(.grid, .tool-grid, .news-item)),
@@ -524,6 +520,9 @@ input.colour-hue {
   :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-last-child(3 of :not(.leaving)) { animation-delay: 80ms; }
   :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-last-child(2 of :not(.leaving)) { animation-delay: 40ms; }
   :root:is([data-way="left"], [data-way="up"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .list > li):nth-last-child(1 of :not(.leaving)) { animation-delay: 0ms; }
+
+  /* Up and down is a swap within a page, which ./motion.ts moves as a whole. */
+  :root:is([data-way="up"], [data-way="down"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .tool-card, .news-item, .list > li, .tool-group):not(.leaving) { animation: none; }
 
   dialog[open] { animation: open 0.45s var(--glide) backwards; }
   dialog[open]::backdrop { animation: fade 0.45s ease-out backwards; }

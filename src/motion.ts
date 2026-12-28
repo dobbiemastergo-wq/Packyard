@@ -221,31 +221,71 @@ const GLIDE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 /** Where something starts that comes from the `way` side. */
 function side(way: string) {
   if (way === "left") return "-100vw 0";
-  if (way === "up") return "0 -60vh";
-  if (way === "down") return "0 60vh";
+  if (way === "up") return "0 -100vh";
+  if (way === "down") return "0 100vh";
   return "100vw 0";
 }
 const OTHER: Record<string, string> = { left: "right", right: "left", up: "down", down: "up" };
 
 /**
- * What moves up or down stays within what holds it, and doesn't go over what is above or
- * below that. What is shown beside its choices doesn't go sideways over them either.
- * `way` is the side it goes to or comes from.
+ * Where something is swapped without the page around it moving: the room that the larger of
+ * the old and the new takes. Both travel its length, one right behind the other, and show
+ * only inside it, so neither goes over what stays and no hole opens between them.
  */
-function room(element: Element, way: string, outside: boolean, part: DOMRect, holder?: DOMRect): Keyframe {
-  const beside = element.matches(".skin-details");
-  if (way === "up" || way === "down") {
-    if (!holder) return {};
-    const free = way === "up" ? part.top - holder.top : holder.bottom - part.bottom;
-    const cut = `calc(${outside ? "60vh" : "0px"} - ${Math.max(free, 0) + 8}px)`;
-    const [top, bottom] = way === "up" ? [cut, "-100vh"] : ["-100vh", cut];
-    return { clipPath: `inset(${top} -40px ${bottom})` };
-  }
-  if (!beside) return {};
-  const cut = `calc(${outside ? "100vw" : "0px"} - 8px)`;
-  const [right, left] = way === "right" ? [cut, "-40px"] : ["-40px", cut];
-  return { clipPath: `inset(-40px ${right} -40px ${left})` };
+export type Pane = { left: number; top: number; width: number; height: number };
+const GAP = 16;
+
+/** The room for what was there (`old`) and what takes its place (`next`). */
+export function paneFor(old: DOMRect[], next: DOMRect[]): Pane | null {
+  const around = (all: DOMRect[]) => {
+    const shown = all.filter((r) => r.width && r.height);
+    if (!shown.length) return null;
+    const left = Math.min(...shown.map((r) => r.left));
+    const top = Math.min(...shown.map((r) => r.top));
+    const width = Math.max(...shown.map((r) => r.right)) - left;
+    return { left, top, width, height: Math.max(...shown.map((r) => r.bottom)) - top };
+  };
+  const [was, is] = [around(old), around(next)];
+  if (!was || !is) return was ?? is;
+  return {
+    left: Math.min(was.left, is.left),
+    top: Math.min(was.top, is.top),
+    width: Math.max(was.width, is.width),
+    height: Math.max(was.height, is.height),
+  };
 }
+
+/**
+ * One end of a move inside a pane: how far off its place something at `at` is, which is
+ * `steps` times the length of the pane towards `way`, and what of it shows there.
+ */
+export function inPane(pane: Pane, at: DOMRect, way: string, steps: number): Keyframe {
+  const upright = way === "up" || way === "down";
+  const sign = way === "up" || way === "left" ? -1 : 1;
+  const off = steps * sign * ((upright ? pane.height : pane.width) + GAP);
+  const [x, y] = upright ? [0, off] : [off, 0];
+  // The other two sides are left room for a shadow.
+  const top = upright ? pane.top - (at.top + y) : -40;
+  const bottom = upright ? at.bottom + y - (pane.top + pane.height) : -40;
+  const left = upright ? -40 : pane.left - (at.left + x);
+  const right = upright ? -40 : at.right + x - (pane.left + pane.width);
+  return { translate: `${x}px ${y}px`, clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 16px)` };
+}
+
+/** Where what the click took away was. */
+let removed: DOMRect[] = [];
+/** The pane of the click, once it has been measured. */
+let measured: Pane | null | undefined;
+
+const paneOfClick = () =>
+  (measured ??= paneFor(
+    removed,
+    added.filter((part) => part.isConnected && !part.closest(".leaving")).map((part) => part.getBoundingClientRect()),
+  ));
+
+/** Up and down is only ever within a page, and so is what is shown beside its choices. */
+const swaps = (element: Element, way: string) =>
+  way === "up" || way === "down" || element.matches(".skin-details");
 
 /**
  * The side that what takes something's place comes from. A click that only showed afterwards
@@ -254,7 +294,7 @@ function room(element: Element, way: string, outside: boolean, part: DOMRect, ho
 const cameFrom = () => (document.documentElement.dataset.way ||= "right");
 
 /** What another page or tab takes the place of slides out on the other side. */
-function leave(copy: HTMLElement, at: DOMRect, holder?: DOMRect) {
+function leave(copy: HTMLElement, at: DOMRect) {
   if (!at.width || !at.height || at.bottom < 0 || at.top > window.innerHeight) return copy.remove();
   for (const dialog of copy.querySelectorAll("dialog")) dialog.remove();
   Object.assign(copy.style, {
@@ -268,11 +308,13 @@ function leave(copy: HTMLElement, at: DOMRect, holder?: DOMRect) {
     margin: "0",
     zIndex: "5",
   });
-  const way = OTHER[cameFrom()]!;
+  const from = cameFrom();
+  const way = OTHER[from]!;
   const gone = () => copy.remove();
-  const start = { translate: "0 0", ...room(copy, way, false, at, holder) };
-  // What leaves upwards is cut off at its top, which is the side it goes to.
-  const end = { translate: side(way), opacity: 0, ...room(copy, way, true, at, holder) };
+  const pane = swaps(copy, from) ? paneOfClick() : null;
+  // In a pane it leaves as what comes in arrives: the same length, at the same time.
+  const start = pane ? inPane(pane, at, way, 0) : { translate: "0 0" };
+  const end = pane ? inPane(pane, at, way, 1) : { translate: side(way), opacity: 0 };
   copy.animate([start, end], {
     duration: LEAVE,
     easing: GLIDE,
@@ -287,6 +329,7 @@ function leave(copy: HTMLElement, at: DOMRect, holder?: DOMRect) {
  */
 function comeIn() {
   const parts = added.filter((part) => part.isConnected && !part.closest(".leaving"));
+  const pane = where() === before ? null : paneOfClick();
   added = [];
   if (where() === before) return parts.forEach(opening);
   const way = cameFrom();
@@ -301,13 +344,15 @@ function comeIn() {
   });
   if (way === "left" || way === "up") own.reverse();
   // Measured before any of them moves.
-  const rooms = own.map((part) => [part.getBoundingClientRect(), part.parentElement!.getBoundingClientRect()] as const);
+  const places = own.map((part) => part.getBoundingClientRect());
   own.forEach((part, at) => {
-    const [own, holder] = rooms[at]!;
-    const from = { translate: side(way), ...room(part, way, true, own, holder) };
-    part.animate([from, { translate: "0 0", ...room(part, way, false, own, holder) }], {
+    const here = pane && swaps(part, way) ? pane : null;
+    const from = here ? inPane(here, places[at]!, way, 1) : { translate: side(way) };
+    const to = here ? inPane(here, places[at]!, way, 0) : { translate: "0 0" };
+    part.animate([from, to], {
       duration: LEAVE,
-      delay: Math.min(at, 4) * 40,
+      // What shares a pane moves as one.
+      delay: here ? 0 : Math.min(at, 4) * 40,
       easing: GLIDE,
       fill: "backwards",
     });
@@ -322,13 +367,13 @@ function closing(element: HTMLElement) {
   const at = places?.get(element);
   const folds = element.matches(PANELS) || element.matches(ROWS);
   if (!folds && !at) return;
-  const holder = places?.get(element.parentElement!);
+  if (at) removed.push(at);
   const move = folds ? frames(element).reverse() : [];
   const copy = still(element);
   element.parentNode!.insertBefore(copy, element);
   // Once the click has been handled, it shows whether another page or tab was opened.
   queueMicrotask(() => {
-    if (where() !== before) return at ? leave(copy, at, holder) : copy.remove();
+    if (where() !== before) return at ? leave(copy, at) : copy.remove();
     if (!folds) return copy.remove();
     const gone = () => copy.remove();
     copy.animate(move, { duration: time(move), easing: EASE, fill: "forwards" }).onfinish = gone;
@@ -448,6 +493,8 @@ export function startMotion() {
     turn(event);
     if (wayOf(event.target) && event.type === "click") arrive();
     places = null;
+    removed = [];
+    measured = undefined;
     if (moves()) {
       places = new WeakMap();
       for (const part of document.querySelectorAll("main, main *")) {
@@ -458,6 +505,8 @@ export function startMotion() {
     setTimeout(() => {
       before = where();
       places = null;
+      removed = [];
+      measured = undefined;
     });
   };
   for (const event of ["click", "keydown"]) window.addEventListener(event, note, true);
