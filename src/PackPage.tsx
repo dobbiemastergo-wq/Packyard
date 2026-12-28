@@ -34,7 +34,7 @@ import { PackSettings } from "./settings/PackSettings";
 import { groupOf, type PackGroup } from "./settings/settingsList";
 import { SharePack } from "./SharePack";
 import { saveHelpFile } from "./packFilesApi";
-import { Legend, PackSize, useStoredPack } from "./storage/Parts";
+import { PackSize, useStoredPack } from "./storage/Parts";
 import { RemoveFile } from "./trying/RemoveFile";
 import { PackTrials, type Trials } from "./trying/Trials";
 import { GoBack, Updates, useUpdates } from "./Updates";
@@ -212,7 +212,6 @@ export function PackPage(props: {
               <Glyph name="more" />
             </button>
             <div className="pack-menu" id={menu} popover="auto">
-              {stored && <Legend pack={stored} />}
               <ExportPack
                 pack={pack}
                 menu={menu}

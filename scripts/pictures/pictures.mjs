@@ -375,6 +375,7 @@ const search = {
   ready: true,
   ending: false,
   switch_off: false,
+  share_settings: { packs: 0, skipped: [] },
 };
 
 const servers = await Promise.all([

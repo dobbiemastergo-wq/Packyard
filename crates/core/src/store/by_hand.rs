@@ -5,6 +5,7 @@ use std::{
     collections::HashSet,
     fs,
     path::{Path, PathBuf},
+    time::SystemTime,
 };
 
 use serde::Serialize;
@@ -186,12 +187,53 @@ impl Store {
         if read_pack(&folder)? != by_hand.before {
             return Ok(None);
         }
+        // A crash counts as long as the pack wasn't changed after it, which goes by
+        // the time of `pack.json`. Listing what the game already had is no change.
+        let saved = saved_at(&folder.join("pack.json"));
+        let kept = saved.filter(|_| was_there_already(&folder.join("files"), &by_hand));
         write_pack(&folder, &by_hand.after)?;
+        if let Some(saved) = kept {
+            let file = fs::File::options()
+                .write(true)
+                .open(folder.join("pack.json"))?;
+            file.set_modified(saved)?;
+        }
         Ok(Some(Listed {
             pack: by_hand.after,
             found: by_hand.found,
         }))
     }
+}
+
+fn saved_at(file: &Path) -> Option<SystemTime> {
+    fs::metadata(file).and_then(|m| m.modified()).ok()
+}
+
+/// Whether the last game ran with every file that was found. A copy keeps the time
+/// of the original, so the time it was made counts too.
+fn was_there_already(game: &Path, by_hand: &ByHand) -> bool {
+    let Some(ran) = saved_at(&game.join("logs").join("latest.log")) else {
+        return false;
+    };
+    let listed = |pack: &Pack, path: &str| pack.files.iter().any(|f| f.path == path);
+    let gone = by_hand.before.files.iter();
+    let mut new = by_hand.after.files.iter();
+    gone.into_iter().all(|f| listed(&by_hand.after, &f.path))
+        && new.all(|f| {
+            by_hand
+                .before
+                .files
+                .iter()
+                .any(|b| b.path == f.path && b.sha512 == f.sha512)
+                || fs::metadata(game.join(&f.path)).is_ok_and(|info| {
+                    let times = [info.modified().ok(), info.created().ok()];
+                    times
+                        .into_iter()
+                        .flatten()
+                        .max()
+                        .is_some_and(|at| at <= ran)
+                })
+        })
 }
 
 /// Files that were listed while there was no internet, or while they were still

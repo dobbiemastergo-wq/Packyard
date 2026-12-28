@@ -34,6 +34,13 @@ impl Shop {
         file.set_modified(time).unwrap();
     }
 
+    /// Lists what was put in the pack's folders, as opening it does.
+    async fn list_copied(&self, pack: &Pack) -> bool {
+        let store = &self.w.store;
+        let found = store.find_by_hand(&self.w.api, &pack.id).await.unwrap();
+        found.is_some_and(|f| store.list_by_hand(&pack.id, f).unwrap().is_some())
+    }
+
     fn explain(&self, pack: &Pack) -> Option<Crash> {
         self.w.store.last_crash(&pack.id).unwrap()
     }
@@ -125,6 +132,33 @@ async fn is_quiet_when_it_is_told_to_be_or_the_pack_changed() {
     s.date(&pack, LOG, -10);
     fs::remove_file(s.folder(&pack).join("crash-seen.json")).unwrap();
     assert!(s.explain(&pack).is_none(), "the pack was changed after it");
+}
+
+#[tokio::test]
+async fn still_explains_after_listing_a_mod_that_was_copied_in() {
+    let (s, pack) = shop().await;
+    let mine = fabric("mine", "1", json!({}));
+    fs::write(s.w.file(&pack, "mods/mine.jar"), &mine).unwrap();
+    s.crash(&pack, REFUSED);
+    assert!(s.list_copied(&pack).await);
+    assert!(s.explain(&pack).is_some());
+
+    // One that is put there after the game does change the pack.
+    let saved = || {
+        let file =
+            s.w.dir
+                .path()
+                .join("packs")
+                .join(&pack.id)
+                .join("pack.json");
+        fs::metadata(file).unwrap().modified().unwrap()
+    };
+    let before = saved();
+    let later = fabric("later", "1", json!({}));
+    fs::write(s.w.file(&pack, "mods/later.jar"), later).unwrap();
+    s.date(&pack, "mods/later.jar", 60);
+    assert!(s.list_copied(&pack).await);
+    assert!(saved() > before);
 }
 
 #[tokio::test]
