@@ -76,6 +76,8 @@ const MOST_ROWS = 3;
 let rows: HTMLElement[] = [];
 
 const TIME = 240;
+/** For what slides all the way: windows and popups. */
+const SLIDE = 400;
 const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const moves = () =>
@@ -86,10 +88,12 @@ const moves = () =>
 function frames(element: HTMLElement): Keyframe[] {
   const { position, translate } = getComputedStyle(element);
   if (position === "fixed" || position === "absolute") {
+    // A message comes up from under the window, what hangs over the page from its side.
+    const from = position === "fixed" ? "translateY(100vh)" : "translateX(100vw)";
     const moved = translate && translate !== "none" ? translate : "0px";
     return [
-      { opacity: 0, transform: "translateY(16px) scale(0.94)", translate: moved },
-      { opacity: 1, transform: "none", translate: moved },
+      { transform: from, translate: moved },
+      { transform: "none", translate: moved },
     ];
   }
   const height = `${element.getBoundingClientRect().height}px`;
@@ -99,6 +103,9 @@ function frames(element: HTMLElement): Keyframe[] {
     { height, opacity: 1, overflow: "clip" },
   ];
 }
+
+/** A popup slides further than a panel unfolds, so it takes longer. */
+const time = (move: Keyframe[]) => (move.some((frame) => "transform" in frame) ? SLIDE : TIME);
 
 /** Which page and tabs are open. */
 const where = () =>
@@ -152,7 +159,7 @@ function closeDialog(dialog: HTMLDialogElement) {
   document.body.append(holder);
   copy.showPopover();
   copy.scrollTop = scrolled;
-  setTimeout(() => holder.remove(), TIME);
+  setTimeout(() => holder.remove(), SLIDE);
 }
 
 /** A copy that only shows: nothing finds it or can use it. */
@@ -180,9 +187,9 @@ function closing(element: HTMLElement) {
     const gone = () => copy.remove();
     // What goes because another page or tab opens didn't close.
     queueMicrotask(() => where() !== before && gone());
-    copy.animate(move, { duration: TIME, easing: EASE, fill: "forwards" }).onfinish = gone;
+    copy.animate(move, { duration: time(move), easing: EASE, fill: "forwards" }).onfinish = gone;
     // A window that isn't shown doesn't run animations.
-    setTimeout(gone, TIME * 2);
+    setTimeout(gone, SLIDE * 2);
     if (!element.matches(ROWS)) return;
     if (rows.length === 0) {
       queueMicrotask(() => {
@@ -196,7 +203,8 @@ function closing(element: HTMLElement) {
 
 function opening(node: Node) {
   if (node instanceof HTMLElement && node.isConnected && node.matches(PANELS) && moves()) {
-    node.animate(frames(node), { duration: TIME, easing: EASE });
+    const move = frames(node);
+    node.animate(move, { duration: time(move), easing: EASE });
   }
 }
 
