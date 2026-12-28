@@ -1353,8 +1353,14 @@ test("a new player can make, play, stop and keep a pack", LIMIT, async (t) => {
     });
     writeFileSync(join(folder, "pack.json"), JSON.stringify(saved));
 
+    // Packyard hasn't seen these changes, so start it afresh: it may hold an older check.
+    await page.reload();
+    await button("Open pack").click();
     await button("Updates").click();
-    await button("Check for updates").click();
+    // The check starts by itself if the library had already seen an update.
+    const check = button("Check for updates");
+    await check.or(page.getByLabel("Update Mod Menu")).first().waitFor();
+    if (await check.isVisible()) await check.click();
     await page.getByLabel("Update Mod Menu").check();
     // Iris can hold Sodium on an older version, and then that has an update too.
     for (const box of await page.getByLabel(/^Update (?!Mod Menu$)/).all()) {
