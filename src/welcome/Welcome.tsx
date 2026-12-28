@@ -128,7 +128,11 @@ export function Welcome(props: Offered & { expectPack: ExpectPack; onDone: () =>
       {props.worlds.length > 0 && (
         <fieldset>
           <legend>Worlds from normal Minecraft</legend>
-          <p>These go together in a new pack without mods.</p>
+          <p>
+            These go together in a new pack without mods.
+            {new Set(props.worlds.map((world) => world.minecraft)).size > 1 &&
+              " The pack gets the newest Minecraft among them, so older worlds are updated there when you play them. The originals stay as they are."}
+          </p>
           {props.worlds.map((world) => (
             <label className="check" key={world.folder}>
               <input

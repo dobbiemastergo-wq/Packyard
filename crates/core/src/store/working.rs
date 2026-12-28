@@ -19,16 +19,13 @@ use super::{
     Store, TEMP_PREFIX,
     backups::{BACKUPS, Swap, clean_up, copy, create_with, discard_snapshot, each_file},
     culprit::{SAME_CRASH_SECONDS, is_searching},
-    last_run::{newest, read_text},
+    last_run::{how_it_ended, newest, read_text},
     once::{Kept, is_packed},
     read_pack,
     settings::{read, write},
 };
 use crate::{
-    Error, Pack, Result,
-    crash::{Ending, ending},
-    game::playing,
-    mrpack::SHARED_FOLDERS,
+    Error, Pack, Result, crash::Ending, game::playing, mrpack::SHARED_FOLDERS,
     packs_folder::free_space,
 };
 
@@ -76,9 +73,8 @@ impl Store {
         // Java can stop so suddenly that the log doesn't say anything about it.
         let start = ended.checked_sub(Duration::from_secs(SAME_CRASH_SECONDS));
         let start = start.unwrap_or(UNIX_EPOCH);
-        if ending(&read_text(&log)?) != Ending::Started
+        if how_it_ended(&game, &read_text(&log)?) != Ending::Started
             || newest(&game, "hs_err_pid", ".log", start).is_some()
-            || newest(&game.join("crash-reports"), "crash-", ".txt", start).is_some()
         {
             return Ok(());
         }

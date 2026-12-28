@@ -131,7 +131,7 @@ export function FindPacks(props: {
           expectPack={props.expectPack}
         />
       )}
-      {tab === "app" && <FromApp packs={appPacks} run={run} />}
+      {tab === "app" && <FromApp packs={appPacks} mine={props.packs} run={run} />}
     </div>
   );
 }
@@ -264,7 +264,7 @@ function OnModrinth(props: {
   );
 }
 
-function FromApp(props: { packs: packsApi.AppPack[]; run: Run }) {
+function FromApp(props: { packs: packsApi.AppPack[]; mine: api.Pack[]; run: Run }) {
   const copying = useInstalls();
   const apps = [...new Set(props.packs.map((pack) => pack.app))];
   return (
@@ -283,6 +283,12 @@ function FromApp(props: { packs: packsApi.AppPack[]; run: Run }) {
                 <AppPackRow
                   key={pack.folder}
                   pack={pack}
+                  copied={props.mine.some(
+                    (own) =>
+                      own.name === pack.name &&
+                      own.minecraft === pack.minecraft &&
+                      own.loader === pack.loader,
+                  )}
                   job={copying(`${app}/${pack.folder}`)}
                   run={props.run}
                 />
@@ -296,6 +302,8 @@ function FromApp(props: { packs: packsApi.AppPack[]; run: Run }) {
 
 function AppPackRow(props: {
   pack: packsApi.AppPack;
+  /** Packyard has a pack like it, most likely an earlier copy. */
+  copied: boolean;
   job: ReturnType<ReturnType<typeof useInstalls>>;
   run: Run;
 }) {
@@ -312,12 +320,13 @@ function AppPackRow(props: {
             {pack.loader ? api.loaderNames[pack.loader] : "Minecraft"} {pack.minecraft}
             {/* Packs can share a name, but never a folder. */}
             {pack.folder !== pack.name && ` · folder ${pack.folder}`}
+            {props.copied && " · already in your packs"}
           </span>
         )}
       </div>
       {pack.loader ? (
         <button
-          className="primary"
+          className={props.copied ? undefined : "primary"}
           aria-label={`Copy ${pack.name}`}
           disabled={job !== undefined}
           onClick={() =>
@@ -328,7 +337,7 @@ function AppPackRow(props: {
             })
           }
         >
-          {job ? "Copying…" : "Copy"}
+          {job ? "Copying…" : props.copied ? "Copy again" : "Copy"}
         </button>
       ) : (
         <span className="no-loader">Unknown mod loader</span>

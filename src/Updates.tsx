@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
+import { knownWaiting } from "./library/useWaiting";
 import type { Notice } from "./App";
 import type { Pack } from "./api";
 import { GAME_ENDED } from "./crash/Crash";
@@ -257,6 +258,10 @@ function GoBackDialog(props: { pack: Pack; backup: api.Backup; updates: Updating
 
 export function Updates({ pack, updates }: { pack: Pack; updates: Updating }) {
   const { report, busy, chosen } = updates;
+  // The library said there is an update, so show which without being asked.
+  useEffect(() => {
+    if (!report && !busy && knownWaiting(pack)?.files) updates.check();
+  }, [pack.id]);
   return (
     <>
       <section className="update-section">

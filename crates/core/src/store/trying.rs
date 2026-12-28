@@ -13,14 +13,12 @@ use time::OffsetDateTime;
 use super::{
     AddOutcome, Adding, RunState, Store,
     culprit::is_searching,
-    last_run::{changed_since, newest, read_text},
+    last_run::{changed_since, how_it_ended, newest, read_text},
     read_pack,
     since::key,
 };
 use crate::{
-    Api, Error, Kind, Pack, PackFile, Progress, Result,
-    crash::{Ending, ending},
-    game::playing,
+    Api, Error, Kind, Pack, PackFile, Progress, Result, crash::Ending, game::playing,
     resolve::Wanted,
 };
 
@@ -204,7 +202,7 @@ fn last_game(game: &Path, since: i64) -> Result<RunState> {
     if !changed_since(&log, since) {
         return Ok(RunState::NotPlayed);
     }
-    Ok(match ending(&read_text(&log)?) {
+    Ok(match how_it_ended(game, &read_text(&log)?) {
         Ending::Crashed => RunState::Crashed,
         Ending::Started => RunState::Fine,
         Ending::Unclear => RunState::Unclear,
