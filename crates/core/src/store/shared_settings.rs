@@ -366,7 +366,9 @@ impl Store {
         Ok(PackSharing {
             on: choices.options || choices.mods,
             included: !choices.excluded.contains(id),
-            replaced: !record.own_options.is_empty() || !record.own_config.is_empty(),
+            // Lines that were only added don't count.
+            replaced: record.own_options.values().any(Option::is_some)
+                || !record.own_config.is_empty(),
         })
     }
 
@@ -416,7 +418,9 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
     let mut options = None;
     if shared.choices.options && !shared.options.is_empty() {
         let file = game.join(OPTIONS);
-        let bytes = read_bytes(&file)?;
+        // A game that was ended while saving can leave a file without settings.
+        // It gets them back before the game fills in its defaults.
+        let bytes = read_bytes(&file)?.filter(|b| has_settings(b));
         let now = bytes
             .as_ref()
             .and_then(|b| players(&String::from_utf8_lossy(b)));
@@ -445,13 +449,7 @@ fn give(shared: &Shared, target: Target) -> Result<()> {
                 }
                 let new = crate::game_options::share(&text, None, &pack.minecraft, pack.loader)
                     .ok_or_else(|| Error::msg("Those options can't be read"))?;
-                for name in players(&new.text)
-                    .map(|(l, _)| l)
-                    .unwrap_or_default()
-                    .keys()
-                {
-                    record.own_options.entry(name.clone()).or_insert(None);
-                }
+                // Nothing of the pack's own is replaced, so there is nothing to put back.
                 Some(new.text.into_bytes())
             }
             (Some(bytes), Some((now, version))) => {
@@ -664,6 +662,12 @@ fn whole_options_of(game: &Path) -> Option<(BTreeMap<String, String>, u32)> {
     let bytes = read_bytes(&game.join(OPTIONS)).ok().flatten()?;
     let end = bytes.iter().rposition(|b| *b == b'\n')?;
     players(&String::from_utf8_lossy(&bytes[..=end]))
+}
+
+fn has_settings(options: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(options);
+    let set = |line: &str| line.contains(':') && !line.starts_with("version:");
+    text.lines().any(set)
 }
 
 /// Settings without the line that says which version wrote them, and not from

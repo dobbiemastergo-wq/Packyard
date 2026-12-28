@@ -249,13 +249,16 @@ async fn half_a_line_is_not_handed_out() {
     w.write(&mine, "options.txt", "version:3955\nautoJump:false\nfov:0");
     w.store.share_settings().unwrap();
     assert!(w.read(&other, "options.txt").contains("fov:0.5"));
-    for text in ["", "\0\0\0\0\0\0", "version:39"] {
+    // Emptied altogether, it gets its settings back right away.
+    for text in ["", "\0\0\0\0\0\0", "version:39", "version:3955\n"] {
         w.write(&mine, "options.txt", text);
         w.store.share_settings().unwrap();
-        assert!(
-            w.read(&other, "options.txt").contains("fov:0.5\n"),
-            "{text:?}"
-        );
+        for pack in [&mine, &other] {
+            assert!(
+                w.read(pack, "options.txt").contains("fov:0.5\n"),
+                "{text:?}"
+            );
+        }
     }
 }
 
@@ -404,4 +407,21 @@ async fn packs_from_an_earlier_packyard_are_not_touched_until_asked() {
     let shared = w.dir.path().join("shared-settings.json");
     assert!(!shared.exists());
     assert!(!w.store.pack_sharing(&other.id).unwrap().replaced);
+}
+
+/// Putting back what a new pack had of its own mustn't throw its settings away.
+#[tokio::test]
+async fn a_new_pack_has_nothing_of_its_own_to_put_back() {
+    let w = World::new().await;
+    let mine = w.pack().await;
+    w.write(&mine, "options.txt", options(3955, "0.5"));
+    w.store
+        .choose_sharing(choices(true, false, &[]), Some(&mine.id))
+        .unwrap();
+    let new = w.pack().await;
+    w.store.share_settings().unwrap();
+    assert!(!w.store.pack_sharing(&new.id).unwrap().replaced);
+    let before = w.read(&new, "options.txt");
+    w.store.put_back_own_settings(&new.id).unwrap();
+    assert_eq!(w.read(&new, "options.txt"), before);
 }
