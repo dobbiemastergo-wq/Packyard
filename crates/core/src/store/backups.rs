@@ -20,6 +20,7 @@ use super::{
     once::{Kept, is_packed},
     read_pack,
     settings::write,
+    shared_settings::forget_config,
     write_pack,
 };
 use crate::{Error, Pack, Result, game::playing, halt, mrpack::SHARED_FOLDERS};
@@ -121,6 +122,7 @@ impl Store {
             discard_snapshot(&folder, &backup);
         }
         put_back?;
+        forget_config(&folder)?;
         clean_up(&folder, self.kept_backups());
         Ok(pack)
     }

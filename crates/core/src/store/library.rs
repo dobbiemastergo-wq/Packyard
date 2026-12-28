@@ -131,6 +131,7 @@ impl Store {
         }
         origin::copy_records(&folder, &temp.path)?;
         write_pack(&temp.path, &pack)?;
+        self.keep_out_as(id, &pack.id)?;
         temp.keep_as(&self.root.join(&pack.id))?;
         // The copy is fine without it.
         let _ = self.set_group(&pack.id, self.groups().get(id).map(String::as_str));
