@@ -53,3 +53,4 @@
 .all-notes .release-notes { margin: 0; }
 .sharing { max-height: 30vh; margin: 10px 0 0; padding: 0 4px; border: 0; overflow-y: auto; }
 .sharing legend { color: var(--muted); }
+.start-from { display: block; width: 100%; margin: 12px 0; }

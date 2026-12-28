@@ -28,7 +28,7 @@ function StartDialog(props: {
   return (
     <Dialog title="Share options and keybinds" onClose={props.onClose}>
       <p>Which pack has them the way you like? The other packs get its options.</p>
-      <select aria-label="Start with the options of" value={from} onChange={(e) => setFrom(e.target.value)}>
+      <select className="start-from" aria-label="Start with the options of" value={from} onChange={(e) => setFrom(e.target.value)}>
         {props.packs.map((pack) => (
           <option key={pack.id} value={pack.id}>
             {pack.name}
