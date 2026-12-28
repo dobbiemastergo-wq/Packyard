@@ -18,6 +18,7 @@ mod friends;
 mod game_settings;
 mod history;
 mod library;
+mod maximised;
 mod memory;
 mod mod_settings;
 mod modpacks;
@@ -240,7 +241,9 @@ fn main() {
         .manage(server_pack::LastServer::default())
         .manage(opened::Opened::at_start())
         .manage(memory::Memory::default())
+        .manage(maximised::Maximised::default())
         .on_window_event(memory::follow)
+        .on_window_event(maximised::follow)
         .setup(|app| {
             // Not in AppData: Windows can redirect what Microsoft Store apps, such
             // as the official launcher, write there. This can move the folder, so it
@@ -517,6 +520,11 @@ fn main() {
             app_update::install_app_update,
             errors::note_error,
         ])
-        .run(tauri::generate_context!())
-        .expect("Packyard couldn't start");
+        .build(tauri::generate_context!())
+        .expect("Packyard couldn't start")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                maximised::keep(app);
+            }
+        });
 }
