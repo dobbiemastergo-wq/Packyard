@@ -38,6 +38,12 @@ const icons = {
       <circle cx="15.5" cy="8.5" r="1.6" />
     </>
   ),
+  ores: (
+    <>
+      <path className="soft" d="M7 9h10l-5 11z" />
+      <path d="M7 4h10l4 5-9 11L3 9zM3 9h18M7 9l5 11 5-11M7 4v5M17 4v5" />
+    </>
+  ),
   portals: (
     <>
       <path className="soft" d="M9 7h6v10H9z" />

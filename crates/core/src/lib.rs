@@ -72,7 +72,6 @@ mod versions;
 pub use advancements::{Advancement, AdvancementTab};
 pub use api::{Api, Endpoints, Project, SearchHit, SearchPage, Version};
 pub use block_models::{BlockModels, block_models, game_textures};
-pub use ore_heights::{Place as OrePlace, Spread as OreSpread, ore_places, ore_versions};
 pub use build_file::{Build, Material, Plan, open_build};
 pub use collection::{Collection, Item};
 pub use config::{ConfigSetting, ConfigValue};
@@ -99,6 +98,7 @@ pub use model::{Dependency, DependencyKind, Loader, Pack, PackFile};
 pub use modrinth_app::ModrinthApp;
 pub use mrpack::{Preview, preview};
 pub use news::NewsItem;
+pub use ore_heights::{Place as OrePlace, Spread as OreSpread, ore_places, ore_versions};
 pub use other_apps::{App, AppPack, OtherApps};
 pub use packs_folder::{NewPlace, PacksFolder};
 pub use pages::{

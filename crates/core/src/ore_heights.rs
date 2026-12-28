@@ -100,7 +100,9 @@ pub fn ore_places(folder: Option<&Path>, version: &str) -> Result<Vec<Place>> {
         .join(format!("{version}.jar"));
     let mut zip = ZipArchive::new(File::open(jar).map_err(|_| unknown())?)?;
     places(|path| {
-        let entry = zip.by_name(&format!("data/minecraft/worldgen/{path}")).ok()?;
+        let entry = zip
+            .by_name(&format!("data/minecraft/worldgen/{path}"))
+            .ok()?;
         let mut data = Vec::new();
         entry.take(MAX_BYTES).read_to_end(&mut data).ok()?;
         Some(data)

@@ -5,13 +5,14 @@ import { Circles } from "./Circles";
 import { CommandsPage } from "./CommandsPage";
 import { Enchant } from "./Enchant";
 import { MapArtPage } from "./MapArtPage";
+import { OrePage } from "./OrePage";
 import { Portals } from "./PortalPage";
 import { SeedMap } from "./SeedMap";
 import { ToolIcon } from "./ToolIcon";
 import { WorldMapPage } from "./WorldMapPage";
 import "./tools.css";
 
-type Tool = "seed" | "circles" | "portals" | "enchant" | "commands" | "preview" | "materials" | "mapart" | "world";
+type Tool = "seed" | "circles" | "portals" | "enchant" | "commands" | "preview" | "materials" | "mapart" | "world" | "ores";
 
 const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: string; about: string }[] }[] = [
   {
@@ -26,6 +27,7 @@ const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: strin
   {
     title: "Survival",
     tools: [
+      { tool: "ores", name: "Mining heights", about: "The best height to dig for the ores you want." },
       { tool: "portals", name: "Nether portals", about: "Where to build so two portals link." },
       { tool: "enchant", name: "Enchantment planner", about: "The cheapest order to use the anvil." },
     ],
@@ -43,6 +45,7 @@ export function ToolsPage(props: { onError: (error: unknown) => void }) {
   const back = () => setOpen(null);
   if (open === "seed") return <SeedMap onBack={back} onError={props.onError} />;
   if (open === "circles") return <Circles onBack={back} />;
+  if (open === "ores") return <OrePage onBack={back} onError={props.onError} />;
   if (open === "portals") return <Portals onBack={back} />;
   if (open === "enchant") return <Enchant onBack={back} />;
   if (open === "preview" || open === "materials")
