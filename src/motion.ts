@@ -133,15 +133,25 @@ export function wayOf(target: EventTarget | null): Way {
 
 const title = () => document.querySelector("main h1")?.textContent ?? "";
 
-function turn(event: Event) {
+/** Sets the side that what comes next is on. */
+function aim(way: Way) {
   const root = document.documentElement;
-  const way = event.type === "click" ? wayOf(event.target) : "";
+  if ((root.dataset.way ?? "") === way) return;
+  // What is still on its way arrives first, or it would jump to the other side.
+  for (const moving of document.getAnimations?.() ?? []) {
+    if (["arrive", "deal"].includes((moving as CSSAnimation).animationName)) moving.finish();
+  }
   root.dataset.way = way;
+}
+
+function turn(event: Event) {
+  const way = event.type === "click" ? wayOf(event.target) : "";
+  aim(way);
   if (way) return;
   const was = title();
   // A click that opened another page, which only shows once it is there.
   setTimeout(() => {
-    if (title() !== was) root.dataset.way = "right";
+    if (title() !== was) aim("right");
   });
 }
 
@@ -201,14 +211,47 @@ function closing(element: HTMLElement) {
   }
 }
 
+/**
+ * What isn't slid in when it shows up: it moves by itself, is drawn again all the time, or is
+ * a whole part of the window.
+ */
+const STILL = ".bar, main, dialog, [popover], option, canvas, .marker, .leaving";
+
+/** Anything else that turns up, such as a button or a line of text, slides in from the side. */
+function popsUp(node: HTMLElement) {
+  if (!document.body.contains(node) || node.closest(".marker, .leaving") || node.matches(STILL)) return false;
+  if (node.querySelector("dialog")) return false;
+  // Not twice: not what styles.css moves, nor what comes along with something that moves.
+  if (getComputedStyle(node).animationName !== "none") return false;
+  for (let around = node.parentElement; around; around = around.parentElement) {
+    if (around.getAnimations().some((a) => a.playState === "running")) return false;
+  }
+  return true;
+}
+
+/** Slides in from a little to the right. What it has of its own stays. */
+const slip = (element: HTMLElement) =>
+  element.animate([{ opacity: 0, translate: "24px 0", offset: 0 }], { duration: TIME, easing: EASE });
+
 function opening(node: Node) {
-  if (node instanceof HTMLElement && node.isConnected && node.matches(PANELS) && moves()) {
+  if (!(node instanceof HTMLElement) || !node.isConnected || !moves()) return;
+  if (node.matches(PANELS)) {
     const move = frames(node);
     node.animate(move, { duration: time(move), easing: EASE });
+  } else if (popsUp(node)) {
+    slip(node);
   }
 }
 
 export function startMotion() {
+  // A picture shows up when it has loaded, which is often after what it is in.
+  window.addEventListener(
+    "load",
+    ({ target }) => {
+      if (target instanceof HTMLImageElement && moves() && popsUp(target)) slip(target);
+    },
+    true,
+  );
   const note = (event: Event) => {
     before = where();
     turn(event);

@@ -500,6 +500,9 @@ input.colour-hue {
   :root[data-way="left"] { --from-x: -32px; --from-y: 0px; }
   /* What starts off to the side must not make the window scroll that way. */
   body { overflow-x: clip; }
+  /* Nor what comes from below, which slides out from under the lower edge of the page. */
+  main { min-height: calc(100vh - 80px); overflow-y: clip; }
+  dialog { overflow-x: hidden; }
   main > *, .page-tabs ~ * { animation: arrive 0.32s var(--glide) backwards; }
   .grid > *, .list > li { animation: arrive 0.32s var(--glide) backwards; }
   :is(main > *, .page-tabs ~ *, .grid > *, .list > li):nth-child(2) { animation-delay: 40ms; }
