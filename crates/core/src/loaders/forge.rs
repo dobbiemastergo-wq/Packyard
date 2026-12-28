@@ -172,7 +172,7 @@ impl Api {
     }
 
     /// Puts the unmodified game where the official launcher keeps it too.
-    async fn minecraft_jar(&self, minecraft: &str, to: &Path) -> Result<()> {
+    pub(crate) async fn minecraft_jar(&self, minecraft: &str, to: &Path) -> Result<()> {
         let details = self.minecraft_details(minecraft).await?;
         let client: Download = serde_json::from_value(details["downloads"]["client"].clone())?;
         self.checked_part(&client.url, &client.sha1, to).await

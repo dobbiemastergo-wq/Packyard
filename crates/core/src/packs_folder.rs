@@ -81,6 +81,11 @@ impl PacksFolder {
         }
     }
 
+    /// Packyard's own folder.
+    pub fn data(&self) -> &Path {
+        &self.data
+    }
+
     /// Where the packs are now.
     pub fn folder(&self) -> PathBuf {
         let Some(place) = self.place() else {
