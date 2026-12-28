@@ -35,6 +35,7 @@ const PANELS = [
   ".mod-setting > section",
   ".share",
   ".tool-options",
+  ".ore-weight",
   ".tool-checks",
   ".art-split",
   ".new-world",

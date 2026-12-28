@@ -185,6 +185,7 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
 .ore-curve polyline { fill: none; stroke: var(--mark); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .ore-curve line { stroke: var(--text); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ore-curve figcaption { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--small); }
-.ore-results li { display: grid; grid-template-columns: 130px 48px 1fr; gap: 12px; align-items: baseline; }
+.ore-results li { display: grid; grid-template-columns: 130px 260px 48px 1fr; gap: 12px; align-items: baseline; }
 .ore-results b { text-align: right; font-variant-numeric: tabular-nums; }
 .ore-results small { color: var(--muted); }
+.ore-results i { align-self: center; height: 6px; border-radius: var(--round-s); background: linear-gradient(to right, var(--mark) calc(var(--part) * 100%), var(--raised) 0); }

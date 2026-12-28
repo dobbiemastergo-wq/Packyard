@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { oreData, oreVersions } from "./api";
 import { bestHeight, ores, type Best, type Place } from "./ores";
 import { ToolHead } from "./ToolHead";
+import { useGlide } from "./useGlide";
 
 const overworld = [
   ["normal", "Most places"],
@@ -123,26 +124,7 @@ export function OrePage(props: { onBack: () => void; onError: (error: unknown) =
                 </label>
               ),
             )}
-            {best && (
-              <>
-                <p className="tool-answer">Mine at Y {best.y}</p>
-                <Curve best={best} />
-                <ul className="tool-checks ore-results">
-                  {best.parts.map((p) => (
-                    <li key={p.ore}>
-                      <span>{d.list.find(([ore]) => ore === p.ore)?.[1]}</span>
-                      <b>{Math.round(p.part * 100)}%</b>
-                      <small>{p.own === best.y ? "its best height" : `of its best, at Y ${p.own}`}</small>
-                    </li>
-                  ))}
-                </ul>
-                {free && free.y < best.low && (
-                  <p className="seed-hint">
-                    Without the lava limit the best is Y {free.y}. Watch your step down there.
-                  </p>
-                )}
-              </>
-            )}
+            {best && <Answer best={best} names={d.list} free={free} />}
           </section>
         );
       })}
@@ -154,18 +136,54 @@ export function OrePage(props: { onBack: () => void; onError: (error: unknown) =
   );
 }
 
+/** How finely the graph is drawn. */
+const POINTS = 120;
+
+/** The height to mine at, and why. All of it moves to what is picked next. */
+function Answer({ best, names, free }: { best: Best; names: readonly (readonly [string, string])[]; free: Best | null }) {
+  const [y] = useGlide([best.y], best.low + best.curve.length);
+  return (
+    <>
+      <p className="tool-answer">Mine at Y {Math.round(y)}</p>
+      <Curve best={best} />
+      <ul className="tool-checks ore-results">
+        {best.parts.map((p) => (
+          <Part key={p.ore} name={names.find(([ore]) => ore === p.ore)?.[1]} part={p.part} own={p.own} y={best.y} />
+        ))}
+      </ul>
+      {free && free.y < best.low && (
+        <p className="seed-hint">Without the lava limit the best is Y {free.y}. Watch your step down there.</p>
+      )}
+    </>
+  );
+}
+
+function Part(props: { name?: string; part: number; own: number; y: number }) {
+  const [part] = useGlide([props.part]);
+  return (
+    <li>
+      <span>{props.name}</span>
+      <i style={{ "--part": part } as React.CSSProperties} />
+      <b>{Math.round(part * 100)}%</b>
+      <small>{props.own === props.y ? "its best height" : `of its best, at Y ${props.own}`}</small>
+    </li>
+  );
+}
+
 /** How good each height is, lowest on the left. */
 function Curve({ best }: { best: Best }) {
   const last = best.curve.length - 1;
   const top = Math.max(...best.curve) || 1;
-  const at = (i: number) => (i / last) * 1000;
-  const line = best.curve.map((v, i) => `${at(i)},${78 - (v / top) * 74}`).join(" ");
+  // As many points for every range of heights, so that one shape can turn into another.
+  const points = Array.from({ length: POINTS + 1 }, (_, i) => best.curve[Math.round((i / POINTS) * last)] / top);
+  const [at, ...shape] = useGlide([(best.y - best.low) / last, ...points]);
+  const line = shape.map((v, i) => `${(i / POINTS) * 1000},${78 - v * 74}`).join(" ");
   return (
     <figure className="ore-curve">
       <svg viewBox="0 0 1000 80" preserveAspectRatio="none" role="img" aria-label={`Best at Y ${best.y}`}>
         <polygon points={`0,80 ${line} 1000,80`} />
         <polyline points={line} />
-        <line x1={at(best.y - best.low)} x2={at(best.y - best.low)} y1={0} y2={80} />
+        <line x1={at * 1000} x2={at * 1000} y1={0} y2={80} />
       </svg>
       <figcaption>
         <span>Y {best.low}</span>
