@@ -227,9 +227,8 @@ h1 + .tool-card, h1 + .tool-options, h1 + .tool-panel { margin-top: 16px; }
 .made small { color: var(--muted); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .recipe-list li, .recipe-card, .recipe-shown > h2, .recipe-shown > .quiet, .recipe-shown > p { animation: deal 0.55s var(--glide) backwards; }
-  .recipe-card:nth-child(2) { animation-delay: 40ms; }
-  .recipe-card:nth-child(3) { animation-delay: 80ms; }
-  .recipe-card:nth-child(n + 4) { animation-delay: 120ms; }
-  .slot img, .slot > b { animation: pop 0.25s var(--spring) backwards; }
+  .recipe-list li, .recipe-card, .recipe-shown > h2, .recipe-shown > .quiet, .recipe-shown > p { animation: deal 0.35s var(--glide) backwards; }
+  .recipe-card:nth-child(2) { animation-delay: 20ms; }
+  .recipe-card:nth-child(3) { animation-delay: 20ms; }
+  .recipe-card:nth-child(n + 4) { animation-delay: 60ms; }
 }

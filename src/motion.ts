@@ -228,7 +228,7 @@ let places: WeakMap<Element, DOMRect> | null = null;
 /** What it has put on the page. */
 let added: HTMLElement[] = [];
 /** How long a page takes to leave, which is as long as the next one takes to arrive. */
-const LEAVE = 550;
+const LEAVE = 350;
 const GLIDE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 /** Where something starts that comes from the `way` side. */
@@ -322,13 +322,8 @@ const travels = (element: Element) =>
   !!element.parentElement?.matches("main") ||
   !!element.querySelector(".grid, .tool-grid, .tool-card, .news-item");
 
-/** Where something starts that only moves a little, from the `way` side. */
-function near(way: string) {
-  if (way === "left") return "-24px 0";
-  if (way === "up") return "0 -12px";
-  if (way === "down") return "0 12px";
-  return "24px 0";
-}
+/** What only moves a little rises, so that it never goes over what is beside it. */
+const NEAR = "0 8px";
 
 /** What another page or tab takes the place of slides out on the other side. */
 function leave(copy: HTMLElement, at: DOMRect) {
@@ -389,7 +384,7 @@ function comeIn() {
   own.forEach((part, at) => {
     const here = !fromList && pane && swaps(part, way) ? pane : null;
     if (!here && (fromList || !travels(part))) {
-      part.animate([{ opacity: 0, translate: near(way) }, { opacity: 1, translate: "0 0" }], {
+      part.animate([{ opacity: 0, translate: NEAR }, { opacity: 1, translate: "0 0" }], {
         duration: TIME,
         easing: EASE,
         fill: "backwards",
@@ -401,7 +396,7 @@ function comeIn() {
     part.animate([from, to], {
       duration: LEAVE,
       // What shares a pane moves as one.
-      delay: here ? 0 : Math.min(at, 4) * 40,
+      delay: here ? 0 : Math.min(at, 4) * 20,
       easing: GLIDE,
       fill: "backwards",
     });
@@ -486,7 +481,7 @@ function closing(element: HTMLElement) {
  */
 const STILL = ".bar, main, dialog, [popover], option, canvas, .marker, .leaving";
 
-/** Anything else that turns up, such as a button or a line of text, slides in from the side. */
+/** Anything else that turns up, such as a button or a line of text, rises into its place. */
 function popsUp(node: Element) {
   if (!document.body.contains(node) || node.closest(".marker, .leaving") || node.matches(STILL)) return false;
   if (node.querySelector("dialog")) return false;
@@ -499,9 +494,9 @@ function popsUp(node: Element) {
   return true;
 }
 
-/** Slides in from a little to the right. What it has of its own stays. */
+/** Rises a little into its place. What it has of its own stays. */
 const slip = (element: Element) =>
-  element.animate([{ opacity: 0, translate: "24px 0", offset: 0 }], { duration: TIME, easing: EASE });
+  element.animate([{ opacity: 0, translate: NEAR, offset: 0 }], { duration: TIME, easing: EASE });
 
 /**
  * What only changes what it shows, a word, a picture or a drawing, changes where it is: moving
