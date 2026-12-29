@@ -34,7 +34,9 @@ export function MapArtPage(props: { onBack: () => void; onError: (error: unknown
   const canvas = useRef<HTMLCanvasElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
-  const chosen = useMemo(() => choose(preset, kind, off), [preset, kind, off]);
+  // Every carpet is wool or moss, so there is nothing to pick between.
+  const tier = kind === "carpet" ? "farm" : preset;
+  const chosen = useMemo(() => choose(tier, kind, off), [tier, kind, off]);
   const art = useMemo(
     () => image && makeArt(fit(image.element, across * 128, down * 128), chosen, shape, smooth),
     [image, across, down, chosen, shape, smooth],
@@ -63,7 +65,7 @@ export function MapArtPage(props: { onBack: () => void; onError: (error: unknown
   };
 
   // Every block that the preset and the kind could use, to tick off.
-  const possible = mapBlocks.filter((b) => tiers.indexOf(b.tier) <= tiers.indexOf(preset) && !!b.carpet === (kind === "carpet"));
+  const possible = mapBlocks.filter((b) => tiers.indexOf(b.tier) <= tiers.indexOf(tier) && !!b.carpet === (kind === "carpet"));
   const toggle = (state: string) => {
     const next = new Set(off);
     if (!next.delete(state)) next.add(state);
@@ -118,12 +120,14 @@ export function MapArtPage(props: { onBack: () => void; onError: (error: unknown
       <div className="tool-options">
         <div className="seed-box">
           {presets.map(([key, name]) => (
-            <button key={key} aria-pressed={preset === key} onClick={() => setPreset(key)}>
+            <button key={key} aria-pressed={tier === key} disabled={kind === "carpet"} onClick={() => setPreset(key)}>
               {name}
             </button>
           ))}
         </div>
-        <span className="seed-hint">{presets.find((p) => p[0] === preset)![2]}</span>
+        <span className="seed-hint">
+          {kind === "carpet" ? "Only for Blocks: every carpet is easy to farm." : presets.find((p) => p[0] === tier)![2]}
+        </span>
       </div>
       <details className="tool-panel">
         <summary>{chosen.length} colours. Choose the blocks</summary>
