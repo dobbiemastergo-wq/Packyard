@@ -14,6 +14,7 @@ use super::{
     Store,
     backups::{WORLDS, copy},
     read_pack,
+    world_ids::forget_id,
     worlds::{Staged, free_name, name_of},
 };
 use crate::{
@@ -115,6 +116,7 @@ impl Store {
                 })?,
                 None => copy(Path::new(&world.at), &to)?,
             }
+            forget_id(&to)?;
         }
 
         self.ready(id)?;

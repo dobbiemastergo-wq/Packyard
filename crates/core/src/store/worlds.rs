@@ -23,6 +23,7 @@ use super::{
     backups::{BACKUPS, INFO, WORLDS, copy, folders_in},
     culprit::is_searching,
     discard, read_pack,
+    world_ids::{forget_id, give_id, id_of},
 };
 use crate::{
     Destination, Error, Loader, Result,
@@ -179,6 +180,7 @@ impl Store {
     pub(super) fn save_world(&self, id: &str, world: &str, reason: &str) -> Result<()> {
         let pack = self.ready_for_worlds(id)?;
         let source = existing(&pack, world)?;
+        give_id(&pack, world);
         let temp = Staged::new(&pack)?;
         let info = Info::new(&pack, reason, true)?;
         let result = (|| {
@@ -196,6 +198,8 @@ impl Store {
     /// backup itself, so this can be undone.
     pub fn restore_world(&self, id: &str, world: &str, backup: &str) -> Result<()> {
         let pack = self.ready_for_worlds(id)?;
+        // Before the copy, because the backup can get its id from this.
+        give_id(&pack, world);
         let all = all_backups(&pack)?;
         let chosen = all.iter().find(|(b, w, _)| b.id == backup && w == world);
         let (_, _, source) = chosen.ok_or_else(|| Error::msg("That backup no longer exists"))?;
@@ -227,6 +231,7 @@ impl Store {
     ) -> Result<()> {
         let pack = self.ready_for_worlds(id)?;
         let source = existing(&pack, world)?;
+        give_id(&pack, world);
         let temp = Staged::new(&pack)?;
         let fresh = temp.0.join(world);
         make(&source, &fresh)?;
@@ -250,6 +255,7 @@ impl Store {
         let temp = Staged::new(&pack)?;
         let fresh = temp.0.join(world);
         copy(&source, &fresh)?;
+        forget_id(&fresh)?;
         // The game may have been started in the meantime.
         self.ready(id)?;
 
@@ -406,17 +412,22 @@ pub(super) fn set_aside(pack: &Path, world: &str, reason: &str, for_good: bool) 
 }
 
 /// Deletes the oldest automatic backups of a world that is still in the pack. Those
-/// from playing are counted apart, because they would soon push out the others.
+/// from playing are counted apart, because they would soon push out the others. Those
+/// of an earlier world with the same name stay until the player deletes them.
 pub(super) fn clean_up(pack: &Path, world: &str, keep: usize) {
     clean_up_but(pack, world, (keep, ""));
 }
 
 fn clean_up_but(pack: &Path, world: &str, (keep, spared): (usize, &str)) {
-    let all = all_backups(pack).unwrap_or_default();
+    let Some(id) = id_of(&pack.join("files").join(WORLDS).join(world)) else {
+        return;
+    };
+    let mut all = all_backups(pack).unwrap_or_default();
+    all.retain(|(_, w, path)| w == world && id_of(path).as_ref() == Some(&id));
     for played in [false, true] {
         let automatic = all
             .iter()
-            .filter(|(b, w, _)| !b.by_hand && !b.of_pack && b.played == played && w == world);
+            .filter(|(b, ..)| !b.by_hand && !b.of_pack && b.played == played);
         for (old, ..) in automatic.skip(keep).filter(|(b, ..)| b.id != spared) {
             let _ = fs::remove_dir_all(pack.join(WORLD_BACKUPS).join(&old.id));
         }

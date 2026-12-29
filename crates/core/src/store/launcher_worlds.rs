@@ -11,6 +11,7 @@ use super::{
     backups::WORLDS,
     bring_over::copy_game,
     read_pack,
+    world_ids::forget_id,
     worlds::{Staged, describe, free_name, worlds_in},
     write_pack,
 };
@@ -69,6 +70,7 @@ impl Store {
         let temp = Staged::new(&pack)?;
         let fresh = temp.0.join(world);
         copy_one(minecraft, world, &fresh, progress).await?;
+        forget_id(&fresh)?;
         still_closed()?;
 
         let saves = pack.join("files").join(WORLDS);
