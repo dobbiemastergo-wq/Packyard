@@ -63,6 +63,7 @@ async fn notices_worlds_that_were_played_while_packyard_was_closed() {
 
 #[tokio::test]
 async fn copies_worlds_from_normal_minecraft() {
+    let _turn = GAMES.lock().await;
     let w = World::new().await;
     let pack = w.pack().await;
     // Builds them in a pack, and moves them to where the official launcher has them.

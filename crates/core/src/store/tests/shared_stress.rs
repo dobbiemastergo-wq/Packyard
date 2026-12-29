@@ -348,6 +348,7 @@ async fn many_packs_of_many_versions_end_up_alike() {
 #[cfg(unix)]
 #[tokio::test]
 async fn a_running_pack_is_left_alone_and_caught_up_later() {
+    let _turn = GAMES.lock().await;
     let w = World::new().await;
     let (mine, open) = (w.pack().await, w.pack().await);
     w.write(&mine, "options.txt", options(3955, "0.5"));

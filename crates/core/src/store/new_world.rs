@@ -3,7 +3,7 @@
 
 use std::{fs, path::Path};
 
-use super::{Store, backups::WORLDS, worlds::free_name};
+use super::{Store, backups::WORLDS, culprit::is_searching, worlds::free_name};
 use crate::{Error, Result, join::can_open, nbt, paths::file_name_for, versions};
 
 /// The world is written as this version of the game would, and newer ones bring it up
@@ -208,7 +208,14 @@ impl Store {
         let name: String = name.chars().take(100).collect();
         let seed: i64 = seed.parse().map_err(|_| Error::msg("That isn't a seed"))?;
 
-        let saves = self.folder(id)?.join("files").join(WORLDS);
+        let folder = self.free(id)?;
+        if is_searching(&folder) {
+            // The worlds that are there now go away after the search.
+            return Err(Error::msg(
+                "First finish or stop finding the broken mod. Your worlds are set aside for that.",
+            ));
+        }
+        let saves = folder.join("files").join(WORLDS);
         fs::create_dir_all(&saves)?;
         let folder = file_name_for(&name);
         let folder = if can_open(&folder) { &folder } else { "World" };

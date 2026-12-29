@@ -174,6 +174,7 @@ async fn refuses_worlds_and_files_that_are_not_in_the_pack() {
 #[cfg(unix)]
 #[tokio::test]
 async fn leaves_worlds_alone_while_the_game_runs() {
+    let _turn = GAMES.lock().await;
     let w = World::new().await;
     let pack = w.pack().await;
     let id = &pack.id;

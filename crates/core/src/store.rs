@@ -140,6 +140,7 @@ pub use with_friends::FriendsMod;
 pub use world_details::{WorldDetails, WorldRule};
 pub use world_settings::{RuleChange, WorldChanges};
 pub use worlds::{RecentWorld, WorldBackup, WorldInfo};
+pub(crate) use worlds::{played_after, save_elsewhere};
 pub(crate) use zipping::{ABOUT, preview as preview_own};
 
 const PARALLEL_DOWNLOADS: usize = 12;

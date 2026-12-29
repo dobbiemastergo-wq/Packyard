@@ -10,7 +10,7 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    time::UNIX_EPOCH,
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
@@ -183,6 +183,8 @@ impl Store {
         let info = Info::new(&pack, reason, true)?;
         let result = (|| {
             copy(&source, &temp.0.join(WORLDS).join(world))?;
+            // Started in the meantime, so this could be half of a change.
+            self.ready(id)?;
             info.write(&temp.0)?;
             fs::rename(&temp.0, new_backup(&pack))?;
             Ok(())
@@ -209,7 +211,7 @@ impl Store {
             &fresh,
             "Before going back to a backup",
             false,
-            self.kept_backups(),
+            (self.kept_backups(), backup),
         )
     }
 
@@ -230,7 +232,14 @@ impl Store {
         make(&source, &fresh)?;
         // The game may have been started in the meantime.
         self.ready(id)?;
-        replace(&pack, world, &fresh, reason, for_good, self.kept_backups())
+        replace(
+            &pack,
+            world,
+            &fresh,
+            reason,
+            for_good,
+            (self.kept_backups(), ""),
+        )
     }
 
     /// Copies a world to another pack, under another name if that pack already has
@@ -241,6 +250,8 @@ impl Store {
         let temp = Staged::new(&pack)?;
         let fresh = temp.0.join(world);
         copy(&source, &fresh)?;
+        // The game may have been started in the meantime.
+        self.ready(id)?;
 
         let saves = pack.join("files").join(WORLDS);
         fs::create_dir_all(&saves)?;
@@ -256,7 +267,7 @@ impl Store {
 
     /// Moves a backup of a single world to the Recycle Bin.
     pub fn delete_world_backup(&self, id: &str, backup: &str) -> Result<()> {
-        let folder = self.folder(id)?.join(WORLD_BACKUPS);
+        let folder = self.free(id)?.join(WORLD_BACKUPS);
         let missing = || Error::msg("That backup no longer exists");
         let mut all = folders_in(&folder)?.into_iter();
         let found = all.find(|name| name == backup).ok_or_else(missing)?;
@@ -341,14 +352,15 @@ pub(super) fn free_name(saves: &Path, name: &str) -> String {
     names.find(free).unwrap_or_else(|| name.to_owned())
 }
 
-/// Puts a finished world in the pack. The one that is there becomes a backup.
+/// Puts a finished world in the pack. The one that is there becomes a backup. After
+/// that, `keep` automatic ones stay, and the one with the id that comes with it.
 fn replace(
     pack: &Path,
     world: &str,
     fresh: &Path,
     reason: &str,
     for_good: bool,
-    keep: usize,
+    keep: (usize, &str),
 ) -> Result<()> {
     let saves = pack.join("files").join(WORLDS);
     fs::create_dir_all(&saves)?;
@@ -365,12 +377,12 @@ fn replace(
         }
         return Err(error.into());
     }
-    clean_up(pack, world, keep);
+    clean_up_but(pack, world, keep);
     Ok(())
 }
 
 /// Moves a world out of the pack and into a new backup, whose folder is returned.
-fn set_aside(pack: &Path, world: &str, reason: &str, for_good: bool) -> Result<PathBuf> {
+pub(super) fn set_aside(pack: &Path, world: &str, reason: &str, for_good: bool) -> Result<PathBuf> {
     let backup = new_backup(pack);
     let info = Info::new(pack, reason, for_good)?;
     fs::create_dir_all(backup.join(WORLDS))?;
@@ -396,15 +408,60 @@ fn set_aside(pack: &Path, world: &str, reason: &str, for_good: bool) -> Result<P
 /// Deletes the oldest automatic backups of a world that is still in the pack. Those
 /// from playing are counted apart, because they would soon push out the others.
 pub(super) fn clean_up(pack: &Path, world: &str, keep: usize) {
+    clean_up_but(pack, world, (keep, ""));
+}
+
+fn clean_up_but(pack: &Path, world: &str, (keep, spared): (usize, &str)) {
     let all = all_backups(pack).unwrap_or_default();
     for played in [false, true] {
         let automatic = all
             .iter()
             .filter(|(b, w, _)| !b.by_hand && !b.of_pack && b.played == played && w == world);
-        for (old, ..) in automatic.skip(keep) {
+        for (old, ..) in automatic.skip(keep).filter(|(b, ..)| b.id != spared) {
             let _ = fs::remove_dir_all(pack.join(WORLD_BACKUPS).join(&old.id));
         }
     }
+}
+
+/// The worlds in this folder of packs that were played after a moment, each with the
+/// id of its pack.
+pub(crate) fn played_after(packs: &Path, moment: SystemTime) -> Result<Vec<(String, String)>> {
+    let mut played = Vec::new();
+    for id in folders_in(packs)? {
+        let saves = packs.join(&id).join("files").join(WORLDS);
+        for world in worlds_in(&saves)? {
+            // The game writes this file whenever it saves a world.
+            let saved = fs::metadata(saves.join(&world).join("level.dat"));
+            if saved
+                .and_then(|about| about.modified())
+                .is_ok_and(|t| t > moment)
+            {
+                played.push((id.clone(), world));
+            }
+        }
+    }
+    Ok(played)
+}
+
+/// Copies worlds to backups of the same packs in another folder.
+pub(crate) fn save_elsewhere(from: &Path, to: &Path, worlds: &[(String, String)]) -> Result<()> {
+    for (id, world) in worlds {
+        let pack = to.join(id);
+        if !pack.is_dir() {
+            return Err(Error::msg("That pack no longer exists"));
+        }
+        let temp = Staged::new(&pack)?;
+        let source = from.join(id).join("files").join(WORLDS).join(world);
+        copy(&source, &temp.0.join(WORLDS).join(world))?;
+        Info::new(
+            &pack,
+            "Played in the folder your packs were in before",
+            true,
+        )?
+        .write(&temp.0)?;
+        fs::rename(&temp.0, new_backup(&pack))?;
+    }
+    Ok(())
 }
 
 /// Every world in every backup, with where it is. Newest first.
@@ -461,7 +518,7 @@ pub(super) fn existing(pack: &Path, world: &str) -> Result<PathBuf> {
 }
 
 /// Windows doesn't tell capitals apart in names.
-fn same(a: &str, b: &str) -> bool {
+pub(super) fn same(a: &str, b: &str) -> bool {
     a.to_lowercase() == b.to_lowercase()
 }
 

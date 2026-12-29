@@ -94,7 +94,9 @@ impl Pc {
     }
 
     fn write_place(&self, packs: &Path, from: Option<&Path>, arrived: bool) {
-        let place = json!({ "packs": packs, "from": from, "arrived": arrived });
+        let place = json!({
+            "packs": packs, "from": from, "arrived": arrived, "since": SystemTime::now(),
+        });
         fs::write(self.place(), place.to_string()).unwrap();
     }
 
@@ -122,7 +124,7 @@ impl Pc {
         let worlds = all.filter(|e| e.file_name() == "level.dat").count();
         assert_eq!(worlds, 1, "nothing is left behind");
         for folder in [self.usual(), self.target()] {
-            assert!(!part(&folder).exists() && !beside(&folder, "old").exists());
+            assert!(!part(&folder).exists() && !old(&folder).exists());
         }
     }
 }
@@ -244,9 +246,62 @@ fn finishes_or_undoes_an_interrupted_move() {
     let pc = Pc::new();
     pc.move_to(&pc.target()).unwrap();
     pc.write_place(&pc.target(), Some(&pc.usual()), true);
-    fs::create_dir_all(beside(&pc.usual(), "old").join("rest")).unwrap();
+    fs::create_dir_all(old(&pc.usual()).join("rest")).unwrap();
     pc.open(false);
     pc.assert_only_in(&pc.target());
+}
+
+#[test]
+fn keeps_worlds_that_were_played_in_the_old_folder() {
+    // The PC went off before the launcher knew the new folder, and then it started
+    // the game in the old one.
+    let pc = Pc::new();
+    pc.write_place(&pc.target(), Some(&pc.usual()), false);
+    pc.make_pack(&pc.target(), ID);
+    let world = pc.usual().join(ID).join("files/saves/World/level.dat");
+    let play = |body: &str, seconds: u64| {
+        fs::write(&world, body).unwrap();
+        let file = File::options().write(true).open(&world).unwrap();
+        let later = SystemTime::now() + std::time::Duration::from_secs(seconds);
+        file.set_modified(later).unwrap();
+    };
+    play("played on", 60);
+    pc.open(true);
+    // And again while Packyard couldn't tell the launcher.
+    play("played more", 120);
+    let store = pc.open(false);
+    assert!(!pc.usual().exists());
+    let worlds = store.worlds(ID).unwrap();
+    assert_eq!(worlds.len(), 1);
+    let read = |file: &Path| fs::read_to_string(file).unwrap();
+    let pack = pc.target().join(ID);
+    assert_eq!(read(&pack.join("files/saves/World/level.dat")), "my world");
+    let newest = &worlds[0].backups[0];
+    assert!(newest.by_hand);
+    let kept = pack.join("world-backups").join(&newest.id);
+    assert_eq!(read(&kept.join("saves/World/level.dat")), "played more");
+}
+
+#[test]
+fn leaves_folders_with_almost_the_same_name_alone() {
+    for other_drive in [false, true] {
+        OTHER_DRIVE.set(other_drive);
+        let pc = Pc::new();
+        // The player gave the folder a name of their own, next to others.
+        let mine = pc.drive().join("Minecraft");
+        fs::rename(pc.usual(), &mine).unwrap();
+        pc.move_to(&mine).unwrap();
+        for name in ["Minecraft.old", "Packyard packs.part", "Packyard packs.old"] {
+            fs::create_dir(pc.drive().join(name)).unwrap();
+            fs::write(pc.drive().join(name).join("world.zip"), "mine").unwrap();
+        }
+        pc.move_to(&pc.target()).unwrap();
+        pc.open(false);
+        for name in ["Minecraft.old", "Packyard packs.part", "Packyard packs.old"] {
+            assert!(pc.drive().join(name).join("world.zip").is_file(), "{name}");
+        }
+        assert!(!mine.exists());
+    }
 }
 
 #[test]

@@ -410,6 +410,7 @@ async fn everything_comes_back_wherever_the_app_is_stopped() {
 #[cfg(unix)]
 #[tokio::test]
 async fn nothing_moves_while_the_game_is_open() {
+    let _turn = GAMES.lock().await;
     let (s, pack) = shop().await;
     let id = pack.id.as_str();
     let store = &s.w.store;
