@@ -360,6 +360,16 @@ function comeIn() {
 }
 
 function closing(element: HTMLElement) {
+  // What marks a place on a map goes the way it came: it only fades, where it was.
+  if (element.matches(".marker")) {
+    const copy = still(element);
+    element.parentNode!.insertBefore(copy, element);
+    const gone = () => copy.remove();
+    copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SLIDE, easing: EASE, fill: "forwards" }).onfinish = gone;
+    // A window that isn't shown doesn't run animations.
+    setTimeout(gone, SLIDE * 2);
+    return;
+  }
   const dialog = element.matches("dialog[open]")
     ? element
     : element.querySelector<HTMLElement>("dialog[open]");
