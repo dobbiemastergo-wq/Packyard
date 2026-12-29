@@ -116,7 +116,7 @@ export function OrePage(props: { onBack: () => void; onError: (error: unknown) =
                     min={5}
                     max={100}
                     step={5}
-                    aria-label={`How much ${name.toLowerCase()} matters`}
+                    aria-label={`How much ${name.toLowerCase()} you want`}
                     value={wanted[ore]}
                     onChange={(e) => setWanted({ ...wanted, [ore]: Number(e.target.value) })}
                   />
@@ -129,8 +129,8 @@ export function OrePage(props: { onBack: () => void; onError: (error: unknown) =
         );
       })}
       <p className="seed-hint">
-        Y is where your feet are, as F3 shows it, in a two high tunnel. The numbers are roughly how much ore 100 blocks of
-        that tunnel dig through and pass.
+        Y is where your feet are, as F3 shows it, in a two high tunnel. The sliders set the mix you want, and more than that of
+        an ore is extra. The numbers are roughly how much ore 100 blocks of that tunnel dig through and pass.
       </p>
     </main>
   );
