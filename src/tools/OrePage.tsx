@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { oreData, oreVersions } from "./api";
-import { bestHeight, offMix, ores, type Best, type Place } from "./ores";
+import { bestHeight, offMix, ores, splitHeights, type Best, type Place } from "./ores";
 import { ToolHead } from "./ToolHead";
 import { useGlide } from "./useGlide";
 
@@ -144,7 +144,8 @@ function Answer({ best, names, free }: { best: Best; names: readonly (readonly [
   const [y] = useGlide([best.y], best.low + best.curve.length);
   // The bars compare the ores with each other.
   const most = Math.max(...best.parts.map((p) => p.amount)) || 1;
-  const off = offMix(best);
+  const split = splitHeights(best);
+  const off = split ? null : offMix(best);
   const called = (ore: string) => names.find(([key]) => key === ore)?.[1].toLowerCase() ?? ore;
   return (
     <>
@@ -155,6 +156,13 @@ function Answer({ best, names, free }: { best: Best; names: readonly (readonly [
           <Part key={p.ore} name={names.find(([ore]) => ore === p.ore)?.[1]} amount={p.amount} most={most} />
         ))}
       </ul>
+      {split && (
+        <p className="seed-hint">
+          For more of this mix, split your tunnel: dig {percent(split.heights[0].time)}% at Y {split.heights[0].y} and{" "}
+          {100 - percent(split.heights[0].time)}% at Y {split.heights[1].y}. That averages{" "}
+          {best.parts.map((p, i) => `${shownAs(split.amounts[i])} ${called(p.ore)}`).join(" and ")} per 100 blocks.
+        </p>
+      )}
       {off && (
         <p className="seed-hint">
           No height worth mining gives this mix. This one gets you the most {called(off.least)}, so leave the extra{" "}
@@ -168,13 +176,19 @@ function Answer({ best, names, free }: { best: Best; names: readonly (readonly [
   );
 }
 
+/** A part of the tunnel, in a hundred. */
+const percent = (time: number) => Math.round(time * 100);
+
+/** Ore per 100 blocks, with as many digits as say something. */
+const shownAs = (amount: number) => amount.toFixed(amount < 1 ? 2 : amount < 10 ? 1 : 0);
+
 function Part(props: { name?: string; amount: number; most: number }) {
   const [amount, part] = useGlide([props.amount, props.amount / props.most]);
   return (
     <li>
       <span>{props.name}</span>
       <i style={{ "--part": part } as React.CSSProperties} />
-      <b>{amount.toFixed(amount < 1 ? 2 : amount < 10 ? 1 : 0)}</b>
+      <b>{shownAs(amount)}</b>
       <small>per 100 blocks</small>
     </li>
   );

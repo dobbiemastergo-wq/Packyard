@@ -63,7 +63,7 @@ function reached(spreads: Spread[], bottom: number, y: number) {
 export interface Best {
   y: number;
   /** For each ore, how much of it 100 blocks of tunnel give on average, and how much was asked for. */
-  parts: { ore: string; amount: number; share: number }[];
+  parts: { ore: string; amount: number; share: number; amounts: number[] }[];
   /** The score of each height that is in reach, from `low` up. */
   curve: number[];
   low: number;
@@ -94,7 +94,7 @@ export function bestHeight(place: Place, wanted: [ore: string, importance: numbe
     (_, i) => Math.min(...all.map((o) => o.amounts[i] / o.share)) + 1e-9 * all.reduce((sum, o) => sum + o.amounts[i], 0),
   );
   const top = curve.indexOf(Math.max(...curve));
-  return { y: low + top, parts: all.map((o) => ({ ore: o.ore, amount: o.amounts[top], share: o.share })), curve, low };
+  return { y: low + top, parts: all.map((o) => ({ ore: o.ore, amount: o.amounts[top], share: o.share, amounts: o.amounts })), curve, low };
 }
 
 /** How far off the asked mix still passes for it. */
@@ -110,4 +110,53 @@ export function offMix({ parts }: Best) {
   const least = parts.reduce((a, b) => (got(b) < got(a) ? b : a));
   const extra = parts.filter((p) => got(p) > got(least) * NEAR);
   return extra.length ? { least: least.ore, extra: extra.map((p) => p.ore) } : null;
+}
+
+export interface Split {
+  /** The two heights, and which part of the tunnel to dig at each. Together 1. */
+  heights: { y: number; time: number }[];
+  /** For each ore, in the order of `parts`, what 100 blocks then give. */
+  amounts: number[];
+}
+
+/** Two heights are only worth the climb if they give this much more of the mix than one. */
+const WORTH = 1.25;
+
+/** Digging part of the time at one height and the rest at another, where that gets far more of the mix. */
+export function splitHeights({ parts, low }: Best): Split | null {
+  if (parts.length < 2) return null;
+  // Each height, as how far it gets each ore towards its share.
+  const got = parts[0].amounts.map((_, i) => parts.map((p) => p.amounts[i] / p.share));
+  const single = Math.max(...got.map((g) => Math.min(...g)));
+  // A height that another one beats for every ore is never one of the two.
+  const useful: number[] = [];
+  got.forEach((g, i) => {
+    const beats = (j: number) => got[j].every((v, k) => v >= g[k]);
+    if (!useful.some(beats)) useful.splice(0, useful.length, ...useful.filter((j) => !got[j].every((v, k) => v <= g[k])), i);
+  });
+  let found = { value: single * WORTH, a: -1, b: -1, time: 0 };
+  for (const a of useful) {
+    for (const b of useful) {
+      if (b <= a) continue;
+      const at = (time: number) => Math.min(...got[a].map((v, k) => time * v + (1 - time) * got[b][k]));
+      // The best time is where two of the ores are as far as each other.
+      for (let k = 0; k < parts.length; k++) {
+        for (let m = k + 1; m < parts.length; m++) {
+          const here = got[a][k] - got[a][m];
+          const there = got[b][k] - got[b][m];
+          const time = there / (there - here);
+          if (time > 0 && time < 1 && at(time) > found.value) found = { value: at(time), a, b, time };
+        }
+      }
+    }
+  }
+  const { a, b, time } = found;
+  if (a < 0) return null;
+  return {
+    heights: [
+      { y: low + a, time },
+      { y: low + b, time: 1 - time },
+    ],
+    amounts: parts.map((p) => time * p.amounts[a] + (1 - time) * p.amounts[b]),
+  };
 }
