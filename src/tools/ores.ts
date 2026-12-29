@@ -62,8 +62,8 @@ function reached(spreads: Spread[], bottom: number, y: number) {
 
 export interface Best {
   y: number;
-  /** For each ore, how much of it 100 blocks of tunnel give on average. */
-  parts: { ore: string; amount: number }[];
+  /** For each ore, how much of it 100 blocks of tunnel give on average, and how much was asked for. */
+  parts: { ore: string; amount: number; share: number }[];
   /** The score of each height that is in reach, from `low` up. */
   curve: number[];
   low: number;
@@ -94,5 +94,20 @@ export function bestHeight(place: Place, wanted: [ore: string, importance: numbe
     (_, i) => Math.min(...all.map((o) => o.amounts[i] / o.share)) + 1e-9 * all.reduce((sum, o) => sum + o.amounts[i], 0),
   );
   const top = curve.indexOf(Math.max(...curve));
-  return { y: low + top, parts: all.map((o) => ({ ore: o.ore, amount: o.amounts[top] })), curve, low };
+  return { y: low + top, parts: all.map((o) => ({ ore: o.ore, amount: o.amounts[top], share: o.share })), curve, low };
+}
+
+/** How far off the asked mix still passes for it. */
+const NEAR = 1.25;
+
+/**
+ * For a height that misses the mix: the ore there is least of for what was asked,
+ * and the ores there is too much of. Some ores are more common than others at
+ * every height that is worth mining, so no height can even them out.
+ */
+export function offMix({ parts }: Best) {
+  const got = (p: Best["parts"][number]) => p.amount / p.share;
+  const least = parts.reduce((a, b) => (got(b) < got(a) ? b : a));
+  const extra = parts.filter((p) => got(p) > got(least) * NEAR);
+  return extra.length ? { least: least.ore, extra: extra.map((p) => p.ore) } : null;
 }
