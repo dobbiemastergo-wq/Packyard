@@ -22,7 +22,7 @@ use crate::{
     file_id::{FileId, identify},
     halt,
     home::{is_busy, rename},
-    store::{CACHE, can_be_shared},
+    store::{CACHE, can_be_shared, played_after, save_elsewhere},
 };
 
 /// Says where the packs are, if that isn't the usual place.
@@ -43,6 +43,9 @@ struct Place {
     /// drive isn't either.
     #[serde(default)]
     arrived: bool,
+    /// When the move began, or what was played in the old folder after that was saved.
+    #[serde(default)]
+    since: Option<SystemTime>,
 }
 
 /// What choosing a folder would do.
@@ -147,6 +150,21 @@ impl PacksFolder {
                 return;
             }
         }
+        // Until the launcher knows the new folder, it starts games in the old one.
+        if let Some(since) = place.since {
+            let Ok(played) = played_after(&from, since) else {
+                return;
+            };
+            if !played.is_empty() {
+                if busy() || save_elsewhere(&from, &place.packs, &played).is_err() {
+                    return;
+                }
+                place.since = Some(SystemTime::now());
+                if self.save(&place).is_err() {
+                    return;
+                }
+            }
+        }
         if let Some(launcher) = launcher
             && launcher.points_into(&from, &place.packs)
             && (busy() || launcher.follow_move(&from, &place.packs).is_err())
@@ -162,7 +180,7 @@ impl PacksFolder {
             return;
         };
         // Under another name first, because that only works if nothing uses it.
-        let old = beside(from, "old");
+        let old = old(from);
         if from.exists() && !old.exists() {
             let _ = rename(from, &old);
         }
@@ -276,11 +294,13 @@ impl PacksFolder {
             packs: folder.to_owned(),
             from: Some(from.clone()),
             arrived: false,
+            since: Some(SystemTime::now()),
         };
         let back = Place {
             packs: from.clone(),
             from: None,
             arrived: false,
+            since: None,
         };
 
         if new.packs > 0 || !from.is_dir() {
@@ -556,9 +576,15 @@ fn is_empty(folder: &Path) -> Result<bool> {
 
 /// Where the packs are copied to before all of them are there.
 fn part(folder: &Path) -> PathBuf {
-    beside(folder, "part")
+    beside(folder, "packyard-part")
 }
 
+/// What the old folder is called while it is deleted.
+fn old(folder: &Path) -> PathBuf {
+    beside(folder, "packyard-old")
+}
+
+/// Whatever has this name gets deleted, so nobody else may use such an ending.
 fn beside(folder: &Path, ending: &str) -> PathBuf {
     let name = folder.file_name().unwrap_or_default().to_string_lossy();
     folder.with_file_name(format!("{name}.{ending}"))

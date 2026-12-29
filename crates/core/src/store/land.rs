@@ -29,6 +29,8 @@ use crate::{Error, Progress, Result, halt, nbt::Nbt};
 const VISITS: [u32; 3] = [15, 60, 300];
 const TICKS: i64 = 20;
 const SECTOR: usize = 4096;
+/// A region file has one byte for how many sectors a chunk takes.
+const MOST_SECTORS: u8 = u8::MAX;
 pub(super) const SIDE: i32 = 32;
 const MAX_CHUNK_BYTES: u64 = 64 * 1024 * 1024;
 /// In chunks. Around where the world starts and where players are.
@@ -331,12 +333,31 @@ pub(super) fn entries(data: &[u8]) -> Vec<Entry> {
     let places = data[..SECTOR].as_chunks::<4>().0.iter().enumerate();
     places
         .filter(|(_, place)| **place != [0; 4])
-        .map(|(index, &[a, b, c, sectors])| Entry {
-            index,
-            start: u32::from_be_bytes([0, a, b, c]) as usize,
-            sectors: sectors.into(),
+        .map(|(index, &[a, b, c, sectors])| {
+            let start = u32::from_be_bytes([0, a, b, c]) as usize;
+            Entry {
+                index,
+                start,
+                sectors: match sectors {
+                    MOST_SECTORS => real_sectors(data, start),
+                    _ => sectors.into(),
+                },
+            }
         })
         .collect()
+}
+
+/// Forge for older versions of Minecraft also uses the highest number for chunks that
+/// are larger than that. Then only the chunk itself says how large it is.
+fn real_sectors(data: &[u8], start: usize) -> usize {
+    let most = usize::from(MOST_SECTORS);
+    let length = data.get(start * SECTOR..).and_then(|d| d.first_chunk());
+    let length = length.map_or(0, |l| u32::from_be_bytes(*l) as usize);
+    // Exactly as Forge does it, which can be one more than needed.
+    let sectors = (length + 4) / SECTOR + 1;
+    // Something that doesn't fit in the file is damaged.
+    let fits = start + sectors <= data.len().div_ceil(SECTOR);
+    if fits { sectors.max(most) } else { most }
 }
 
 impl Entry {
@@ -629,7 +650,7 @@ pub(super) fn region_of(chunks: Vec<Whole<'_>>) -> Vec<u8> {
         let at = one.index * 4;
         let start = (new.len() / SECTOR) as u32;
         new[at..at + 3].copy_from_slice(&start.to_be_bytes()[1..]);
-        new[at + 3] = one.sectors as u8;
+        new[at + 3] = u8::try_from(one.sectors).unwrap_or(MOST_SECTORS);
         new[SECTOR + at..SECTOR + at + 4].copy_from_slice(one.saved);
         new.extend(one.chunk);
         new.resize((start as usize + one.sectors) * SECTOR, 0);

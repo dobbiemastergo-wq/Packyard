@@ -21,9 +21,10 @@ use super::{
     read_pack,
     settings::write,
     shared_settings::forget_config,
+    worlds::{same, set_aside},
     write_pack,
 };
-use crate::{Error, Pack, Result, game::playing, halt, mrpack::SHARED_FOLDERS};
+use crate::{Error, Pack, Result, file_id::identify, game::playing, halt, mrpack::SHARED_FOLDERS};
 
 pub(super) const BACKUPS: &str = "backups";
 pub(super) const INFO: &str = "backup.json";
@@ -123,7 +124,8 @@ impl Store {
         }
         put_back?;
         forget_config(&folder)?;
-        clean_up(&folder, self.kept_backups());
+        // Its worlds may not have been put back, so it doesn't go now.
+        clean_up_but(&folder, self.kept_backups(), &chosen.id);
         Ok(pack)
     }
 
@@ -190,12 +192,29 @@ fn put_back(
         // Worlds that are newer than the backup stay.
         let target = swap.stage(WORLDS)?;
         let current = folder.join("files").join(WORLDS);
-        for world in folders_in(&current)? {
-            if !backup.worlds.contains(&world) {
-                link(&current.join(&world), &target.join(&world))?;
+        let then = source.join("files").join(WORLDS);
+        fs::create_dir_all(&current)?;
+        for entry in fs::read_dir(&current)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if kind.is_symlink() {
+                return Err(Error::msg(format!(
+                    "{name} is a link to another folder, so the worlds can't go back together. \
+                     Put them back one at a time, on the page of the world."
+                )));
+            }
+            if kind.is_dir() {
+                // Windows would put both in one folder if only the capitals differ.
+                if !backup.worlds.iter().any(|w| same(w, &name)) {
+                    link(&entry.path(), &target.join(&name))?;
+                }
+            } else if !then.join(&name).exists() {
+                // Such as a copy of a world that the player zipped.
+                fs::copy(entry.path(), target.join(&name))?;
             }
         }
-        copy(&source.join("files").join(WORLDS), &target)?;
+        copy(&then, &target)?;
     }
     swap.finish(pack)
 }
@@ -256,6 +275,11 @@ pub(super) fn create_with(
                 }
             })?;
         }
+        // Started in the meantime, so a world could be half of a change.
+        let id = folder.file_name().unwrap_or_default().to_string_lossy();
+        if playing().iter().any(|p| *p == id) {
+            return Err(Error::msg("Close Minecraft first. It is using this pack."));
+        }
         fs::copy(folder.join("pack.json"), temp.join("pack.json"))?;
         fs::write(temp.join(INFO), serde_json::to_vec_pretty(&snapshot)?)?;
         fs::rename(&temp, folder.join(BACKUPS).join(&snapshot.id))?;
@@ -277,8 +301,14 @@ pub(super) fn discard_snapshot(folder: &Path, snapshot: &Snapshot) {
 /// Deletes the oldest automatic backups. One that can't be deleted now is tried
 /// again next time.
 pub(super) fn clean_up(folder: &Path, keep: usize) {
+    clean_up_but(folder, keep, "");
+}
+
+/// The same, but the backup with this id stays.
+fn clean_up_but(folder: &Path, keep: usize, spared: &str) {
     let all = list(folder).unwrap_or_default();
-    for old in all.iter().filter(|s| !s.stays()).skip(keep) {
+    let old = all.iter().filter(|s| !s.stays()).skip(keep);
+    for old in old.filter(|s| s.id != spared) {
         discard_snapshot(folder, old);
     }
 }
@@ -347,6 +377,9 @@ pub(super) fn recover(folder: &Path) -> Result<()> {
     let (swap, done) = (folder.join(SWAP), folder.join(DONE));
     if swap.is_dir() {
         let game = folder.join("files");
+        if swap.join("old").join(WORLDS).is_dir() {
+            keep_played(folder, &swap.join("old").join(WORLDS))?;
+        }
         for name in folders_in(&swap.join("old"))? {
             if game.join(&name).exists() {
                 fs::remove_dir_all(game.join(&name))?;
@@ -368,6 +401,40 @@ pub(super) fn recover(folder: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The game can have been started before a swap was undone. The worlds in the pack
+/// then have something that the ones that come back don't, so they become backups.
+fn keep_played(folder: &Path, old: &Path) -> Result<()> {
+    let saves = folder.join("files").join(WORLDS);
+    for world in folders_in(&saves)? {
+        // Copies are made without this file, so the game made it.
+        if !saves.join(&world).join("session.lock").exists() {
+            continue;
+        }
+        let before = old.join(&world);
+        let is_same = shares_files(&saves.join(&world), &before);
+        let reason = "Played before a change was undone";
+        let backup = set_aside(folder, &world, reason, true)?;
+        if is_same {
+            // The game also changed files of the old one, so that isn't whole any
+            // more. This one is what came after it.
+            fs::remove_dir_all(&before)?;
+            copy(&backup.join(WORLDS).join(&world), &before)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether some files in these folders are the same one under two names, see [`link`].
+fn shares_files(one: &Path, other: &Path) -> bool {
+    let files = WalkDir::new(one).into_iter().filter_map(|e| e.ok());
+    let mut files = files.filter(|e| e.file_type().is_file());
+    files.any(|file| {
+        let inside = file.path().strip_prefix(one).ok();
+        let ids = inside.map(|path| (identify(file.path()), identify(&other.join(path))));
+        matches!(ids, Some((Ok((a, _)), Ok((b, _)))) if a == b)
+    })
 }
 
 /// Folders in a backup that are only there because an update changed them.

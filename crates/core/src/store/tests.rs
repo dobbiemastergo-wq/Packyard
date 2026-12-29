@@ -58,6 +58,7 @@ mod trying;
 mod updates;
 mod whole;
 mod working;
+mod world_safety;
 mod worlds;
 
 struct World {
@@ -68,6 +69,10 @@ struct World {
 }
 
 fn quiet(_: usize, _: usize) {}
+
+/// Held by tests that start something like a game, and by those that need that no
+/// game is running on the whole PC.
+static GAMES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 impl World {
     async fn new() -> Self {
@@ -398,6 +403,7 @@ async fn only_blames_the_internet_when_that_can_be_it() {
 
 #[tokio::test]
 async fn leaves_a_pack_alone_while_its_game_runs() {
+    let _turn = GAMES.lock().await;
     let w = World::new().await;
     w.publish("a", json!([])).await;
     w.publish("b", json!([])).await;

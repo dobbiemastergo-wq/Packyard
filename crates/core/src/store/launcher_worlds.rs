@@ -69,6 +69,7 @@ impl Store {
         let temp = Staged::new(&pack)?;
         let fresh = temp.0.join(world);
         copy_one(minecraft, world, &fresh, progress).await?;
+        still_closed()?;
 
         let saves = pack.join("files").join(WORLDS);
         fs::create_dir_all(&saves)?;
@@ -118,6 +119,7 @@ impl Store {
         for world in worlds {
             copy_one(minecraft, world, &saves.join(world), progress).await?;
         }
+        still_closed()?;
         write_pack(&temp.path, &pack)?;
         temp.keep_as(&self.root.join(&pack.id))?;
         Ok(pack)
@@ -138,12 +140,7 @@ fn check(minecraft: &Path, worlds: &[String], to: &Path) -> Result<()> {
     if worlds.is_empty() || !worlds.iter().all(|world| found.contains(world)) {
         return Err(Error::msg("That world is no longer in normal Minecraft"));
     }
-    // A world that is being played changes while it is copied.
-    if game::any_running() {
-        return Err(Error::msg(
-            "Close Minecraft first, so that the world is copied as a whole.",
-        ));
-    }
+    still_closed()?;
     let needed: u64 = worlds
         .iter()
         .map(|world| describe(&saves.join(world), world.clone(), true, &[]).size)
@@ -154,6 +151,16 @@ fn check(minecraft: &Path, worlds: &[String], to: &Path) -> Result<()> {
         )),
         _ => Ok(()),
     }
+}
+
+/// A world that is being played changes while it is copied.
+fn still_closed() -> Result<()> {
+    if game::any_running() {
+        return Err(Error::msg(
+            "Close Minecraft first, so that the world is copied as a whole.",
+        ));
+    }
+    Ok(())
 }
 
 async fn copy_one(minecraft: &Path, world: &str, to: &Path, progress: Progress<'_>) -> Result<()> {
