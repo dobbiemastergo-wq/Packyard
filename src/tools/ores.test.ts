@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { bestHeight, chance, offMix, type Place, type Spread } from "./ores";
+import { bestHeight, chance, offMix, splitHeights, type Place, type Spread } from "./ores";
 
 const diamond: Spread = { min: -144, max: 16, plateau: 0, amount: 28 };
 const coal: Spread = { min: 0, max: 192, plateau: 0, amount: 340 };
@@ -42,7 +42,14 @@ test("still picks a height when two ores are never found together", () => {
   const high: Spread = { min: 30, max: 50, plateau: 20, amount: 100 };
   const low: Spread = { min: -40, max: -20, plateau: 20, amount: 10 };
   const apart: Place = { ...place, ores: { diamond: [low], coal: [high] } };
-  expect(bestHeight(apart, [["diamond", 100], ["coal", 100]], true)!.y).toBeGreaterThan(20);
+  const best = bestHeight(apart, [["diamond", 100], ["coal", 100]], true)!;
+  expect(best.y).toBeGreaterThan(20);
+  // Both of them, in equal amounts, mostly at the height of the rare one.
+  const split = splitHeights(best)!;
+  expect(split.amounts[0]).toBeCloseTo(split.amounts[1]);
+  expect(split.amounts[0]).toBeGreaterThan(best.parts[0].amount);
+  expect(split.heights[0].time).toBeGreaterThan(0.5);
+  expect(splitHeights(bestHeight(apart, [["diamond", 100]], true)!)).toBeNull();
 });
 
 test("has nothing for an ore that isn't there", () => {
