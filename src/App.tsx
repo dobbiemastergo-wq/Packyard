@@ -273,7 +273,7 @@ export function App() {
     { title: "Skins", icon: "player", go: () => go("skins") },
     { title: "News", also: "minecraft version update", icon: "copy", go: () => go("news") },
     { title: "Screenshots", also: "pictures", icon: "copy", go: () => go("screenshots") },
-    { title: "Tools", also: "seed map biomes structures slime chunks circles domes nether portals ore mining height diamond y level enchantment anvil banner shield pattern loom commands give summon schematic litematic material list map art world map", icon: "search", go: () => browse("tools") },
+    { title: "Tools", also: "recipe craft crafting seed map biomes structures slime chunks circles domes nether portals ore mining height diamond y level enchantment anvil banner shield pattern loom commands give summon schematic litematic material list map art world map", icon: "search", go: () => browse("tools") },
     { title: "Settings", also: "options", icon: "filter", go: () => go("settings") },
     { title: "Storage", also: "space backups clean", icon: "folder", go: () => go("storage") },
   ];
@@ -367,7 +367,7 @@ export function App() {
             onError={fail}
           />
         ) : page === "tools" ? (
-          <ToolsPage home={toolsHome} onError={fail} />
+          <ToolsPage home={toolsHome} packs={packs ?? []} onError={fail} />
         ) : page === "screenshots" ? (
           <ScreenshotsPage packs={packs ?? []} onNotice={setNotice} onError={fail} />
         ) : page === "storage" ? (

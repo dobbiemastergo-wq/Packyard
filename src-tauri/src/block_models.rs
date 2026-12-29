@@ -9,7 +9,7 @@ use crate::{App, servers::in_background};
 
 /// Where to read the game from. The seed map and the other tools may ask at the same
 /// time, and the game should be downloaded only once.
-async fn folder(app: &App<'_>) -> Result<PathBuf> {
+pub(crate) async fn folder(app: &App<'_>) -> Result<PathBuf> {
     static FETCHING: Mutex<()> = Mutex::const_new(());
     let launcher = Launcher::find()?;
     let own = app.folder.data().join("game");

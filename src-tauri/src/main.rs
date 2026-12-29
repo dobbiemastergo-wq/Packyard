@@ -27,6 +27,7 @@ mod opened;
 mod ores;
 mod pack_files;
 mod packs_folder;
+mod recipes;
 mod repairing;
 mod seed_map;
 mod server_pack;
@@ -241,6 +242,7 @@ fn main() {
         .manage(server_pack::LastServer::default())
         .manage(opened::Opened::at_start())
         .manage(memory::Memory::default())
+        .manage(recipes::Books::default())
         .manage(maximised::Maximised::default())
         .on_window_event(memory::follow)
         .on_window_event(maximised::follow)
@@ -442,6 +444,9 @@ fn main() {
             builds::save_build,
             block_models::block_models,
             block_models::game_textures,
+            recipes::recipe_book,
+            recipes::recipes_of,
+            recipes::recipe_icons,
             ores::ore_versions,
             ores::ore_data,
             seed_map::seed_worlds,
