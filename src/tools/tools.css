@@ -60,6 +60,8 @@
 .route li b { min-width: 20px; }
 .route li small { display: block; color: var(--muted); }
 .marker .place.visited { opacity: 0.45; }
+/* A route for what a place can hold fades the ones without, unless one is being read about. */
+.marker .place.without:not(.picked) { opacity: 0.25; }
 @media (prefers-reduced-motion: no-preference) {
   .marker .place { transition: opacity 0.2s; }
 }
