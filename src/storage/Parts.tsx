@@ -72,7 +72,8 @@ export function useStoredPack(pack: Pack, tab: string) {
 export function PackSize({ stored }: { stored: api.StoredPack | null }) {
   return (
     <div className="pack-size">
-      {stored && (
+      {/* A pack with nothing in it yet has nothing worth showing. */}
+      {stored && (stored.size >= 1024 * 1024 || partsOf(stored).some((part) => part.kind !== "other")) && (
         <>
           <strong>{size(stored.size)}</strong>
           <Parts pack={stored} />

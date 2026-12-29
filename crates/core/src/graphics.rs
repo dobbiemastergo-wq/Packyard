@@ -55,8 +55,11 @@ pub fn cards() -> Vec<String> {
             };
             let software = about.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0;
             let id = (about.VendorId, about.DeviceId);
+            // Windows' stand-in that draws without a card. It doesn't always
+            // say it is software.
+            let stand_in = id == (0x1414, 0x8c);
             // Some PCs list the same card twice.
-            if !software && found.iter().all(|(known, _)| *known != id) {
+            if !software && !stand_in && found.iter().all(|(known, _)| *known != id) {
                 let name = String::from_utf16_lossy(&about.Description);
                 found.push((id, name.trim_end_matches('\0').trim().to_owned()));
             }

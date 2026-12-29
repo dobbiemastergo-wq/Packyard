@@ -27,19 +27,23 @@ export function CreatePack(props: {
   const { fit, error: fitError } = useFit(favourites, minecraft, loader);
   const fitting = fit && favourites.filter((f) => fit.has(f.project_id));
 
+  // What the pack is called if the field is left empty.
+  const usual = minecraft ? `${api.loaderNames[loader]} ${minecraft}` : "";
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    const called = name.trim() || usual;
     // If it isn't known what fits, making the pack leaves out what doesn't.
     const items = withFavourites ? (fitting ?? favourites) : [];
     if (items.length) {
-      startPack(props.expectPack, name, minecraft, loader, items, loaderVersion || undefined);
+      startPack(props.expectPack, called, minecraft, loader, items, loaderVersion || undefined);
       props.onClose();
       return;
     }
     setBusy(true);
     setError("");
     try {
-      props.onCreated(await api.createPack(name, minecraft, loader, loaderVersion || undefined));
+      props.onCreated(await api.createPack(called, minecraft, loader, loaderVersion || undefined));
     } catch (e) {
       setError(String(e));
       setBusy(false);
@@ -51,7 +55,7 @@ export function CreatePack(props: {
       <form onSubmit={(e) => void submit(e)}>
         <label>
           Name
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />
+          <input value={name} placeholder={usual} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />
         </label>
         <MinecraftVersion
           value={minecraft}
@@ -112,7 +116,7 @@ export function CreatePack(props: {
           <button type="button" onClick={props.onClose}>
             Cancel
           </button>
-          <button className="primary" disabled={busy || checking || !name.trim() || !minecraft}>
+          <button className="primary" disabled={busy || checking || !minecraft}>
             {busy ? "Creating…" : checking ? "Checking loaders…" : "Create pack"}
           </button>
         </div>

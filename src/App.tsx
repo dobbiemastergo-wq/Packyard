@@ -80,6 +80,7 @@ export function App() {
   /** What a shortcut wants to play, until its page starts it. */
   const [toPlay, setToPlay] = useState<ToPlay | null>(null);
   const [shortcuts, setShortcuts] = useState(0);
+  const [toolsHome, setToolsHome] = useState(0);
   const [files, setFiles] = useState<string[]>([]);
 
   const fail = useCallback((error: unknown) => {
@@ -255,6 +256,14 @@ export function App() {
     }
   }
 
+  // The buttons along the top. An error belongs to what was on screen, so it doesn't
+  // come along, and pressing the page you are on goes back to where it starts.
+  function browse(to: Page) {
+    setNotice((now) => (now?.bad ? null : now));
+    if (to === "tools" && page === "tools") setToolsHome((n) => n + 1);
+    go(to);
+  }
+
   const places: Place[] = [
     { title: "Packs", also: "library home", icon: "folder", go: () => go("packs") },
     { title: "New pack", also: "create make", icon: "plus", go: () => setCreating(true) },
@@ -264,7 +273,7 @@ export function App() {
     { title: "Skins", icon: "player", go: () => go("skins") },
     { title: "News", also: "minecraft version update", icon: "copy", go: () => go("news") },
     { title: "Screenshots", also: "pictures", icon: "copy", go: () => go("screenshots") },
-    { title: "Tools", also: "seed map biomes structures slime chunks circles domes nether portals ore mining height diamond y level enchantment anvil banner shield pattern loom commands give summon schematic litematic material list map art world map", icon: "search", go: () => go("tools") },
+    { title: "Tools", also: "seed map biomes structures slime chunks circles domes nether portals ore mining height diamond y level enchantment anvil banner shield pattern loom commands give summon schematic litematic material list map art world map", icon: "search", go: () => browse("tools") },
     { title: "Settings", also: "options", icon: "filter", go: () => go("settings") },
     { title: "Storage", also: "space backups clean", icon: "folder", go: () => go("storage") },
   ];
@@ -299,29 +308,29 @@ export function App() {
   return (
     <>
       <header className="bar">
-        <button className="brand" aria-label="Packyard" onClick={() => go("packs")}>
+        <button className="brand" aria-label="Packyard" onClick={() => browse("packs")}>
           <Logo />
           <span className="wide">Packyard</span>
         </button>
         <nav className="tabs">
-          <button aria-pressed={page === "packs"} onClick={() => go("packs")}>
+          <button aria-pressed={page === "packs"} onClick={() => browse("packs")}>
             Packs
           </button>
-          <button aria-pressed={page === "skins"} onClick={() => go("skins")}>
+          <button aria-pressed={page === "skins"} onClick={() => browse("skins")}>
             Skins
           </button>
-          <button aria-pressed={page === "news"} onClick={() => go("news")}>
+          <button aria-pressed={page === "news"} onClick={() => browse("news")}>
             News{releases.fresh && <span className="new-dot" aria-label="new Minecraft version" />}
           </button>
-          <button aria-pressed={page === "screenshots"} onClick={() => go("screenshots")}>
+          <button aria-pressed={page === "screenshots"} onClick={() => browse("screenshots")}>
             Screenshots
           </button>
-          <button aria-pressed={page === "tools"} onClick={() => go("tools")}>
+          <button aria-pressed={page === "tools"} onClick={() => browse("tools")}>
             Tools
           </button>
           <button
             aria-pressed={page === "settings" || page === "storage"}
-            onClick={() => go("settings")}
+            onClick={() => browse("settings")}
           >
             Settings
           </button>
@@ -358,7 +367,7 @@ export function App() {
             onError={fail}
           />
         ) : page === "tools" ? (
-          <ToolsPage onError={fail} />
+          <ToolsPage home={toolsHome} onError={fail} />
         ) : page === "screenshots" ? (
           <ScreenshotsPage packs={packs ?? []} onNotice={setNotice} onError={fail} />
         ) : page === "storage" ? (
