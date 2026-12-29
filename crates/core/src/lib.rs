@@ -56,6 +56,7 @@ mod players;
 mod privacy;
 mod project_page;
 mod public_servers;
+mod recipes;
 mod resolve;
 mod rules;
 mod search;
@@ -113,6 +114,7 @@ pub use project_page::{
     Donation, Member, Organization, PageLicense, Picture, ProjectPage, VersionChoice,
 };
 pub use public_servers::{PublicServer, ServerContent, ServerPage};
+pub use recipes::{ItemIcons, Recipe, RecipeBook, RecipeItem, RecipesOf, Slot, newest_game};
 pub use resolve::Wanted;
 pub use search::{Filter, Sort};
 pub use seed_map::{

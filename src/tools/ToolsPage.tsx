@@ -8,12 +8,14 @@ import { Enchant } from "./Enchant";
 import { MapArtPage } from "./MapArtPage";
 import { OrePage } from "./OrePage";
 import { Portals } from "./PortalPage";
+import type { Pack } from "../api";
+import { RecipePage } from "./RecipePage";
 import { SeedMap } from "./SeedMap";
 import { ToolIcon } from "./ToolIcon";
 import { WorldMapPage } from "./WorldMapPage";
 import "./tools.css";
 
-type Tool = "seed" | "circles" | "portals" | "enchant" | "commands" | "banner" | "preview" | "materials" | "mapart" | "world" | "ores";
+type Tool = "seed" | "circles" | "portals" | "enchant" | "commands" | "banner" | "preview" | "materials" | "mapart" | "world" | "ores" | "recipes";
 
 const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: string; about: string }[] }[] = [
   {
@@ -28,6 +30,7 @@ const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: strin
   {
     title: "Survival",
     tools: [
+      { tool: "recipes", name: "Recipes", about: "How to craft any item, mods included." },
       { tool: "ores", name: "Mining heights", about: "The best height to dig for the ores you want." },
       { tool: "portals", name: "Nether portals", about: "Where to build so two portals link." },
       { tool: "enchant", name: "Enchantment planner", about: "The cheapest order to use the anvil." },
@@ -46,6 +49,7 @@ const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: strin
 export function ToolsPage(props: {
   /** Goes up when the list of tools is asked for again. */
   home?: number;
+  packs?: Pack[];
   onError: (error: unknown) => void;
 }) {
   const [open, setOpen] = useState<Tool | null>(null);
@@ -61,6 +65,7 @@ export function ToolsPage(props: {
     if (open) window.scrollTo?.(0, 0);
   }, [open]);
   if (open === "seed") return <SeedMap onBack={back} onError={props.onError} />;
+  if (open === "recipes") return <RecipePage packs={props.packs ?? []} onBack={back} onError={props.onError} />;
   if (open === "banner") return <BannerPage onBack={back} onError={props.onError} />;
   if (open === "circles") return <Circles onBack={back} />;
   if (open === "ores") return <OrePage onBack={back} onError={props.onError} />;

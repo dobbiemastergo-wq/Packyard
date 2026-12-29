@@ -161,7 +161,7 @@ fn read(zip: &mut ZipArchive<File>, path: &str) -> Option<Vec<u8>> {
 }
 
 /// Only releases: what mod loaders add has no blocks of its own.
-fn newest_jar(versions: &Path) -> Option<PathBuf> {
+pub(crate) fn newest_jar(versions: &Path) -> Option<PathBuf> {
     std::fs::read_dir(versions)
         .ok()?
         .flatten()

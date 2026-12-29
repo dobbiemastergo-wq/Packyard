@@ -38,6 +38,12 @@ const icons = {
       <circle cx="15.5" cy="8.5" r="1.6" />
     </>
   ),
+  recipes: (
+    <>
+      <path className="soft" d="M4 4h5.3v5.3H4zM14.7 9.3H20v5.4h-5.3zM9.3 14.7h5.4V20H9.3z" />
+      <path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16" />
+    </>
+  ),
   ores: (
     <>
       <path className="soft" d="M7 9h10l-5 11z" />
