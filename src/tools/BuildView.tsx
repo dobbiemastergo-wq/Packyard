@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { redrawn } from "../motion";
 import type { Build } from "./builds";
 import { buildMeshes, loadLook, type Look } from "./buildMesh";
 import type { Models } from "./models";
@@ -40,7 +39,6 @@ export function BuildView({ build, layers }: { build: Build; layers: number }) {
     // The pictures go to the screen as they are.
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     element.append(renderer.domElement);
-    redrawn(element);
 
     const scene = new THREE.Scene();
     const meshes = buildMeshes(build, layers, look.look);

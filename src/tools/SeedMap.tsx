@@ -443,7 +443,8 @@ function Explorer(props: {
               : "Worked out from the seed. Mods that change the world aren't shown."}
         </div>
         {picked && (
-          <div className="popup">
+          // Each place gets its own, so that one is seen to take the other's place.
+          <div className="popup" key={id(picked)}>
             <div className="title">
               <Art name={picked.kind} icons={icons} />
               <h3>{structureNames[picked.kind]}</h3>
@@ -487,6 +488,7 @@ function Explorer(props: {
         )}
         {spot && !picked && (
           <SpotPopup
+            key={spot.join()}
             at={spot}
             dimension={view.dimension}
             from={from}

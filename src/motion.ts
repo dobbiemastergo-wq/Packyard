@@ -7,7 +7,6 @@
 const PANELS = [
   ".notice",
   ".progress",
-  ".popup",
   ".drop-files",
   ".pick-bar",
   ".world-save",
@@ -77,7 +76,7 @@ const MOST_ROWS = 3;
 let rows: HTMLElement[] = [];
 
 const TIME = 240;
-/** For what slides all the way: windows and popups. */
+/** For what fades in place, and how long a closed window is kept. */
 const SLIDE = 400;
 const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
@@ -90,11 +89,11 @@ function frames(element: HTMLElement): Keyframe[] {
   const { position, translate } = getComputedStyle(element);
   if (position === "fixed" || position === "absolute") {
     // A message comes up from under the window, what hangs over the page from its side.
-    const from = position === "fixed" ? "translateY(100vh)" : "translateX(100vw)";
+    const from = position === "fixed" ? "translateY(100%)" : "translateX(24px)";
     const moved = translate && translate !== "none" ? translate : "0px";
     return [
-      { transform: from, translate: moved },
-      { transform: "none", translate: moved },
+      { transform: from, translate: moved, opacity: 0 },
+      { transform: "none", translate: moved, opacity: 1 },
     ];
   }
   const height = `${element.getBoundingClientRect().height}px`;
@@ -104,9 +103,6 @@ function frames(element: HTMLElement): Keyframe[] {
     { height, opacity: 1, overflow: "clip" },
   ];
 }
-
-/** A popup slides further than a panel unfolds, so it takes longer. */
-const time = (move: Keyframe[]) => (move.some((frame) => "transform" in frame) ? SLIDE : TIME);
 
 /** What is chosen from, where choosing changes what is shown. */
 const CHOICES = ".tabs, .switch, .skin-grid";
@@ -153,12 +149,29 @@ function arrive() {
   }
 }
 
+/** How long after going to another side what turns up still travels from there. */
+const TRAVEL = 1000;
+let travelled: ReturnType<typeof setTimeout> | undefined;
+
+/** Lets styles.css bring in what turns up next from all the way to the side. */
+function travel() {
+  const root = document.documentElement;
+  root.dataset.far = "";
+  clearTimeout(travelled);
+  travelled = setTimeout(() => delete root.dataset.far, TRAVEL);
+}
+
 /** Sets the side that what comes next is on. */
 function aim(way: Way, hurry = true) {
   const root = document.documentElement;
+  if (way === "left" || way === "right") travel();
   if ((root.dataset.way ?? "") === way) return;
+  const was = root.dataset.way;
   if (hurry) arrive();
   root.dataset.way = way;
+  // Going up or down, styles.css leaves the parts of the page without an animation. Giving it
+  // back starts it anew, which would bring in a page that is already there.
+  if (was === "up" || was === "down") arrive();
 }
 
 function turn(event: Event) {
@@ -215,7 +228,7 @@ let places: WeakMap<Element, DOMRect> | null = null;
 /** What it has put on the page. */
 let added: HTMLElement[] = [];
 /** How long a page takes to leave, which is as long as the next one takes to arrive. */
-const LEAVE = 550;
+const LEAVE = 350;
 const GLIDE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 /** Where something starts that comes from the `way` side. */
@@ -291,11 +304,32 @@ const swaps = (element: Element, way: string) =>
  * The side that what takes something's place comes from. A click that only showed afterwards
  * to open something has set none yet, and what it opens is to the right.
  */
-const cameFrom = () => (document.documentElement.dataset.way ||= "right");
+function cameFrom() {
+  const root = document.documentElement;
+  if (!root.dataset.way) {
+    root.dataset.way = "right";
+    travel();
+  }
+  return root.dataset.way;
+}
+
+/** Set while what a choice from a list that drops down changes is put on the page. */
+let fromList = false;
+
+/** A page, what is directly on it, and what holds cards travel all the way. The rest stays near. */
+const travels = (element: Element) =>
+  element.matches("main, .grid, .tool-grid, .page-tabs ~ *") ||
+  !!element.parentElement?.matches("main") ||
+  !!element.querySelector(".grid, .tool-grid, .tool-card, .news-item");
+
+/** What only moves a little rises, so that it never goes over what is beside it. */
+const NEAR = "0 8px";
 
 /** What another page or tab takes the place of slides out on the other side. */
 function leave(copy: HTMLElement, at: DOMRect) {
-  if (!at.width || !at.height || at.bottom < 0 || at.top > window.innerHeight) return copy.remove();
+  if (fromList || !at.width || !at.height || at.bottom < 0 || at.top > window.innerHeight) return copy.remove();
+  // What is swapped inside a part of a page just makes room for what takes its place.
+  if (!swaps(copy, cameFrom()) && !travels(copy)) return copy.remove();
   for (const dialog of copy.querySelectorAll("dialog")) dialog.remove();
   Object.assign(copy.style, {
     position: "fixed",
@@ -336,6 +370,8 @@ function comeIn() {
   const moving = (part: Element) => part.getAnimations().length > 0;
   // Not what moves already, comes along with something that does, or holds cards that do.
   const own = parts.filter((part) => {
+    // A popup on a map never crosses the window, whatever else the click did.
+    if (part.matches(".popup")) return opening(part), false;
     if (part.matches(STILL) || moving(part) || part.querySelector(".grid, .tool-grid, .news-item")) return false;
     for (let around = part.parentElement; around; around = around.parentElement) {
       if (parts.includes(around) || moving(around)) return false;
@@ -346,20 +382,59 @@ function comeIn() {
   // Measured before any of them moves.
   const places = own.map((part) => part.getBoundingClientRect());
   own.forEach((part, at) => {
-    const here = pane && swaps(part, way) ? pane : null;
+    const here = !fromList && pane && swaps(part, way) ? pane : null;
+    if (!here && (fromList || !travels(part))) {
+      part.animate([{ opacity: 0, translate: NEAR }, { opacity: 1, translate: "0 0" }], {
+        duration: TIME,
+        easing: EASE,
+        fill: "backwards",
+      });
+      return;
+    }
     const from = here ? inPane(here, places[at]!, way, 1) : { translate: side(way) };
     const to = here ? inPane(here, places[at]!, way, 0) : { translate: "0 0" };
     part.animate([from, to], {
       duration: LEAVE,
       // What shares a pane moves as one.
-      delay: here ? 0 : Math.min(at, 4) * 40,
+      delay: here ? 0 : Math.min(at, 4) * 20,
       easing: GLIDE,
       fill: "backwards",
     });
   });
 }
 
+/** A popup on a map moves only a little, to and from the side it hangs on. */
+const AWAY = { opacity: 0, translate: "-12px 0" };
+const POP_IN = 220;
+const POP_OUT = 160;
+
+function popIn(popup: HTMLElement) {
+  const old = popup.parentElement?.querySelector<HTMLElement>(":scope > .popup.leaving");
+  if (!old) return void popup.animate([{ ...AWAY, offset: 0 }], { duration: POP_IN, easing: GLIDE });
+  // One takes another's place: the box stays, grows or shrinks, and only what it says is new.
+  const from = old.offsetHeight;
+  old.remove();
+  const to = popup.offsetHeight;
+  if (from !== to) {
+    const tall = (height: number) => ({ height: `${height}px`, overflow: "clip" });
+    popup.animate([tall(from), tall(to)], { duration: POP_IN, easing: EASE });
+  }
+  for (const part of popup.children) {
+    part.animate([{ opacity: 0, translate: "0 4px", offset: 0 }], { duration: POP_IN, easing: EASE });
+  }
+}
+
+function popOut(popup: HTMLElement) {
+  const copy = still(popup);
+  popup.parentNode!.insertBefore(copy, popup);
+  const gone = () => copy.remove();
+  copy.animate([{ opacity: 1, translate: "0 0" }, AWAY], { duration: POP_OUT, easing: EASE, fill: "forwards" }).onfinish = gone;
+  // A window that isn't shown doesn't run animations.
+  setTimeout(gone, POP_OUT * 2);
+}
+
 function closing(element: HTMLElement) {
+  if (element.matches(".popup")) return popOut(element);
   // What marks a place on a map goes the way it came: it only fades, where it was.
   if (element.matches(".marker")) {
     const copy = still(element);
@@ -386,7 +461,7 @@ function closing(element: HTMLElement) {
     if (where() !== before) return at ? leave(copy, at) : copy.remove();
     if (!folds) return copy.remove();
     const gone = () => copy.remove();
-    copy.animate(move, { duration: time(move), easing: EASE, fill: "forwards" }).onfinish = gone;
+    copy.animate(move, { duration: TIME, easing: EASE, fill: "forwards" }).onfinish = gone;
     // A window that isn't shown doesn't run animations.
     setTimeout(gone, SLIDE * 2);
   });
@@ -406,13 +481,12 @@ function closing(element: HTMLElement) {
  */
 const STILL = ".bar, main, dialog, [popover], option, canvas, .marker, .leaving";
 
-/** Anything else that turns up, such as a button or a line of text, slides in from the side. */
-/** `changing` is for what was there already, so styles.css does not move it again. */
-function popsUp(node: Element, changing = false) {
+/** Anything else that turns up, such as a button or a line of text, rises into its place. */
+function popsUp(node: Element) {
   if (!document.body.contains(node) || node.closest(".marker, .leaving") || node.matches(STILL)) return false;
   if (node.querySelector("dialog")) return false;
   // Not twice: not what styles.css moves, nor what comes along with something that moves.
-  if (!changing && getComputedStyle(node).animationName !== "none") return false;
+  if (getComputedStyle(node).animationName !== "none") return false;
   if (node.getAnimations().some((a) => a.playState === "running")) return false;
   for (let around = node.parentElement; around; around = around.parentElement) {
     if (around.getAnimations().some((a) => a.playState === "running")) return false;
@@ -420,56 +494,26 @@ function popsUp(node: Element, changing = false) {
   return true;
 }
 
-/** Slides in from a little to the right. What it has of its own stays. */
+/** Rises a little into its place. What it has of its own stays. */
 const slip = (element: Element) =>
-  element.animate([{ opacity: 0, translate: "24px 0", offset: 0 }], { duration: TIME, easing: EASE });
+  element.animate([{ opacity: 0, translate: NEAR, offset: 0 }], { duration: TIME, easing: EASE });
 
-/** When each part last changed, to tell a change from something that keeps changing. */
-const changedAt = new WeakMap<Element, number>();
-const KEEPS = 600;
-
-/** A word, a number, a drawing or a picture that became something else slides in anew. */
-export function changed(records: Pick<MutationRecord, "type" | "target" | "addedNodes">[]) {
-  const parts = new Set<Element>();
-  for (const { type, target, addedNodes } of records) {
-    const element = target instanceof Element ? target : target.parentElement;
-    if (!element) continue;
-    // What is drawn as a whole moves as a whole.
-    const drawing = element.closest("svg");
-    if (drawing) {
-      if (type !== "attributes") parts.add(drawing);
-    } else if (type === "childList") {
-      if ([...addedNodes].some((node) => node.nodeType === Node.TEXT_NODE)) parts.add(element);
-    } else {
-      parts.add(element);
-    }
-  }
-  const now = performance.now();
-  for (const part of parts) {
-    const last = changedAt.get(part) ?? -KEEPS;
-    changedAt.set(part, now);
-    if (now - last >= KEEPS && moves() && popsUp(part, true)) slip(part);
-  }
-}
-
-/** Only appears: for what has its own place on a map, which must not be seen to move. */
+/**
+ * What only changes what it shows, a word, a picture or a drawing, changes where it is: moving
+ * or fading it makes the page blink at every choice. A picture fades in the first time only.
+ */
+const shown = new WeakSet<Element>();
 const fade = (element: Element) =>
-  element.animate([{ opacity: 0, offset: 0 }], { duration: SLIDE, easing: EASE });
-
-/** For what is painted anew, which nothing above can see. A map stays where it is. */
-export function redrawn(canvas: Element, map = false) {
-  const last = changedAt.get(canvas) ?? -KEEPS;
-  const now = performance.now();
-  changedAt.set(canvas, now);
-  if (now - last >= KEEPS && moves()) (map ? fade : slip)(canvas);
-}
+  element.animate([{ opacity: 0, offset: 0 }], { duration: TIME, easing: EASE });
 
 function opening(node: Node) {
   if (!(node instanceof HTMLElement || node instanceof SVGSVGElement) || !node.isConnected) return;
   if (!moves()) return;
-  if (node instanceof HTMLElement && node.matches(PANELS) && getComputedStyle(node).animationName === "none") {
+  if (node instanceof HTMLElement && node.matches(".popup")) {
+    popIn(node);
+  } else if (node instanceof HTMLElement && node.matches(PANELS) && getComputedStyle(node).animationName === "none") {
     const move = frames(node);
-    node.animate(move, { duration: time(move), easing: EASE });
+    node.animate(move, { duration: TIME, easing: EASE });
   } else if (node instanceof HTMLElement && node.matches(".marker")) {
     fade(node);
   } else if (popsUp(node)) {
@@ -478,17 +522,13 @@ function opening(node: Node) {
 }
 
 export function startMotion() {
-  new MutationObserver(changed).observe(document.body, {
-    subtree: true,
-    childList: true,
-    characterData: true,
-    attributeFilter: ["src"],
-  });
   // A picture shows up when it has loaded, which is often after what it is in.
   window.addEventListener(
     "load",
     ({ target }) => {
-      if (target instanceof HTMLImageElement && moves() && popsUp(target)) slip(target);
+      if (!(target instanceof HTMLImageElement) || shown.has(target)) return;
+      shown.add(target);
+      if (moves() && popsUp(target)) fade(target);
     },
     true,
   );
@@ -539,6 +579,8 @@ export function startMotion() {
       const now = list.selectedIndex;
       list.selectedIndex = was;
       note(event);
+      fromList = true;
+      setTimeout(() => (fromList = false));
       list.selectedIndex = now;
       aim(wayInList(was, now));
     },
