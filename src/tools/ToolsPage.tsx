@@ -43,8 +43,17 @@ const groups: { title: string; tools: { tool: Exclude<Tool, "seed">; name: strin
 ];
 
 /** Things that help while playing and building. */
-export function ToolsPage(props: { onError: (error: unknown) => void }) {
+export function ToolsPage(props: {
+  /** Goes up when the list of tools is asked for again. */
+  home?: number;
+  onError: (error: unknown) => void;
+}) {
   const [open, setOpen] = useState<Tool | null>(null);
+  const [home, setHome] = useState(props.home);
+  if (home !== props.home) {
+    setHome(props.home);
+    setOpen(null);
+  }
   const [build, setBuild] = useState<Build | null>(null);
   const back = () => setOpen(null);
   // A tool starts at its top, however far down its tile was.
