@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { oreData, oreVersions } from "./api";
-import { bestHeight, ores, type Best, type Place } from "./ores";
+import { bestHeight, offMix, ores, type Best, type Place } from "./ores";
 import { ToolHead } from "./ToolHead";
 import { useGlide } from "./useGlide";
 
@@ -144,6 +144,8 @@ function Answer({ best, names, free }: { best: Best; names: readonly (readonly [
   const [y] = useGlide([best.y], best.low + best.curve.length);
   // The bars compare the ores with each other.
   const most = Math.max(...best.parts.map((p) => p.amount)) || 1;
+  const off = offMix(best);
+  const called = (ore: string) => names.find(([key]) => key === ore)?.[1].toLowerCase() ?? ore;
   return (
     <>
       <p className="tool-answer">Mine at Y {Math.round(y)}</p>
@@ -153,6 +155,12 @@ function Answer({ best, names, free }: { best: Best; names: readonly (readonly [
           <Part key={p.ore} name={names.find(([ore]) => ore === p.ore)?.[1]} amount={p.amount} most={most} />
         ))}
       </ul>
+      {off && (
+        <p className="seed-hint">
+          No height worth mining gives this mix. This one gets you the most {called(off.least)}, so leave the extra{" "}
+          {off.extra.map(called).join(" and ")} once you have enough.
+        </p>
+      )}
       {free && free.y < best.low && (
         <p className="seed-hint">Without the lava limit the best is Y {free.y}. Watch your step down there.</p>
       )}

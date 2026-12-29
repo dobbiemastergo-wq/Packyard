@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { bestHeight, chance, type Place, type Spread } from "./ores";
+import { bestHeight, chance, offMix, type Place, type Spread } from "./ores";
 
 const diamond: Spread = { min: -144, max: 16, plateau: 0, amount: 28 };
 const coal: Spread = { min: 0, max: 192, plateau: 0, amount: 340 };
@@ -26,6 +26,16 @@ test("gets the ores in the mix that is asked for", () => {
   expect(found.amount).toBeGreaterThan(0);
   expect(best(5, 100).parts[1].amount).toBeGreaterThan(burnt.amount);
   expect(bestHeight(place, [["diamond", 100]], true)!.parts[0].amount).toBeCloseTo(0.93, 1);
+});
+
+test("says which ores are extra where the mix can't be had", () => {
+  const rare: Spread = { min: -40, max: 0, plateau: 40, amount: 10 };
+  const common: Spread = { min: -40, max: 0, plateau: 40, amount: 30 };
+  const both: Place = { ...place, ores: { diamond: [rare], redstone: [common] } };
+  const mix = (d: number, r: number) => offMix(bestHeight(both, [["diamond", d], ["redstone", r]], true)!);
+  expect(mix(100, 100)).toEqual({ least: "diamond", extra: ["redstone"] });
+  // Three times as much redstone is what there is.
+  expect(mix(25, 75)).toBeNull();
 });
 
 test("still picks a height when two ores are never found together", () => {
