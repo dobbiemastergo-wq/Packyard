@@ -331,7 +331,7 @@ function Explorer(props: {
       at: [p.x, p.z] as Point,
       content: (
         <button
-          className={`place ${visited.includes(id(p)) ? "visited" : ""} ${picked && id(picked) === id(p) ? "picked" : ""}`}
+          className={`place ${visited.includes(id(p)) ? "visited" : ""} ${p.prize === 0 && route?.what === prizes[p.kind]?.name ? "without" : ""} ${picked && id(picked) === id(p) ? "picked" : ""}`}
           aria-label={`${structureNames[p.kind]} at X ${p.x}, Z ${p.z}${p.prize ? `, with ${prizes[p.kind].name.toLowerCase()}` : ""}`}
           title={[structureNames[p.kind], prizeText(p.kind, p.prize)].filter(Boolean).join(". ")}
           onClick={() => (setSpot(undefined), setPicked(p))}
