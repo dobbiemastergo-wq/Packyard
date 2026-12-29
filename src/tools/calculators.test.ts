@@ -105,6 +105,8 @@ test("presets only take what they say", () => {
   expect(choose("rare", "blocks", new Set()).some((b) => b.state === "lapis_block")).toBe(true);
   expect(choose("farm", "carpet", new Set())).toHaveLength(16);
   expect(choose("farm", "carpet", new Set(["white_carpet"]))).toHaveLength(15);
+  // The map art page turns the presets off for carpet, which holds only while this does.
+  expect(mapBlocks.filter((b) => b.carpet && b.tier !== "farm")).toEqual([]);
   for (const b of mapBlocks) expect(mapColours[b.colour], b.state).toBeDefined();
 });
 
