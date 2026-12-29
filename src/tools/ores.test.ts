@@ -18,14 +18,21 @@ test("stays just above the lava", () => {
   expect(bestHeight(place, [["diamond", 100]], false)!.y).toBeLessThan(-55);
 });
 
-test("goes by how much ore there is, times what it is worth", () => {
-  const y = (d: number, c: number) => bestHeight(place, [["diamond", d], ["coal", c]], true)!.y;
-  expect(y(100, 5)).toBe(-53);
-  expect(y(5, 100)).toBeGreaterThan(40);
-  // Far more coal than diamond, so worth the same, coal decides.
-  expect(y(100, 100)).toBeGreaterThan(40);
-  const [found] = bestHeight(place, [["diamond", 100]], true)!.parts;
-  expect(found.amount).toBeCloseTo(0.93, 1);
+test("gets the ores in the mix that is asked for", () => {
+  const best = (d: number, c: number) => bestHeight(place, [["diamond", d], ["coal", c]], true)!;
+  const [found, burnt] = best(100, 100).parts;
+  // As many of the one as of the other, or more of the one that is easy to get.
+  expect(burnt.amount).toBeGreaterThanOrEqual(found.amount * 0.9);
+  expect(found.amount).toBeGreaterThan(0);
+  expect(best(5, 100).parts[1].amount).toBeGreaterThan(burnt.amount);
+  expect(bestHeight(place, [["diamond", 100]], true)!.parts[0].amount).toBeCloseTo(0.93, 1);
+});
+
+test("still picks a height when two ores are never found together", () => {
+  const high: Spread = { min: 30, max: 50, plateau: 20, amount: 100 };
+  const low: Spread = { min: -40, max: -20, plateau: 20, amount: 10 };
+  const apart: Place = { ...place, ores: { diamond: [low], coal: [high] } };
+  expect(bestHeight(apart, [["diamond", 100], ["coal", 100]], true)!.y).toBeGreaterThan(20);
 });
 
 test("has nothing for an ore that isn't there", () => {

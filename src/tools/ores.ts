@@ -73,8 +73,9 @@ export interface Best {
 const PER_100 = 100 / 256;
 
 /**
- * The height that gives the most ore on average. `wanted` has how much one of
- * each ore is worth, so a rare one can count for more than a common one.
+ * The height that gives the most ore on average, in the mix that is asked for.
+ * `wanted` has how much of each ore to get, against the others: two equal numbers
+ * ask for as many of the one as of the other. More than that of an ore is extra.
  */
 export function bestHeight(place: Place, wanted: [ore: string, importance: number][], aboveLava: boolean): Best | null {
   const found = wanted.filter(([ore, importance]) => place.ores[ore] && importance > 0);
@@ -82,12 +83,16 @@ export function bestHeight(place: Place, wanted: [ore: string, importance: numbe
   // The block you stand on is above the lava too.
   const low = aboveLava ? place.lava + 2 : place.bottom + 1;
   const high = tops[place.key] ?? 60;
-  const all = found.map(([ore, importance]) => ({
+  const all = found.map(([ore, share]) => ({
     ore,
-    importance,
+    share,
     amounts: Array.from({ length: high - low + 1 }, (_, i) => reached(place.ores[ore]!, place.bottom, low + i) * PER_100),
   }));
-  const curve = all[0].amounts.map((_, i) => all.reduce((sum, o) => sum + o.importance * o.amounts[i], 0));
+  // The ore that falls shortest of its share decides. Where one isn't there at
+  // all, a little for the rest still tells those heights apart.
+  const curve = all[0].amounts.map(
+    (_, i) => Math.min(...all.map((o) => o.amounts[i] / o.share)) + 1e-9 * all.reduce((sum, o) => sum + o.amounts[i], 0),
+  );
   const top = curve.indexOf(Math.max(...curve));
   return { y: low + top, parts: all.map((o) => ({ ore: o.ore, amount: o.amounts[top] })), curve, low };
 }
