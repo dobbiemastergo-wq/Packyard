@@ -5,7 +5,15 @@ use super::{
     land::{chunk, chunks, region},
     *,
 };
-use crate::store::backups;
+use crate::{
+    PlayMoment,
+    nbt::tests::named,
+    store::{backups, world_ids::ID},
+};
+
+fn long(name: &str, value: i64) -> Vec<u8> {
+    named(4, name, &value.to_be_bytes())
+}
 
 impl World {
     fn worlds_folder(&self, pack: &Pack) -> PathBuf {
@@ -210,4 +218,152 @@ async fn makes_no_backup_of_worlds_that_are_being_played() {
     game.wait().unwrap();
     assert!(made.unwrap_err().to_string().contains("Close Minecraft"));
     assert!(w.store.backups(&pack.id).unwrap().is_empty());
+}
+
+impl World {
+    /// Lets a world change and be backed up, a number of times.
+    fn play_often(&self, pack: &Pack, world: &str, times: std::ops::Range<usize>) {
+        for i in times {
+            let region = format!("saves/{world}/region/r.0.0.mca");
+            self.write(pack, &region, "x".repeat(i + 1));
+            let store = &self.store;
+            store
+                .back_up_played(&pack.id, PlayMoment::After, &quiet)
+                .unwrap();
+        }
+    }
+
+    /// Newest first.
+    fn own_backups(&self, pack: &Pack, world: &str) -> Vec<String> {
+        let worlds = self.store.worlds(&pack.id).unwrap();
+        let found = worlds.into_iter().find(|w| w.folder == world);
+        let backups = found.map(|w| w.backups).unwrap_or_default();
+        backups.into_iter().map(|b| b.id).collect()
+    }
+
+    /// As the game writes it.
+    fn seeded(&self, pack: &Pack, world: &str, seed: i64, age: i64) {
+        let inside = [long("RandomSeed", seed), long("Time", age)];
+        let level = super::worlds::file("Data", &inside);
+        self.write(pack, &format!("saves/{world}/level.dat"), level);
+    }
+
+    /// Backups made before worlds had an id.
+    fn forget_ids(&self, pack: &Pack) {
+        let folder = self.store.folder(&pack.id).unwrap();
+        for entry in walkdir::WalkDir::new(folder) {
+            let entry = entry.unwrap();
+            if entry.file_name() == ID {
+                fs::remove_file(entry.path()).unwrap();
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_new_world_leaves_the_backups_of_an_earlier_one() {
+    let _turn = GAMES.lock().await;
+    let w = World::new().await;
+    let pack = w.pack().await;
+    let (id, world) = (&*pack.id, "New World");
+    let saves = w.worlds_folder(&pack);
+    w.seeded(&pack, world, 1, 100);
+    w.play_often(&pack, world, 0..7);
+    let old = w.own_backups(&pack, world);
+    assert_eq!(old.len(), 5, "its own are cleaned up");
+
+    // Deleted and made again in the game, even with the same seed.
+    fs::remove_dir_all(saves.join(world)).unwrap();
+    w.seeded(&pack, world, 1, 100);
+    w.play_often(&pack, world, 10..18);
+    for _ in 0..8 {
+        w.store
+            .change_world(id, world, ("Before a test", false), |from, to| {
+                backups::copy(from, to)
+            })
+            .unwrap();
+    }
+    let all = w.own_backups(&pack, world);
+    assert!(old.iter().all(|b| all.contains(b)));
+    assert_eq!(all.len(), 5 + 5 + 5, "old, played and changed");
+
+    // The old one comes back as itself, and only its own backups are cleaned up.
+    w.store.restore_world(id, world, &old[0]).unwrap();
+    w.play_often(&pack, world, 20..22);
+    let now = w.own_backups(&pack, world);
+    let new = all.iter().filter(|b| !old.contains(b));
+    assert!(new.clone().all(|b| now.contains(b)));
+    assert!(now.contains(&old[0]) && !now.contains(&old[4]));
+}
+
+#[tokio::test]
+async fn older_backups_belong_to_the_world_with_their_seed() {
+    let _turn = GAMES.lock().await;
+    let w = World::new().await;
+    let pack = w.pack().await;
+    w.seeded(&pack, "Home", 1, 100);
+    w.play_often(&pack, "Home", 0..5);
+    let mine = w.own_backups(&pack, "Home");
+    w.forget_ids(&pack);
+    // Nothing changed, so this alone makes no backup.
+    w.store
+        .back_up_played(&pack.id, PlayMoment::Before, &quiet)
+        .unwrap();
+    assert_eq!(w.own_backups(&pack, "Home"), mine);
+    w.play_often(&pack, "Home", 5..7);
+    let now = w.own_backups(&pack, "Home");
+    assert_eq!(now.len(), 5, "they are still its own");
+    assert_eq!(now[2..], mine[..3]);
+
+    // A world with another seed, and one that was played for less long.
+    for (seed, age) in [(2, 500), (1, 5)] {
+        w.forget_ids(&pack);
+        let before = w.own_backups(&pack, "Home");
+        fs::remove_dir_all(w.file(&pack, "saves/Home")).unwrap();
+        w.seeded(&pack, "Home", seed, age);
+        w.play_often(&pack, "Home", 10..17);
+        let after = w.own_backups(&pack, "Home");
+        assert!(before.iter().all(|b| after.contains(b)), "{seed}");
+    }
+}
+
+#[tokio::test]
+async fn a_copy_is_a_world_of_its_own() {
+    let _turn = GAMES.lock().await;
+    let w = World::new().await;
+    let (one, two) = (w.pack().await, w.pack().await);
+    w.seeded(&one, "Home", 1, 100);
+    w.play_often(&one, "Home", 0..1);
+    assert!(w.file(&one, "saves/Home").join(ID).is_file());
+    let zip = w.dir.path().join("Home.zip");
+    w.store.zip_world(&one.id, "Home", &zip, &quiet).unwrap();
+
+    w.store.copy_world(&one.id, "Home", &two.id).unwrap();
+    w.play_often(&two, "Home", 0..5);
+    let old = w.own_backups(&two, "Home");
+    for again in ["copy", "zip"] {
+        fs::remove_dir_all(w.file(&two, "saves/Home")).unwrap();
+        match again {
+            "copy" => drop(w.store.copy_world(&one.id, "Home", &two.id).unwrap()),
+            _ => drop(w.store.add_map(&two.id, &zip).unwrap()),
+        }
+        w.play_often(&two, "Home", 10..17);
+        let now = w.own_backups(&two, "Home");
+        assert!(old.iter().all(|b| now.contains(b)), "{again}");
+    }
+}
+
+#[tokio::test]
+async fn a_world_stays_itself_with_a_backup_of_the_whole_pack() {
+    let _turn = GAMES.lock().await;
+    let w = World::new().await;
+    let pack = w.pack().await;
+    w.seeded(&pack, "Home", 1, 100);
+    let whole = w.store.back_up(&pack.id).unwrap();
+    w.play_often(&pack, "Home", 0..5);
+    w.store.restore(&pack.id, &whole.id, true).unwrap();
+    w.play_often(&pack, "Home", 10..15);
+    let worlds = w.store.worlds(&pack.id).unwrap();
+    let own = worlds[0].backups.iter().filter(|b| !b.of_pack);
+    assert_eq!(own.count(), 5);
 }

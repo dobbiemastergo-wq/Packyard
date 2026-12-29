@@ -19,6 +19,7 @@ use super::{
     backups::WORLDS,
     culprit::is_searching,
     settings::{read, write},
+    world_ids::{ID, give_id},
     worlds::{Info, Staged, all_backups, clean_up, new_backup, worlds_in},
 };
 use crate::{Error, Progress, Result, game::playing, halt, packs_folder::free_space};
@@ -175,6 +176,7 @@ impl Store {
             let temp = Staged::new(&pack)?;
             let from = pack.join("files").join(WORLDS).join(&one.world);
             let to = temp.0.join(WORLDS).join(&one.world);
+            give_id(&pack, &one.world);
             for (path, (_, time)) in &one.files {
                 halt::check()?;
                 put(
@@ -186,6 +188,9 @@ impl Store {
                 .map_err(|e| failed(&e.into()))?;
                 done += 1;
                 progress(done, total);
+            }
+            if from.join(ID).is_file() {
+                fs::copy(from.join(ID), to.join(ID)).map_err(|e| failed(&e.into()))?;
             }
             // Started in the meantime, so this could be half of a change.
             if is_playing(id) {
@@ -237,8 +242,10 @@ fn files_in(world: &Path) -> Result<BTreeMap<PathBuf, Mark>> {
     let mut files = BTreeMap::new();
     for entry in WalkDir::new(world) {
         let entry = entry.map_err(std::io::Error::from)?;
-        // Minecraft makes a new session.lock whenever it opens a world.
-        if !entry.file_type().is_file() || entry.file_name() == "session.lock" {
+        // Minecraft makes a new session.lock whenever it opens a world, and Packyard
+        // adds the id. Neither says that the world changed.
+        let name = entry.file_name();
+        if !entry.file_type().is_file() || name == "session.lock" || name == ID {
             continue;
         }
         let about = entry.metadata().map_err(std::io::Error::from)?;

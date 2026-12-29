@@ -21,6 +21,7 @@ use super::{
     read_pack,
     settings::write,
     shared_settings::forget_config,
+    world_ids::give_ids,
     worlds::{same, set_aside},
     write_pack,
 };
@@ -248,6 +249,7 @@ pub(super) fn create_with(
     more: &[String],
 ) -> Result<Snapshot> {
     let game = folder.join("files");
+    give_ids(folder);
     // Two backups in the same second would otherwise have no order.
     let newest = list(folder)?.first().map_or(0, |s| s.created);
     let snapshot = Snapshot {

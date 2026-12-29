@@ -75,6 +75,7 @@ mod whole;
 mod with_friends;
 mod working;
 mod world_details;
+mod world_ids;
 mod world_settings;
 mod world_zip;
 mod worlds;
