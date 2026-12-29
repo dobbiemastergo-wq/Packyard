@@ -474,7 +474,7 @@ function Explorer(props: {
                 Copy /tp
               </button>
               <button onClick={() => toggleVisited(picked)}>
-                {visited.includes(id(picked)) ? "Not visited" : "Mark visited"}
+                {visited.includes(id(picked)) ? "Unmark visited" : "Mark visited"}
               </button>
               {own && (
                 <button onClick={() => void send([{ name: structureNames[picked.kind], x: picked.x, z: picked.z }])}>
