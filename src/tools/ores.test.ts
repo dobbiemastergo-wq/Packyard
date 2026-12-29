@@ -18,12 +18,14 @@ test("stays just above the lava", () => {
   expect(bestHeight(place, [["diamond", 100]], false)!.y).toBeLessThan(-55);
 });
 
-test("weighs each ore against its own best", () => {
+test("goes by how much ore there is, times what it is worth", () => {
   const y = (d: number, c: number) => bestHeight(place, [["diamond", d], ["coal", c]], true)!.y;
   expect(y(100, 5)).toBe(-53);
   expect(y(5, 100)).toBeGreaterThan(40);
-  const both = bestHeight(place, [["diamond", 100], ["coal", 100]], true)!;
-  for (const p of both.parts) expect(p.part).toBeLessThanOrEqual(1);
+  // Far more coal than diamond, so worth the same, coal decides.
+  expect(y(100, 100)).toBeGreaterThan(40);
+  const [found] = bestHeight(place, [["diamond", 100]], true)!.parts;
+  expect(found.amount).toBeCloseTo(0.93, 1);
 });
 
 test("has nothing for an ore that isn't there", () => {

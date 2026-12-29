@@ -62,16 +62,19 @@ function reached(spreads: Spread[], bottom: number, y: number) {
 
 export interface Best {
   y: number;
-  /** For each ore, how much of what its own best height gives. From 0 to 1. */
-  parts: { ore: string; part: number; own: number }[];
+  /** For each ore, how much of it 100 blocks of tunnel give on average. */
+  parts: { ore: string; amount: number }[];
   /** The score of each height that is in reach, from `low` up. */
   curve: number[];
   low: number;
 }
 
+/** A layer of a chunk is 16 by 16 blocks, so this turns veins' blocks into ore per 100 blocks of tunnel. */
+const PER_100 = 100 / 256;
+
 /**
- * The height that gives the most, weighing each ore against its own best. So a
- * common ore doesn't drown out a rare one. `wanted` has the importance of each.
+ * The height that gives the most ore on average. `wanted` has how much one of
+ * each ore is worth, so a rare one can count for more than a common one.
  */
 export function bestHeight(place: Place, wanted: [ore: string, importance: number][], aboveLava: boolean): Best | null {
   const found = wanted.filter(([ore, importance]) => place.ores[ore] && importance > 0);
@@ -79,18 +82,12 @@ export function bestHeight(place: Place, wanted: [ore: string, importance: numbe
   // The block you stand on is above the lava too.
   const low = aboveLava ? place.lava + 2 : place.bottom + 1;
   const high = tops[place.key] ?? 60;
-  const total = found.reduce((sum, [, importance]) => sum + importance, 0);
-  const all = found.map(([ore, importance]) => {
-    const values = Array.from({ length: high - low + 1 }, (_, i) => reached(place.ores[ore]!, place.bottom, low + i));
-    const most = Math.max(...values);
-    return { ore, weight: importance / total, parts: values.map((v) => (most > 0 ? v / most : 0)) };
-  });
-  const curve = all[0].parts.map((_, i) => all.reduce((sum, o) => sum + o.weight * o.parts[i], 0));
+  const all = found.map(([ore, importance]) => ({
+    ore,
+    importance,
+    amounts: Array.from({ length: high - low + 1 }, (_, i) => reached(place.ores[ore]!, place.bottom, low + i) * PER_100),
+  }));
+  const curve = all[0].amounts.map((_, i) => all.reduce((sum, o) => sum + o.importance * o.amounts[i], 0));
   const top = curve.indexOf(Math.max(...curve));
-  return {
-    y: low + top,
-    parts: all.map((o) => ({ ore: o.ore, part: o.parts[top], own: low + o.parts.indexOf(Math.max(...o.parts)) })),
-    curve,
-    low,
-  };
+  return { y: low + top, parts: all.map((o) => ({ ore: o.ore, amount: o.amounts[top] })), curve, low };
 }

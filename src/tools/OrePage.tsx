@@ -129,8 +129,8 @@ export function OrePage(props: { onBack: () => void; onError: (error: unknown) =
         );
       })}
       <p className="seed-hint">
-        Y is where your feet are, as F3 shows it, in a two high tunnel. The percentages compare each ore with its own best
-        height.
+        Y is where your feet are, as F3 shows it, in a two high tunnel. The numbers are roughly how much ore 100 blocks of
+        that tunnel dig through and pass.
       </p>
     </main>
   );
@@ -142,13 +142,15 @@ const POINTS = 120;
 /** The height to mine at, and why. All of it moves to what is picked next. */
 function Answer({ best, names, free }: { best: Best; names: readonly (readonly [string, string])[]; free: Best | null }) {
   const [y] = useGlide([best.y], best.low + best.curve.length);
+  // The bars compare the ores with each other.
+  const most = Math.max(...best.parts.map((p) => p.amount)) || 1;
   return (
     <>
       <p className="tool-answer">Mine at Y {Math.round(y)}</p>
       <Curve best={best} />
       <ul className="tool-checks ore-results">
         {best.parts.map((p) => (
-          <Part key={p.ore} name={names.find(([ore]) => ore === p.ore)?.[1]} part={p.part} own={p.own} y={best.y} />
+          <Part key={p.ore} name={names.find(([ore]) => ore === p.ore)?.[1]} amount={p.amount} most={most} />
         ))}
       </ul>
       {free && free.y < best.low && (
@@ -158,14 +160,14 @@ function Answer({ best, names, free }: { best: Best; names: readonly (readonly [
   );
 }
 
-function Part(props: { name?: string; part: number; own: number; y: number }) {
-  const [part] = useGlide([props.part]);
+function Part(props: { name?: string; amount: number; most: number }) {
+  const [amount, part] = useGlide([props.amount, props.amount / props.most]);
   return (
     <li>
       <span>{props.name}</span>
       <i style={{ "--part": part } as React.CSSProperties} />
-      <b>{Math.round(part * 100)}%</b>
-      <small>{props.own === props.y ? "its best height" : `of its best, at Y ${props.own}`}</small>
+      <b>{amount.toFixed(amount < 1 ? 2 : amount < 10 ? 1 : 0)}</b>
+      <small>per 100 blocks</small>
     </li>
   );
 }
