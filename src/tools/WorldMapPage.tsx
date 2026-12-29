@@ -298,6 +298,7 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
                   <span className="spot" />
                 </div>
                 <SpotPopup
+                  key={spot.join()}
                   at={spot}
                   dimension={dimension}
                   from={you ? [you.x, you.z] : [0, 0]}

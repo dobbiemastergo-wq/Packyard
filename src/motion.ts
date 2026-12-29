@@ -7,7 +7,6 @@
 const PANELS = [
   ".notice",
   ".progress",
-  ".popup",
   ".drop-files",
   ".pick-bar",
   ".world-save",
@@ -336,6 +335,8 @@ function comeIn() {
   const moving = (part: Element) => part.getAnimations().length > 0;
   // Not what moves already, comes along with something that does, or holds cards that do.
   const own = parts.filter((part) => {
+    // A popup on a map never crosses the window, whatever else the click did.
+    if (part.matches(".popup")) return opening(part), false;
     if (part.matches(STILL) || moving(part) || part.querySelector(".grid, .tool-grid, .news-item")) return false;
     for (let around = part.parentElement; around; around = around.parentElement) {
       if (parts.includes(around) || moving(around)) return false;
@@ -359,7 +360,38 @@ function comeIn() {
   });
 }
 
+/** A popup on a map moves only a little, to and from the side it hangs on. */
+const AWAY = { opacity: 0, translate: "-12px 0" };
+const POP_IN = 220;
+const POP_OUT = 160;
+
+function popIn(popup: HTMLElement) {
+  const old = popup.parentElement?.querySelector<HTMLElement>(":scope > .popup.leaving");
+  if (!old) return void popup.animate([{ ...AWAY, offset: 0 }], { duration: POP_IN, easing: GLIDE });
+  // One takes another's place: the box stays, grows or shrinks, and only what it says is new.
+  const from = old.offsetHeight;
+  old.remove();
+  const to = popup.offsetHeight;
+  if (from !== to) {
+    const tall = (height: number) => ({ height: `${height}px`, overflow: "clip" });
+    popup.animate([tall(from), tall(to)], { duration: POP_IN, easing: EASE });
+  }
+  for (const part of popup.children) {
+    part.animate([{ opacity: 0, translate: "0 4px", offset: 0 }], { duration: POP_IN, easing: EASE });
+  }
+}
+
+function popOut(popup: HTMLElement) {
+  const copy = still(popup);
+  popup.parentNode!.insertBefore(copy, popup);
+  const gone = () => copy.remove();
+  copy.animate([{ opacity: 1, translate: "0 0" }, AWAY], { duration: POP_OUT, easing: EASE, fill: "forwards" }).onfinish = gone;
+  // A window that isn't shown doesn't run animations.
+  setTimeout(gone, POP_OUT * 2);
+}
+
 function closing(element: HTMLElement) {
+  if (element.matches(".popup")) return popOut(element);
   // What marks a place on a map goes the way it came: it only fades, where it was.
   if (element.matches(".marker")) {
     const copy = still(element);
@@ -467,7 +499,9 @@ export function redrawn(canvas: Element, map = false) {
 function opening(node: Node) {
   if (!(node instanceof HTMLElement || node instanceof SVGSVGElement) || !node.isConnected) return;
   if (!moves()) return;
-  if (node instanceof HTMLElement && node.matches(PANELS) && getComputedStyle(node).animationName === "none") {
+  if (node instanceof HTMLElement && node.matches(".popup")) {
+    popIn(node);
+  } else if (node instanceof HTMLElement && node.matches(PANELS) && getComputedStyle(node).animationName === "none") {
     const move = frames(node);
     node.animate(move, { duration: time(move), easing: EASE });
   } else if (node instanceof HTMLElement && node.matches(".marker")) {
