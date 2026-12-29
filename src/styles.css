@@ -503,12 +503,13 @@ input.colour-hue {
   button.card:active:not(:disabled) { scale: 0.985; }
 
   /* A new page, or another tab of one, slides all the way in from the side that it is on,
-     its parts one after another, while the old one leaves. ./motion.ts says which side, does
-     the leaving, and moves what is put into a page that stays. With no side, as when a page
-     has only just loaded something, parts come in from below. */
-  :root { --card-x: 0px; --card-y: 45vh; }
-  :root[data-way="right"] { --card-x: 100vw; --card-y: 0px; }
-  :root[data-way="left"] { --card-x: -100vw; --card-y: 0px; }
+     its parts one after another, while the old one leaves. ./motion.ts says which side, for
+     how long, does the leaving, and moves what is put into a page that stays. What turns up
+     any other time, as when a page has just loaded something, only rises a little. */
+  :root { --card-x: 0px; --card-y: 16px; --card-o: 0; }
+  :root[data-far]:is([data-way="right"], [data-way="left"]) { --card-y: 0px; --card-o: 1; }
+  :root[data-far][data-way="right"] { --card-x: 100vw; }
+  :root[data-far][data-way="left"] { --card-x: -100vw; }
   /* What starts off to the side must not make the window scroll that way. */
   body { overflow-x: clip; }
   /* Nor what comes from below, which slides out from under the lower edge of the page. */
@@ -533,15 +534,15 @@ input.colour-hue {
   /* Up and down is a swap within a page, which ./motion.ts moves as a whole. */
   :root:is([data-way="up"], [data-way="down"]) :is(main > *, .page-tabs ~ *, .grid > *, .tool-grid > *, .tool-card, .news-item, .list > li, .tool-group):not(.leaving) { animation: none; }
 
-  dialog[open] { animation: open 0.45s var(--glide) backwards; }
-  dialog[open]::backdrop { animation: fade 0.45s ease-out backwards; }
+  dialog[open] { animation: open 0.25s var(--glide) backwards; }
+  dialog[open]::backdrop { animation: fade 0.25s ease-out backwards; }
   .badge, .new-dot { animation: pop 0.35s var(--spring) backwards; }
 
   /* Closing a window: ./motion.ts leaves a copy of it, and does the same for panels. */
   .leaving { pointer-events: none; }
   .leaving, .leaving * { animation: none !important; transition: none !important; }
-  dialog.leaving[popover] { display: block; animation: close 0.4s ease-in forwards !important; }
-  dialog.leaving::backdrop { background: var(--behind); animation: fade 0.4s ease-in reverse forwards; }
+  dialog.leaving[popover] { display: block; animation: close 0.2s ease-in forwards !important; }
+  dialog.leaving::backdrop { background: var(--behind); animation: fade 0.2s ease-in reverse forwards; }
 
   /* Menus stay on the page when closed, so they can move both ways by themselves. */
   .pack-menu, .colour-picker, .downloads { clip-path: inset(-60px); transition: translate 0.35s var(--glide), clip-path 0.35s var(--glide), overlay 0.35s allow-discrete, display 0.35s allow-discrete; }
@@ -586,9 +587,9 @@ input.colour-hue {
   }
 }
 @keyframes arrive { from { opacity: 0; translate: 0 14px; } }
-@keyframes open { from { transform: translateY(100vh); } }
-@keyframes close { to { transform: translateY(100vh); } }
-@keyframes deal { from { transform: translate(var(--card-x), var(--card-y)); } }
+@keyframes open { from { opacity: 0; transform: translateY(24px); } }
+@keyframes close { to { opacity: 0; transform: translateY(24px); } }
+@keyframes deal { from { opacity: var(--card-o); transform: translate(var(--card-x), var(--card-y)); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { scale: 0; } }
 .new-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--mark); vertical-align: middle; }

@@ -5,7 +5,6 @@ import { amount, blockName } from "./builds";
 import { makeArt, needed, place, tallest, type Picture, type Shape } from "./mapArt";
 import { choose, mapBlocks, mapColours, presets, type Kind, type Preset } from "./mapBlocks";
 import { ToolHead } from "./ToolHead";
-import { redrawn } from "../motion";
 
 const sizes = [1, 2, 3, 4];
 const tiers = ["farm", "survival", "rare"];
@@ -47,7 +46,6 @@ export function MapArtPage(props: { onBack: () => void; onError: (error: unknown
     canvas.current.width = art.width;
     canvas.current.height = art.height;
     canvas.current.getContext("2d")!.putImageData(new ImageData(art.looks, art.width, art.height), 0, 0);
-    redrawn(canvas.current);
   }, [art]);
 
   const open = (file: File | undefined) => {
