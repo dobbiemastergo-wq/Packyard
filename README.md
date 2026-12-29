@@ -136,8 +136,6 @@ This uses [e4mc](https://modrinth.com/mod/e4mc), a free mod by someone else, and
 - **Banner designer:** design a banner and a shield with up to six patterns, see what to craft in which order, or copy the command.
 - **Nether portals** that link, the cheapest order to use the anvil, and `/give` and `/summon` commands without typing them.
 
-<img src="docs/img/banner.webp" width="720" alt="The banner designer: a banner and a shield with the same design of hills and a yellow sun, next to the colours and patterns to choose from.">
-
 ## Your colours
 
 <img src="docs/img/light.webp" width="720" alt="Packyard's library in the light theme, with blue buttons.">

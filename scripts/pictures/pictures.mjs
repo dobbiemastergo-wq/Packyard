@@ -4,17 +4,11 @@
 //   npm run pictures              all of them
 //   npm run pictures updates      only docs/img/updates.webp
 //
-// The banner designer draws with the game's own pictures, which don't go in this
-// repository. For that picture, say where an installed game is:
-//
-//   MINECRAFT_JAR=%APPDATA%\.minecraft\versions\<version>\<version>.jar
-//
 // Nothing here is installed or changed. It answers the interface's questions to the
 // app itself, and gets names and icons from Modrinth. If it says that a question has
 // no answer, add one to `answers`.
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { inflateRawSync } from "node:zlib";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
@@ -239,28 +233,6 @@ const details = {
 };
 const friends = ["Lena_builds", "Pim", "TrainTom"].map((name, i) => ({ uuid: String(i), name }));
 
-/** The pictures in an installed game, by their names under textures/, as the app gives them. */
-async function gameTextures(jar) {
-  const zip = await readFile(jar);
-  const found = {};
-  const end = zip.lastIndexOf("PK\x05\x06", undefined, "latin1");
-  let at = zip.readUInt32LE(end + 16);
-  for (let left = zip.readUInt16LE(end + 10); left > 0; left--) {
-    const [method, size, long] = [zip.readUInt16LE(at + 10), zip.readUInt32LE(at + 20), zip.readUInt16LE(at + 28)];
-    const path = zip.toString("utf8", at + 46, at + 46 + long);
-    const name = /^assets\/minecraft\/textures\/((?:entity\/(?:banner|shield)|item|block)\/?[^/]*)\.png$/.exec(path)?.[1];
-    if (name) {
-      const local = zip.readUInt32LE(at + 42);
-      const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-      const data = zip.subarray(start, start + size);
-      found[name] = [...(method ? inflateRawSync(data) : data)];
-    }
-    at += 46 + long + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
-  }
-  return found;
-}
-const jar = process.env.MINECRAFT_JAR;
-
 /** What the app would say, by command. */
 const answers = {
   list_packs: { packs, unreadable: [] },
@@ -365,7 +337,6 @@ const answers = {
   added_by_you: null,
   collection_news: null,
   last_working: null,
-  game_textures: jar ? await gameTextures(jar) : null,
   search_modpacks: { hits: [], offset: 0, total_hits: 0 },
 };
 const search = {
@@ -421,37 +392,6 @@ const pictures = {
     go: async (tab) => {
       await tab.getByRole("button", { name: "Tools", exact: true }).click();
       return tab.locator("main:visible").last();
-    },
-  },
-  banner: {
-    width: 1180,
-    height: 1500,
-    look: null,
-    needsGame: true,
-    store: {
-      "packyard.banner": JSON.stringify({
-        base: "light_blue",
-        layers: [
-          { pattern: "gradient_up", colour: "blue" },
-          { pattern: "triangle_bottom", colour: "green" },
-          { pattern: "triangles_bottom", colour: "lime" },
-          { pattern: "circle", colour: "yellow" },
-          { pattern: "border", colour: "white" },
-        ],
-      }),
-    },
-    go: async (tab) => {
-      await tab.getByRole("button", { name: "Tools", exact: true }).click();
-      await button(tab, /^Banner designer/).click();
-      await tab.getByRole("img", { name: "Your banner" }).first().waitFor();
-      // What to craft makes the picture far too tall.
-      await tab.addStyleTag({
-        content: `.banner-split > div:last-child > :nth-child(n + 3) { display: none !important; }
-          .banner-split { padding: 28px; }
-          header, nav { visibility: hidden; }
-          .banner-shown { position: static !important; }`,
-      });
-      return tab.locator(".banner-split");
     },
   },
   library: { height: 945 },
@@ -708,7 +648,7 @@ const pictures = {
 };
 
 /** Stands in for the app, in the page. */
-function pretend({ answers, looks, waiting, worldLooks, look, store }) {
+function pretend({ answers, looks, waiting, worldLooks, look }) {
   let count = 0;
   if (look) localStorage.setItem("look", JSON.stringify(look));
   /** The middle of one of the drawn landscapes, as small as the game makes it. */
@@ -722,7 +662,6 @@ function pretend({ answers, looks, waiting, worldLooks, look, store }) {
     const blob = await new Promise((resolve) => canvas.toBlob(resolve));
     return blob.arrayBuffer();
   }
-  for (const [key, value] of Object.entries(store ?? {})) localStorage.setItem(key, value);
   localStorage.setItem("last-pack", "valley");
   localStorage.setItem("tour seen", "1");
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
@@ -771,11 +710,7 @@ const browser = await chromium.launch(path ? { executablePath: path } : { channe
 let failed = false;
 
 async function take(name) {
-  const { width = 1180, height = 760, go, look, answers: more, store, needsGame } = pictures[name];
-  if (needsGame && !jar) {
-    console.log(`${name}.webp left as it is: set MINECRAFT_JAR to make it again`);
-    return;
-  }
+  const { width = 1180, height = 760, go, look, answers: more } = pictures[name];
   const tab = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   tab.setDefaultTimeout(8000);
   const complain = (text) => {
@@ -786,7 +721,7 @@ async function take(name) {
   tab.on("console", (message) => {
     if (message.text().startsWith("no answer")) complain(message.text());
   });
-  await tab.addInitScript(pretend, { answers: { ...answers, ...more }, looks, waiting, worldLooks, look, store });
+  await tab.addInitScript(pretend, { answers: { ...answers, ...more }, looks, waiting, worldLooks, look });
   await tab.goto("http://localhost:1430");
   const part = await go?.(tab);
   await tab.waitForLoadState("networkidle");

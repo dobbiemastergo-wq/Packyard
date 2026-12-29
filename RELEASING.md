@@ -19,6 +19,6 @@ Packyard only installs updates signed with our key. **If the key is lost, instal
 ## Each release
 
 1. Bring the README, the website and their pictures up to date with everything since the last release. `git log --no-merges --oneline v<last version>..main` lists it, and [CONTRIBUTING.md](CONTRIBUTING.md#keep-the-website-and-readme-current) says how.
-2. Raise `version` in `Cargo.toml`, write what's new in `release-notes/<version>.md`, give the pull request the `full tests` label, and merge it once those pass. An update needs a higher version than the one people have. Players see the text as it is written, on GitHub and in the app, so use plain sentences and lists.
+2. Raise `version` in `Cargo.toml`, write what's new in `release-notes/<version>.md`, give the pull request the `full tests` label, and merge it once those pass. An update needs a higher version than the one people have. Players see the text as it is written, on GitHub and in the app, so use plain sentences and lists. End each file with: "Packyard is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft."
 3. Under **Actions**, open **Release** and choose **Run workflow**.
 4. Try the installer in the [draft release](https://github.com/dobbiemastergo-wq/Packyard/releases), then publish the draft. Publishing sends the update to everyone.

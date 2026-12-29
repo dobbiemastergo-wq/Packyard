@@ -25,6 +25,7 @@
 .setting-control .tabs { gap: 3px; width: fit-content; margin: 0; padding: 3px; border-radius: var(--round); background: var(--back); }
 .setting-control .tabs button { min-height: 32px; border-radius: 7px; }
 .setting-control .status { white-space: normal; }
+.setting-control .legal { display: grid; gap: 4px; font-size: var(--small); }
 
 .slider { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; }
 .slider strong { min-width: 56px; font-size: var(--title); }

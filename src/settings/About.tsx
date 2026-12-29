@@ -48,6 +48,13 @@ export function About(props: { onError: (error: unknown) => void }) {
         <button onClick={() => setReading(true)}>What's new</button>
       </div>
       {state === "newest" && !found && <p role="status">You have the newest version.</p>}
+      <div className="legal">
+        <p>
+          Game pictures, such as blocks, items and banners, come from the Minecraft on this PC, or straight from
+          Mojang.
+        </p>
+        <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+      </div>
       {reading && (
         <Dialog title="What's new in Packyard" closeBeside onClose={() => setReading(false)}>
           <div className="all-notes">
