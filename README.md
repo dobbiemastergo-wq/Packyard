@@ -108,7 +108,7 @@ Add, rename and remove a pack's servers without starting the game, and see who i
 
 See a world's seed and advancements without starting the game, and change its name, difficulty, commands and rules. Add data packs from Modrinth, and back up, restore or copy the world. Died in lava? Get only your inventory back from a backup, and keep everything you built since.
 
-Worlds you played while Packyard was closed are backed up when you open it again. And you can copy worlds from normal Minecraft into a pack, on the first start or later. The originals stay as they are.
+Automatic backups stay with the world they were made of: a new world with the same name as a deleted one doesn't push the old one's backups out. Worlds you played while Packyard was closed are backed up when you open it again. And you can copy worlds from normal Minecraft into a pack, on the first start or later. The originals stay as they are.
 
 Downloaded a map? Drag it onto a pack, as a zip or a folder, and it's one of the pack's worlds.
 
@@ -128,11 +128,12 @@ This uses [e4mc](https://modrinth.com/mod/e4mc), a free mod by someone else, and
 
 <img src="docs/img/tools.webp" width="640" alt="The Tools page: a seed map, a world map, and tools for building, for survival and for commands.">
 
-- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like. It can find a seed that has what you want near spawn, and send places and routes to Xaero's Minimap, JourneyMap or FTB Chunks. One button makes a new world with the seed you're looking at, for Minecraft 1.18.2 or newer.
+- **Seed map:** biomes, structures and slime chunks of your world or of any seed, with elytra in End ships and enchanted golden apples in desert pyramids. While a route collects them, the places without are faint. A world of yours shows the land you explored as it really is. Ask for a route past as many places or things as you want, and it plans one, back to the start if you like. It can find a seed that has what you want near spawn, and send places and routes to Xaero's Minimap, JourneyMap or FTB Chunks. One button makes a new world with the seed you're looking at, for Minecraft 1.18.2 or newer.
 - **World map:** look around one of your worlds from above, without starting the game. It shows where you last died, and you can save it as a picture.
 - **Schematic preview and material list:** turn a build around, look inside it, and see how many stacks and shulker boxes it needs. Tick off what you have collected.
 - **Circles and domes,** layer by layer, and **map art** from a picture, saved as a schematic.
-- **Mining heights:** tick the ores you want, and see the best height to dig, in the Overworld and the Nether.
+- **Recipes:** look up any item of the game or of a pack's mods, and see how to craft it and what it is used in. Click an ingredient to go further. For Minecraft 1.13 and newer; recipes changed by scripts such as KubeJS, or by a world's data packs, aren't shown.
+- **Mining heights:** tick the ores you want and how much of each, and see the best height to dig, in the Overworld and the Nether. When two heights together give much more of the mix, it says how much to dig at each.
 - **Banner designer:** design a banner and a shield with up to six patterns, see what to craft in which order, or copy the command.
 - **Nether portals** that link, the cheapest order to use the anvil, and `/give` and `/summon` commands without typing them.
 
