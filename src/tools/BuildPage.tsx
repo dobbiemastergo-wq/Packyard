@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { amount, blockName, chooseBuild, type Build } from "./builds";
-import { BuildView } from "./BuildView";
 import { ToolHead } from "./ToolHead";
+
+// The 3D parts are large, so they load when there is a build to draw.
+const BuildView = lazy(() => import("./BuildView"));
 
 /** Looking at a build, or at what it takes. Both are about the same file. */
 export function BuildPage(props: {
@@ -62,7 +64,9 @@ export function BuildPage(props: {
               {shown} of {high}
             </span>
           </div>
-          <BuildView build={build} layers={shown} />
+          <Suspense fallback={<div className="build-view" />}>
+            <BuildView build={build} layers={shown} />
+          </Suspense>
         </>
       )}
       {build && show === "materials" && <Materials key={`${build.name} ${build.size.join("x")}`} build={build} />}

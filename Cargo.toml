@@ -9,7 +9,9 @@ license = "GPL-3.0-only"
 repository = "https://github.com/dobbiemastergo-wq/Packyard"
 
 [profile.release]
-lto = "thin"
+# A smaller download, for a few minutes more when a release is built.
+lto = "fat"
+codegen-units = 1
 strip = true
 
 # Installing a pack is mostly hashing and unpacking, which take many times longer
