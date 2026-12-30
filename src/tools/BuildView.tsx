@@ -6,7 +6,7 @@ import { buildMeshes, loadLook, type Look } from "./buildMesh";
 import type { Models } from "./models";
 
 /** The build in 3D: drag to turn it, and use the wheel to come closer. */
-export function BuildView({ build, layers }: { build: Build; layers: number }) {
+export default function BuildView({ build, layers }: { build: Build; layers: number }) {
   const box = useRef<HTMLDivElement>(null);
   // Kept when the layers change, so that the view doesn't jump.
   const view = useRef({ turn: 0.7, tilt: 0.6, far: 1 });
