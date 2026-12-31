@@ -1,0 +1,33 @@
+.account-button { position: relative; flex: none; }
+.account-button .wide { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1220px) {
+  .account-button .wide { max-width: 90px; }
+}
+
+/* A skin is 8 faces wide. The hat is 5 faces to the right, and the head 1. */
+.face {
+  --face: 24px;
+  flex: none;
+  width: var(--face);
+  height: var(--face);
+  border-radius: var(--round-s);
+  background-position: calc(var(--face) * -5) calc(var(--face) * -1), calc(var(--face) * -1) calc(var(--face) * -1);
+  background-size: calc(var(--face) * 8) auto;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.face.blank { display: grid; place-items: center; background: var(--raised); color: var(--muted); }
+
+.downloads.accounts { width: min(400px, calc(100vw - 48px)); }
+.downloads.accounts > p { padding-bottom: 14px; }
+.accounts > ul:not(:empty) { margin-bottom: 12px; }
+.accounts > button { width: 100%; }
+.downloads.accounts li { gap: 4px; padding: 6px; }
+.accounts .choose { flex: 1; min-width: 0; min-height: 52px; justify-content: start; gap: 12px; padding: 0 10px; background: none; text-align: left; }
+.accounts .choose:hover, .accounts .choose[aria-pressed="true"] { background: var(--raised); }
+.accounts .choose .face { --face: 32px; }
+.accounts .choose .what { display: grid; flex: 1; }
+.accounts .choose .what > * { overflow: hidden; text-overflow: ellipsis; }
+.accounts .choose .what .problem { color: var(--danger); font-weight: 400; white-space: normal; }
+.accounts .signing-in { display: grid; gap: 12px; }
+.accounts .error { color: var(--danger); overflow-wrap: anywhere; }

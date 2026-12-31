@@ -1,5 +1,6 @@
 //! What Packyard adds to Windows itself: shortcuts to packs and worlds, and opening
-//! pack files and links from Modrinth. The uninstaller takes it all away again.
+//! pack files and links from Modrinth. The uninstaller takes it all away again,
+//! and signs out.
 
 use modwright_core::{Desktop, Error, Result, Shortcut};
 #[cfg(windows)]
@@ -12,6 +13,9 @@ use crate::App;
 /// Without the app and its window. Nobody is there to read what goes wrong.
 pub fn clean_up() {
     let _ = Desktop::find().and_then(|desktop| desktop.remove_all());
+    if let Some(home) = std::env::home_dir() {
+        modwright_core::forget_accounts(&home);
+    }
     #[cfg(windows)]
     for kind in [FileType::modrinth(), FileType::packyard()] {
         let _ = kind.clean_up();

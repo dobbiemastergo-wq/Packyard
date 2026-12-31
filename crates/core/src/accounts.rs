@@ -1,0 +1,305 @@
+//! The Microsoft accounts that the player signed in with.
+//!
+//! Signing in happens on Microsoft's own page in the browser, see `browser.rs`.
+//! What is kept from it is one token for each account, which only this Windows user
+//! can read, see `secret.rs`. Whoever needs to act for an account asks for a
+//! [`Session`], which renews by itself.
+
+mod browser;
+mod secret;
+mod service;
+
+use std::{
+    collections::HashMap,
+    fs, io,
+    path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard, PoisonError},
+    time::{Duration, SystemTime},
+};
+
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::{Arms, Error, Players, Result, friends::replace};
+pub use browser::Attempt;
+use service::{Failure, Profile, Service, SignedIn};
+
+/// The file with the accounts, in the data folder.
+pub const ACCOUNTS: &str = "accounts.json";
+/// A session that ends sooner than this is renewed first.
+const MARGIN: Duration = Duration::from_secs(10 * 60);
+
+/// Why an account can't be used until the player does something about it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Problem {
+    /// The player has to sign in again.
+    SignIn,
+    /// The account doesn't own Minecraft: Java Edition any more.
+    NotOwned,
+}
+
+/// What may be shown of an account. It has no tokens in it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Account {
+    /// The player's id. It stays the same when they change their name.
+    pub id: Uuid,
+    pub name: String,
+    pub arms: Arms,
+    /// The image of the skin they wear, as base64, if there is one.
+    pub skin: Option<String>,
+    pub problem: Option<Problem>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct AccountList {
+    pub accounts: Vec<Account>,
+    /// The account that is in use. There is one whenever there are accounts.
+    pub current: Option<Uuid>,
+}
+
+/// What Minecraft and Mojang's services need to act for an account. Never give
+/// this to the window, and never write it to a file or a log.
+#[derive(Clone)]
+pub struct Session {
+    pub id: Uuid,
+    pub name: String,
+    pub access_token: String,
+    ends: SystemTime,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Saved {
+    #[serde(flatten)]
+    account: Account,
+    /// Microsoft's token, locked by `secret.rs`.
+    token: String,
+}
+
+/// What the file holds.
+#[derive(Default, Serialize, Deserialize)]
+struct Everything {
+    current: Option<Uuid>,
+    accounts: Vec<Saved>,
+}
+
+impl Everything {
+    fn list(&self) -> AccountList {
+        AccountList {
+            accounts: self.accounts.iter().map(|a| a.account.clone()).collect(),
+            current: self.current,
+        }
+    }
+
+    fn find(&mut self, id: Uuid) -> Option<&mut Saved> {
+        self.accounts.iter_mut().find(|a| a.account.id == id)
+    }
+}
+
+pub struct Accounts {
+    /// Locked while the file is read or changed, which is always short.
+    file: Mutex<PathBuf>,
+    service: Service,
+    players: Players,
+    sessions: Mutex<HashMap<Uuid, Session>>,
+    /// Locked while a session renews. Microsoft gives a new token each time, so
+    /// two at once could leave the oldest one in the file.
+    renewing: tokio::sync::Mutex<()>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn unknown() -> Error {
+    Error::msg("You are signed out of this account")
+}
+
+impl Accounts {
+    pub fn at(file: PathBuf) -> Result<Self> {
+        Ok(Self {
+            file: Mutex::new(file),
+            service: Service::new()?,
+            players: Players::new()?,
+            sessions: Mutex::default(),
+            renewing: tokio::sync::Mutex::default(),
+        })
+    }
+
+    pub fn list(&self) -> Result<AccountList> {
+        Ok(read(&lock(&self.file))?.list())
+    }
+
+    /// Starts signing in. Open the attempt's address in the browser, wait for its
+    /// answer, and give that to [`Accounts::finish`].
+    pub async fn begin(&self) -> Result<Attempt> {
+        Attempt::start(&self.service.sign_in_page).await
+    }
+
+    /// Adds the account that signed in, or renews it, and uses it from now on.
+    pub async fn finish(&self, answer: browser::Answer) -> Result<AccountList> {
+        let signed_in = self.service.sign_in(&answer).await?;
+        let account = self.describe(&signed_in.profile, None).await;
+        let id = account.id;
+        let saved = Saved {
+            account,
+            token: secret::lock(&signed_in.refresh_token)?,
+        };
+        let _turn = self.renewing.lock().await;
+        let list = self.change(|all| {
+            match all.find(id) {
+                Some(old) => *old = saved,
+                None => all.accounts.push(saved),
+            }
+            all.current = Some(id);
+        })?;
+        self.remember(&signed_in);
+        Ok(list)
+    }
+
+    /// Uses another account from now on.
+    pub fn choose(&self, id: Uuid) -> Result<AccountList> {
+        self.change(|all| {
+            if all.find(id).is_some() {
+                all.current = Some(id);
+            }
+        })
+    }
+
+    /// Forgets an account and everything that was kept for it.
+    pub fn sign_out(&self, id: Uuid) -> Result<AccountList> {
+        let list = self.change(|all| {
+            all.accounts.retain(|a| a.account.id != id);
+            if all.current == Some(id) {
+                all.current = all.accounts.first().map(|a| a.account.id);
+            }
+        })?;
+        lock(&self.sessions).remove(&id);
+        Ok(list)
+    }
+
+    /// Something to act for this account with, which is valid for a while. Needs
+    /// the internet when the last one has ended, and then also checks again that
+    /// the account owns the game.
+    pub async fn session(&self, id: Uuid) -> Result<Session> {
+        let _turn = self.renewing.lock().await;
+        if let Some(session) = lock(&self.sessions).get(&id)
+            && session.ends > SystemTime::now() + MARGIN
+        {
+            return Ok(session.clone());
+        }
+        let saved = read(&lock(&self.file))?.find(id).cloned();
+        let saved = saved.ok_or_else(unknown)?;
+        let Ok(token) = secret::unlock(&saved.token) else {
+            // The file comes from another PC or another Windows user.
+            return Err(self.fail(id, Problem::SignIn));
+        };
+
+        let tokens = match self.service.renew(&token).await {
+            Ok(tokens) => tokens,
+            Err(Failure::SignInAgain) => return Err(self.fail(id, Problem::SignIn)),
+            Err(failure) => return Err(failure.into()),
+        };
+        // Right away, because the old one may not work any more.
+        let token = secret::lock(&tokens.refresh_token)?;
+        self.change(|all| {
+            if let Some(saved) = all.find(id) {
+                saved.token = token;
+            }
+        })?;
+        let signed_in = match self.service.enter(tokens).await {
+            Ok(signed_in) if signed_in.profile.id == id => signed_in,
+            Ok(_) => return Err(self.fail(id, Problem::SignIn)),
+            Err(Failure::NotOwned) => return Err(self.fail(id, Problem::NotOwned)),
+            Err(failure) => return Err(failure.into()),
+        };
+
+        let account = self.describe(&signed_in.profile, saved.account.skin).await;
+        let mut here = false;
+        self.change(|all| {
+            if let Some(saved) = all.find(id) {
+                saved.account = account;
+                here = true;
+            }
+        })?;
+        // The player can sign out meanwhile.
+        if !here {
+            return Err(unknown());
+        }
+        Ok(self.remember(&signed_in))
+    }
+
+    fn remember(&self, signed_in: &SignedIn) -> Session {
+        let session = Session {
+            id: signed_in.profile.id,
+            name: signed_in.profile.name.clone(),
+            access_token: signed_in.access_token.clone(),
+            ends: signed_in.ends,
+        };
+        lock(&self.sessions).insert(session.id, session.clone());
+        session
+    }
+
+    /// Marks what is wrong with an account, and gives the error that says so.
+    fn fail(&self, id: Uuid, problem: Problem) -> Error {
+        let marked = self.change(|all| {
+            if let Some(saved) = all.find(id) {
+                saved.account.problem = Some(problem);
+            }
+        });
+        match (marked, problem) {
+            (Err(error), _) => error,
+            (_, Problem::SignIn) => Failure::SignInAgain.into(),
+            (_, Problem::NotOwned) => Failure::NotOwned.into(),
+        }
+    }
+
+    /// An account without its picture is better than none, so a skin that can't be
+    /// loaded leaves the one there was.
+    async fn describe(&self, profile: &Profile, before: Option<String>) -> Account {
+        let worn = profile.skin();
+        let skin = match worn {
+            Some(worn) => self.players.image(&worn.url).await.ok().or(before),
+            None => None,
+        };
+        Account {
+            id: profile.id,
+            name: profile.name.clone(),
+            arms: worn.map_or(Arms::Classic, |worn| worn.arms()),
+            skin,
+            problem: None,
+        }
+    }
+
+    fn change(&self, action: impl FnOnce(&mut Everything)) -> Result<AccountList> {
+        let file = lock(&self.file);
+        let mut all = read(&file)?;
+        action(&mut all);
+        if let Some(folder) = file.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        replace(&file, &serde_json::to_vec_pretty(&all)?)?;
+        Ok(all.list())
+    }
+}
+
+/// Signs out of everything, for when Packyard is uninstalled. The folder may still
+/// have its old name.
+pub fn forget_accounts(home: &Path) {
+    for folder in ["Packyard", "Modwright"] {
+        let _ = fs::remove_file(home.join(folder).join(ACCOUNTS));
+    }
+}
+
+/// A damaged file counts as no accounts, because signing in again mends that.
+fn read(file: &Path) -> Result<Everything> {
+    match fs::read(file) {
+        Ok(text) => Ok(serde_json::from_slice(&text).unwrap_or_default()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Everything::default()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+// The secrets are only kept on Windows, where the app runs.
+#[cfg(all(test, windows))]
+mod tests;
