@@ -13,6 +13,7 @@ const account = (id: string, name: string): Account => ({
   name,
   arms: "classic",
   skin: null,
+  capes: [],
   problem: null,
 });
 const [ann, bob] = [account("a", "Ann"), account("b", "Bob")];

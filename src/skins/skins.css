@@ -7,6 +7,25 @@
 .skin-grid .card strong { max-width: 100%; margin-top: 0; white-space: nowrap; }
 .skin-picture { width: max(120px, 7vw); aspect-ratio: 3 / 4; }
 
+.capes { margin-bottom: 20px; }
+.capes h2 { margin: 0 0 10px; font-size: var(--strong); }
+.cape-choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.cape-choices button { height: auto; padding: 8px 16px 8px 8px; gap: 12px; border: 2px solid var(--edge); background: var(--surface); }
+.cape-choices button:hover { background: var(--raised); }
+.cape-choices button[aria-pressed="true"] { border-color: var(--mark); opacity: 1; }
+/* The image is 64 by 32, and its outside 10 by 16, one pixel from the corner. */
+.cape {
+  --pixel: 3px;
+  flex: none;
+  width: calc(var(--pixel) * 10);
+  height: calc(var(--pixel) * 16);
+  border-radius: var(--round-s);
+  background-position: calc(var(--pixel) * -1) calc(var(--pixel) * -1);
+  background-size: calc(var(--pixel) * 64) auto;
+  image-rendering: pixelated;
+}
+.cape.blank { display: grid; place-items: center; background: var(--back); color: var(--muted); }
+
 .skin-details {
   position: sticky;
   top: 80px;
@@ -45,6 +64,7 @@ dialog:has(.new-skin) { width: min(760px, 94vw); }
 .new-skin > .buttons > :first-child { margin-right: auto; }
 
 .steps { display: grid; gap: 18px; margin: 0 0 18px; padding-left: 22px; }
+p + .steps { margin-top: 16px; }
 .steps .buttons { justify-content: flex-start; margin: 10px 0 6px; }
 .steps b { color: var(--text); }
 

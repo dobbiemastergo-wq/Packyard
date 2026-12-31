@@ -20,7 +20,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{Arms, Error, Players, Result, friends::replace};
+use crate::{Arms, Error, Players, Result, friends::replace, skins::read_png};
 pub use browser::Attempt;
 use service::{Failure, Profile, Service, SignedIn};
 
@@ -48,7 +48,21 @@ pub struct Account {
     pub arms: Arms,
     /// The image of the skin they wear, as base64, if there is one.
     pub skin: Option<String>,
+    /// The capes that the account owns.
+    #[serde(default)]
+    pub capes: Vec<Cape>,
     pub problem: Option<Problem>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Cape {
+    pub id: Uuid,
+    /// Such as `Migrator`.
+    pub name: String,
+    /// The image as base64, if it could be loaded.
+    pub image: Option<String>,
+    /// Only one can be worn.
+    pub worn: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -230,19 +244,67 @@ impl Accounts {
             Err(failure) => return Err(failure.into()),
         };
 
-        let account = self.describe(&signed_in.profile, saved.account.skin).await;
+        self.renew_account(&signed_in.profile, Some(&saved.account))
+            .await?;
+        Ok(self.remember(&signed_in))
+    }
+
+    /// Keeps what an account looks like now.
+    async fn renew_account(
+        &self,
+        profile: &Profile,
+        before: Option<&Account>,
+    ) -> Result<AccountList> {
+        let account = self.describe(profile, before).await;
         let mut here = false;
-        self.change(|all| {
-            if let Some(saved) = all.find(id) {
+        let list = self.change(|all| {
+            if let Some(saved) = all.find(profile.id) {
                 saved.account = account;
                 here = true;
             }
         })?;
         // The player can sign out meanwhile.
-        if !here {
+        if here { Ok(list) } else { Err(unknown()) }
+    }
+
+    /// The skin and capes as they are now. They can be changed elsewhere too.
+    pub async fn look(&self, id: Uuid) -> Result<AccountList> {
+        let session = self.session(id).await?;
+        let profile = self.service.look(&session.access_token).await?;
+        self.changed(id, &profile, None).await
+    }
+
+    /// Puts this image, as base64, on the account as its skin.
+    pub async fn wear_skin(&self, id: Uuid, png: &str, arms: Arms) -> Result<AccountList> {
+        let image = read_png(png)?;
+        let session = self.session(id).await?;
+        let token = &session.access_token;
+        let profile = self.service.wear_skin(token, image, arms).await?;
+        self.changed(id, &profile, Some(png)).await
+    }
+
+    /// Wears one of the account's own capes, or none.
+    pub async fn wear_cape(&self, id: Uuid, cape: Option<Uuid>) -> Result<AccountList> {
+        let session = self.session(id).await?;
+        let profile = self.service.wear_cape(&session.access_token, cape).await?;
+        self.changed(id, &profile, None).await
+    }
+
+    async fn changed(
+        &self,
+        id: Uuid,
+        profile: &Profile,
+        skin: Option<&str>,
+    ) -> Result<AccountList> {
+        if profile.id != id {
             return Err(unknown());
         }
-        Ok(self.remember(&signed_in))
+        let mut before = self.list()?.accounts.into_iter().find(|a| a.id == id);
+        // A new image can take a moment to appear on Mojang's server.
+        if let (Some(before), Some(skin)) = (&mut before, skin) {
+            before.skin = Some(skin.to_owned());
+        }
+        self.renew_account(profile, before.as_ref()).await
     }
 
     /// Who plays the game now. Without internet that still works, for an account that
@@ -296,17 +358,36 @@ impl Accounts {
 
     /// An account without its picture is better than none, so a skin that can't be
     /// loaded leaves the one there was.
-    async fn describe(&self, profile: &Profile, before: Option<String>) -> Account {
+    async fn describe(&self, profile: &Profile, before: Option<&Account>) -> Account {
         let worn = profile.skin();
         let skin = match worn {
-            Some(worn) => self.players.image(&worn.url).await.ok().or(before),
+            Some(worn) => {
+                let image = self.players.image(&worn.url).await.ok();
+                image.or_else(|| before?.skin.clone())
+            }
             None => None,
         };
+        let mut capes = Vec::new();
+        for cape in &profile.capes {
+            // The picture of a cape never changes.
+            let known = before.and_then(|b| b.capes.iter().find(|c| c.id == cape.id));
+            let image = match known.and_then(|cape| cape.image.clone()) {
+                Some(image) => Some(image),
+                None => self.players.image(&cape.url).await.ok(),
+            };
+            capes.push(Cape {
+                id: cape.id,
+                name: cape.alias.clone(),
+                image,
+                worn: cape.state == "ACTIVE",
+            });
+        }
         Account {
             id: profile.id,
             name: profile.name.clone(),
             arms: worn.map_or(Arms::Classic, |worn| worn.arms()),
             skin,
+            capes,
             problem: None,
         }
     }

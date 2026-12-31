@@ -18,6 +18,7 @@ import {
 import { decode, encode } from "./png";
 import { SkinScene } from "./scene";
 import { fill } from "./SkinView";
+import type { Wear } from "./useWear";
 
 const tools: { tool: Tool; label: string; key: string }[] = [
   { tool: "draw", label: "Draw", key: "b" },
@@ -51,6 +52,7 @@ interface Work {
 
 export function Editor(props: {
   skin: api.Skin;
+  wear: Wear;
   onSaved: (skin: api.Skin) => void;
   onBack: () => void;
   onError: (error: unknown) => void;
@@ -146,6 +148,15 @@ export function Editor(props: {
             <Glyph name="redo" />
             Redo
           </button>
+          {props.wear.account && (
+            <button
+              className="primary"
+              disabled={props.wear.busy}
+              onClick={() => void props.wear.put(skin.name, encode(pixels), skin.arms)}
+            >
+              {props.wear.busy ? "Putting it on…" : "Wear it"}
+            </button>
+          )}
         </div>
       </div>
       <div className="editor">

@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use modwright_core::{AccountList, Accounts, Error, Result};
+use modwright_core::{AccountList, Accounts, Arms, Error, Result};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
@@ -71,6 +71,32 @@ pub async fn refresh_account(accounts: State<'_, Accounts>) -> Result<AccountLis
         let _ = accounts.session(id).await;
     }
     accounts.list()
+}
+
+/// Gets the skin and capes of an account as they are now.
+#[tauri::command]
+pub async fn look_at_account(accounts: State<'_, Accounts>, id: Uuid) -> Result<AccountList> {
+    accounts.look(id).await
+}
+
+#[tauri::command]
+pub async fn wear_skin(
+    accounts: State<'_, Accounts>,
+    id: Uuid,
+    png: String,
+    arms: Arms,
+) -> Result<AccountList> {
+    accounts.wear_skin(id, &png, arms).await
+}
+
+/// No cape takes off the one that is worn.
+#[tauri::command]
+pub async fn wear_cape(
+    accounts: State<'_, Accounts>,
+    id: Uuid,
+    cape: Option<Uuid>,
+) -> Result<AccountList> {
+    accounts.wear_cape(id, cape).await
 }
 
 #[tauri::command]

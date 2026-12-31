@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dialog, Problem } from "../ui";
 import * as api from "./api";
 
-/** Packyard can't sign in yet, so the player adds the file themselves. */
+/** For who isn't signed in: they add the file themselves. */
 export function UseSkin({ skin, onClose }: { skin: api.Skin; onClose: () => void }) {
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -24,6 +24,7 @@ export function UseSkin({ skin, onClose }: { skin: api.Skin; onClose: () => void
 
   return (
     <Dialog title={`Use ${skin.name} in Minecraft`} onClose={onClose}>
+      <p>Sign in at the top of Packyard to put skins on with one click. Without that, it takes two steps.</p>
       <ol className="steps">
         <li>
           <strong>Save the skin file somewhere you can find it</strong>

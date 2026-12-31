@@ -98,10 +98,7 @@ impl SkinStore {
         if name.is_empty() {
             return Err(Error::msg("Give the skin a name"));
         }
-        let image = BASE64_STANDARD
-            .decode(png)
-            .map_err(|_| Error::msg("The skin image is damaged"))?;
-        check_png(&image)?;
+        let image = read_png(png)?;
 
         let (id, folder) = match id {
             Some(id) => (id.to_owned(), self.folder(id)?),
@@ -154,6 +151,15 @@ fn replace(path: &Path, content: &[u8]) -> Result<()> {
     let temp = path.with_extension("tmp");
     fs::write(&temp, content)?;
     Ok(fs::rename(temp, path)?)
+}
+
+/// The image of a skin that was sent as base64.
+pub(crate) fn read_png(png: &str) -> Result<Vec<u8>> {
+    let image = BASE64_STANDARD
+        .decode(png)
+        .map_err(|_| Error::msg("The skin image is damaged"))?;
+    check_png(&image)?;
+    Ok(image)
 }
 
 /// Checks that this is a 64×64 PNG, by its signature and header.

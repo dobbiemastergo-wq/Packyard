@@ -13,7 +13,9 @@ import { PlayerSkin } from "./PlayerSkin";
 import { ReadyMade } from "./ReadyDialog";
 import { decode, encode, importImage } from "./png";
 import { forgetStills, SkinPicture, SkinView, usePixels } from "./SkinView";
+import { Capes } from "./Capes";
 import { UseSkin } from "./UseSkin";
+import { useWear, type Wear } from "./useWear";
 import "./skins.css";
 
 type Open = "new" | "ready" | "player" | "use" | "delete" | null;
@@ -30,6 +32,7 @@ export default function SkinsPage(props: {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const files = useRef<HTMLInputElement>(null);
+  const wear = useWear(props);
 
   useEffect(() => {
     api.listSkins().then(
@@ -99,12 +102,22 @@ export default function SkinsPage(props: {
     }
   }
 
+  async function saveFile(skin: api.Skin) {
+    try {
+      const name = await api.exportSkin(skin.id);
+      if (name) onNotice({ text: `Saved as ${name}` });
+    } catch (error) {
+      onError(error);
+    }
+  }
+
   if (!skins) return null;
   if (editing && chosen) {
     return (
       <Editor
         key={chosen.id}
         skin={chosen}
+        wear={wear}
         onSaved={put}
         onBack={() => setEditing(false)}
         onError={onError}
@@ -133,6 +146,10 @@ export default function SkinsPage(props: {
     </div>
   );
 
+  const capes = wear.account && (
+    <Capes key={wear.account.id} account={wear.account} onError={onError} />
+  );
+
   return (
     <>
       <div className="heading">
@@ -152,23 +169,28 @@ export default function SkinsPage(props: {
       />
       {chosen ? (
         <div className="skins">
-          <div className="skin-grid">
-            {skins.map((skin) => (
-              <button
-                key={skin.id}
-                className="card"
-                aria-pressed={skin === chosen}
-                onClick={() => setChosenId(skin.id)}
-              >
-                <SkinPicture skin={skin} onError={onError} />
-                <strong>{skin.name}</strong>
-              </button>
-            ))}
+          <div>
+            {capes}
+            <div className="skin-grid">
+              {skins.map((skin) => (
+                <button
+                  key={skin.id}
+                  className="card"
+                  aria-pressed={skin === chosen}
+                  onClick={() => setChosenId(skin.id)}
+                >
+                  <SkinPicture skin={skin} onError={onError} />
+                  <strong>{skin.name}</strong>
+                </button>
+              ))}
+            </div>
           </div>
           <Details
             key={chosen.id}
             skin={chosen}
+            wear={wear}
             onError={onError}
+            onSaveFile={() => void saveFile(chosen)}
             onRename={(name) => save(chosen.id, name, chosen.arms, chosen.png)}
             onArms={(arms) => void changeArms(chosen, arms)}
             onEdit={() => {
@@ -181,11 +203,14 @@ export default function SkinsPage(props: {
           />
         </div>
       ) : (
-        <div className="empty">
-          <h2>No skins yet</h2>
-          <p>Make your own, pick a ready-made one, copy a player's, or import a file (.png).</p>
-          {buttons}
-        </div>
+        <>
+          {capes}
+          <div className="empty">
+            <h2>No skins yet</h2>
+            <p>Make your own, pick a ready-made one, copy a player's, or import a file (.png).</p>
+            {buttons}
+          </div>
+        </>
       )}
       {open === "new" && (
         <NewSkin
@@ -231,7 +256,9 @@ export default function SkinsPage(props: {
 
 function Details(props: {
   skin: api.Skin;
+  wear: Wear;
   onError: (error: unknown) => void;
+  onSaveFile: () => void;
   onRename: (name: string) => Promise<boolean>;
   onArms: (arms: api.Arms) => void;
   onEdit: () => void;
@@ -239,7 +266,7 @@ function Details(props: {
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
-  const { skin } = props;
+  const { skin, wear } = props;
   const [name, setName] = useState(skin.name);
   const read = usePixels(skin, props.onError);
 
@@ -270,15 +297,30 @@ function Details(props: {
         <ArmChoice arms={skin.arms} onChange={props.onArms} />
       </div>
       <div className="buttons">
-        <button className="primary" onClick={props.onUse}>
-          Use in Minecraft
-        </button>
+        {wear.account ? (
+          <button
+            className="primary"
+            disabled={wear.busy}
+            onClick={() => void wear.put(skin.name, skin.png, skin.arms)}
+          >
+            {wear.busy ? "Putting it on…" : "Wear it"}
+          </button>
+        ) : (
+          <button className="primary" onClick={props.onUse}>
+            Use in Minecraft
+          </button>
+        )}
         <button onClick={props.onEdit}>
           <Glyph name="draw" />
           Paint
         </button>
       </div>
       <div className="buttons">
+        {wear.account && (
+          <button className="quiet" onClick={props.onSaveFile}>
+            Save file
+          </button>
+        )}
         <button className="quiet" onClick={props.onDuplicate}>
           Duplicate
         </button>

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { noteError } from "../noteError";
+import type { Arms } from "../skins/api";
 import * as api from "./api";
 
 export interface Accounts extends api.AccountList {
@@ -49,6 +50,11 @@ export async function cancelSignIn() {
 }
 
 export const chooseAccount = async (id: string) => set(await api.chooseAccount(id));
+export const lookAtAccount = async (id: string) => set(await api.lookAtAccount(id));
+export const wearSkin = async (id: string, png: string, arms: Arms) =>
+  set(await api.wearSkin(id, png, arms));
+export const wearCape = async (id: string, cape: string | null) =>
+  set(await api.wearCape(id, cape));
 export const signOut = async (id: string) => set(await api.signOut(id));
 
 function subscribe(listener: () => void) {
