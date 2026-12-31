@@ -286,8 +286,8 @@ impl Accounts {
 /// Signs out of everything, for when Packyard is uninstalled. The folder may still
 /// have its old name.
 pub fn forget_accounts(home: &Path) {
-    for folder in ["Packyard", "Modwright"] {
-        let _ = fs::remove_file(home.join(folder).join(ACCOUNTS));
+    for folder in [home.join("Packyard"), home.join("Modwright")] {
+        let _ = fs::remove_file(folder.join(ACCOUNTS));
     }
 }
 
