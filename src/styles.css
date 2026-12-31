@@ -210,27 +210,36 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 .bar .tabs { flex: none; flex-wrap: nowrap; gap: 4px; margin: 0; }
 /* Fits on one line in the smallest window. */
-@media (max-width: 1040px) {
+@media (max-width: 1175px) {
   .bar .tabs button { padding: 0 14px; }
   .bar .wide { display: none; }
+}
+@media (max-width: 1040px) {
+  .bar { gap: 12px; }
 }
 .brand { gap: 12px; margin-block: 10px; padding: 0 8px; background: none; font-size: var(--title); font-weight: 650; letter-spacing: -0.01em; }
 .logo { width: 28px; stroke-width: 7; stroke-linejoin: round; fill: var(--mark); stroke: var(--mark); }
 .logo .piece { fill: var(--text); stroke: var(--text); }
 /* The button for an update needs room too. */
-@media (max-width: 1220px) {
+@media (max-width: 1900px) {
   .bar:has(.app-update) .tabs button { padding: 0 14px; }
   .bar:has(.app-update) .wide, .bar:has(.app-update) kbd { display: none; }
 }
 @media (max-width: 1040px) {
-  .bar:has(.app-update) { gap: 12px; }
-  .bar:has(.app-update) .tabs button { padding: 0 11px; }
+  .bar:has(.app-update) { gap: 8px; }
+  .bar:has(.app-update) .tabs button { padding: 0 10px; }
   .bar:has(.app-update) .quick-open { flex: none; padding: 0 12px; }
   .bar:has(.app-update) .quick-open span, .app-update-name { display: none; }
 }
 .app-update { flex: none; margin-left: auto; white-space: nowrap; }
 /* And so does larger text. */
-@media (max-width: 1040px) {
+@media (max-width: 1450px) {
+  :root:is([data-text="large"], [data-text="larger"]) .bar .wide { display: none; }
+}
+@media (max-width: 2200px) {
+  :root:is([data-text="large"], [data-text="larger"]) .bar:has(.app-update) .wide { display: none; }
+}
+@media (max-width: 1175px) {
   :root:is([data-text="large"], [data-text="larger"]) .bar { gap: 8px; padding-inline: 10px; }
   :root:is([data-text="large"], [data-text="larger"]) .bar .tabs { gap: 0; }
   :root:is([data-text="large"], [data-text="larger"]) .bar .tabs button { padding: 0 7px; }

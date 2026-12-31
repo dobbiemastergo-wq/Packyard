@@ -249,6 +249,8 @@ const answers = {
   ),
   play_times: { valley: 41 * HOUR, trains: 28 * HOUR, far: 12 * HOUR, sky: 7 * HOUR, winter: 35 * HOUR },
   check_memory: { needs: 4, free: 9 * 1024 ** 3, enough: true },
+  list_accounts: { accounts: [], current: null },
+  refresh_account: { accounts: [], current: null },
   recent_servers: [],
   sharing_offer: [],
   new_pack_settings: { from: "latest", servers: true },

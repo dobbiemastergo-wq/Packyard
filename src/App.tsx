@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Broken } from "./Broken";
 import { noteError } from "./noteError";
+import { AccountButton } from "./accounts/AccountButton";
 import * as api from "./api";
 import { AppUpdate } from "./AppUpdate";
 import { CreatePack } from "./CreatePack";
@@ -351,6 +352,7 @@ export function App() {
           packs={packs ?? []}
           onOpen={openPack}
         />
+        <AccountButton onError={fail} />
       </header>
       <main key={page}>
         <Broken page={`${page} ${openId} ${!!finding}`}>

@@ -23,7 +23,7 @@ sha2 = "0.11.3"
 sysinfo = { version = "0.40.5", default-features = false, features = ["disk", "system"] }
 thiserror = "2.0.24"
 time = { version = "0.3.55", features = ["formatting", "local-offset"] }
-tokio = { version = "1.55.0", features = ["fs", "io-util", "net", "process", "rt", "time"] }
+tokio = { version = "1.55.0", features = ["fs", "io-util", "net", "macros", "process", "rt", "sync", "time"] }
 toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
 trash = "5.4.2"
 uuid = { version = "1.30.0", features = ["serde", "v4"] }
@@ -38,4 +38,4 @@ wiremock = "0.6.5"
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = ["Win32_Graphics_Dxgi", "Win32_System_Com", "Win32_UI_Shell"] }
 windows-registry = "0.101.0"
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging"] }

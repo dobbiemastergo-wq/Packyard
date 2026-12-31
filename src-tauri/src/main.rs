@@ -1,6 +1,7 @@
 // Don't open a console window next to the app on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod accounts;
 mod app_update;
 mod block_models;
 mod builds;
@@ -46,8 +47,8 @@ mod worlds;
 use downloads::Downloads;
 use friends::Friends;
 use modwright_core::{
-    Api, Desktop, Endpoints, Error, Launcher, Loader, Pack, PackList, PacksFolder, Result, Store,
-    open_launcher,
+    ACCOUNTS, Accounts, Api, Desktop, Endpoints, Error, Launcher, Loader, Pack, PackList,
+    PacksFolder, Result, Store, open_launcher,
 };
 use serde::Serialize;
 use skins::Skins;
@@ -238,6 +239,7 @@ fn main() {
         )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(accounts::SigningIn::default())
         .manage(app_update::AppUpdate::default())
         .manage(server_pack::LastServer::default())
         .manage(opened::Opened::at_start())
@@ -254,6 +256,7 @@ fn main() {
             errors::start(&data);
             app.manage(Skins::open(data.join("skins"))?);
             app.manage(Friends::open(data.join("friends.json"))?);
+            app.manage(Accounts::at(data.join(ACCOUNTS))?);
             let folder = PacksFolder::new(&data);
             let store = folder.open()?;
             storage::tidy(&store);
@@ -351,6 +354,12 @@ fn main() {
             moving::move_pack,
             moving::move_copy,
             content::news,
+            accounts::list_accounts,
+            accounts::sign_in,
+            accounts::cancel_sign_in,
+            accounts::refresh_account,
+            accounts::choose_account,
+            accounts::sign_out,
             skins::list_skins,
             skins::save_skin,
             skins::delete_skin,

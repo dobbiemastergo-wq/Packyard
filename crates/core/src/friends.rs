@@ -134,7 +134,7 @@ fn set(text: &str, name: &str, value: bool) -> String {
 }
 
 /// Writes to a second file first, so a crash can't leave half a file.
-fn replace(file: &Path, text: &[u8]) -> Result<()> {
+pub(crate) fn replace(file: &Path, text: &[u8]) -> Result<()> {
     let mut temp = file.as_os_str().to_owned();
     temp.push(".packyard-tmp");
     fs::write(&temp, text)?;

@@ -2,6 +2,7 @@
 //! skins, finding and downloading mods, updating them safely, and reading and
 //! writing pack files.
 
+mod accounts;
 mod advancements;
 mod api;
 mod archive;
@@ -71,6 +72,10 @@ mod speed;
 mod store;
 mod versions;
 
+pub use accounts::{
+    ACCOUNTS, Account, AccountList, Accounts, Attempt, Problem as AccountProblem, Session,
+    forget_accounts,
+};
 pub use advancements::{Advancement, AdvancementTab};
 pub use api::{Api, Endpoints, Project, SearchHit, SearchPage, Version};
 pub use block_models::{BlockModels, block_models, game_textures};

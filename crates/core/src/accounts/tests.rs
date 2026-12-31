@@ -1,0 +1,268 @@
+use serde_json::{Value, json};
+use tempfile::TempDir;
+use wiremock::{
+    Mock, MockServer, ResponseTemplate,
+    matchers::{body_partial_json, body_string_contains, header, method, path},
+};
+
+use super::*;
+
+const ANN: &str = "0000000000000000000000000000000a";
+const BOB: &str = "0000000000000000000000000000000b";
+
+struct World {
+    server: MockServer,
+    folder: TempDir,
+    accounts: Accounts,
+}
+
+fn id(text: &str) -> Uuid {
+    text.parse().unwrap()
+}
+
+fn answer() -> browser::Answer {
+    browser::Answer {
+        code: "code".into(),
+        redirect: "http://localhost:1".into(),
+        verifier: "verifier".into(),
+    }
+}
+
+impl World {
+    async fn new() -> Self {
+        let server = MockServer::start().await;
+        let folder = tempfile::tempdir().unwrap();
+        let world = Self {
+            accounts: open(&server, &folder),
+            server,
+            folder,
+        };
+        world.is(ANN, "Ann").await;
+        world
+    }
+
+    /// Whoever signs in from now on is this player.
+    async fn is(&self, id: &str, name: &str) {
+        self.server.reset().await;
+        self.on("/token", 200, tokens("first")).await;
+        let xbox = json!({ "Token": "xbox", "DisplayClaims": { "xui": [{ "uhs": "me" }] } });
+        Mock::given(path("/xbox"))
+            .and(body_partial_json(
+                json!({ "Properties": { "RpsTicket": "d=microsoft" } }),
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&xbox))
+            .mount(&self.server)
+            .await;
+        self.on("/xsts", 200, xbox).await;
+        Mock::given(path("/authentication/login_with_xbox"))
+            .and(body_partial_json(
+                json!({ "identityToken": "XBL3.0 x=me;xbox" }),
+            ))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(json!({ "access_token": "play", "expires_in": 86400 })),
+            )
+            .mount(&self.server)
+            .await;
+        let items = json!({ "items": [{ "name": "game_minecraft" }] });
+        self.on("/entitlements/license", 200, items).await;
+        let skins = json!([
+            { "state": "INACTIVE", "url": "http://textures.minecraft.net/texture/0ld" },
+            { "state": "ACTIVE", "url": "http://textures.minecraft.net/texture/12ef", "variant": "SLIM" },
+        ]);
+        Mock::given(path("/minecraft/profile"))
+            .and(header("authorization", "Bearer play"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(json!({ "id": id, "name": name, "skins": skins })),
+            )
+            .mount(&self.server)
+            .await;
+        Mock::given(path("/textures/12ef"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(b"image"))
+            .mount(&self.server)
+            .await;
+    }
+
+    /// Goes before what the service said there until now.
+    async fn on(&self, at: &str, status: u16, answer: Value) {
+        Mock::given(path(at))
+            .respond_with(ResponseTemplate::new(status).set_body_json(answer))
+            .with_priority(if status == 200 { 5 } else { 1 })
+            .mount(&self.server)
+            .await;
+    }
+
+    async fn sign_in(&self) -> Result<AccountList> {
+        self.accounts.finish(answer()).await
+    }
+
+    /// Packyard, closed and opened again.
+    fn again(&self) -> Accounts {
+        open(&self.server, &self.folder)
+    }
+
+    fn file(&self) -> String {
+        fs::read_to_string(self.folder.path().join("accounts.json")).unwrap()
+    }
+}
+
+fn open(server: &MockServer, folder: &TempDir) -> Accounts {
+    let mut accounts = Accounts::at(folder.path().join("accounts.json")).unwrap();
+    accounts.service = Service::on(&server.uri());
+    accounts.players = Players::with_textures(format!("{}/textures", server.uri()));
+    accounts
+}
+
+fn tokens(refresh: &str) -> Value {
+    json!({ "access_token": "microsoft", "refresh_token": refresh })
+}
+
+#[tokio::test]
+async fn signs_in_and_stays_signed_in() {
+    let world = World::new().await;
+    let list = world.sign_in().await.unwrap();
+    assert_eq!(list.current, Some(id(ANN)));
+    let ann = &list.accounts[0];
+    assert_eq!((ann.name.as_str(), ann.arms), ("Ann", Arms::Slim));
+    assert_eq!(ann.skin.as_deref(), Some("aW1hZ2U="));
+
+    let file = world.file();
+    for secret in ["first", "play", "microsoft\""] {
+        assert!(!file.contains(secret), "{secret} is in {file}");
+    }
+
+    // The next time it renews with what was kept, and keeps the newest token.
+    let accounts = world.again();
+    assert_eq!(accounts.list().unwrap(), list);
+    world.is(ANN, "Anna").await;
+    Mock::given(method("POST"))
+        .and(path("/token"))
+        .and(body_string_contains("refresh_token=first"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(tokens("second")))
+        .with_priority(1)
+        .expect(1)
+        .mount(&world.server)
+        .await;
+    let session = accounts.session(id(ANN)).await.unwrap();
+    assert_eq!((&*session.name, &*session.access_token), ("Anna", "play"));
+    // This one is still good, so it doesn't ask again.
+    accounts.session(id(ANN)).await.unwrap();
+    assert_eq!(accounts.list().unwrap().accounts[0].name, "Anna");
+    let saved = read(&world.folder.path().join("accounts.json")).unwrap();
+    assert_eq!(secret::unlock(&saved.accounts[0].token).unwrap(), "second");
+}
+
+#[tokio::test]
+async fn switches_between_accounts() {
+    let world = World::new().await;
+    world.sign_in().await.unwrap();
+    world.is(BOB, "Bob").await;
+    let list = world.sign_in().await.unwrap();
+    assert_eq!((list.accounts.len(), list.current), (2, Some(id(BOB))));
+    // Signing in again doesn't add it twice.
+    assert_eq!(world.sign_in().await.unwrap().accounts.len(), 2);
+
+    let accounts = &world.accounts;
+    assert_eq!(accounts.choose(id(ANN)).unwrap().current, Some(id(ANN)));
+    let nobody = Uuid::nil();
+    assert_eq!(accounts.choose(nobody).unwrap().current, Some(id(ANN)));
+    let left = accounts.sign_out(id(ANN)).unwrap();
+    assert_eq!((left.accounts.len(), left.current), (1, Some(id(BOB))));
+    assert!(!world.file().contains("\"Ann\""));
+    assert!(accounts.session(id(ANN)).await.is_err());
+    let none = accounts.sign_out(id(BOB)).unwrap();
+    assert_eq!(none, AccountList::default());
+
+    let home = world.folder.path();
+    let data = home.join("Packyard");
+    fs::create_dir(&data).unwrap();
+    fs::write(data.join(ACCOUNTS), "[]").unwrap();
+    forget_accounts(home);
+    assert!(!data.join(ACCOUNTS).exists());
+}
+
+#[tokio::test]
+async fn refuses_accounts_without_the_game() {
+    let world = World::new().await;
+    // Also when it still has a profile.
+    let nothing = json!({ "items": [] });
+    Mock::given(path("/entitlements/license"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(nothing))
+        .with_priority(1)
+        .mount(&world.server)
+        .await;
+    let error = world.sign_in().await.unwrap_err().to_string();
+    assert!(error.contains("doesn't own Minecraft"), "{error}");
+    assert_eq!(world.accounts.list().unwrap(), AccountList::default());
+}
+
+#[tokio::test]
+async fn says_why_it_cant_sign_in() {
+    for (at, status, answer, reason) in [
+        ("/xsts", 401, json!({ "XErr": 2148916238_u64 }), "A parent"),
+        ("/xsts", 401, json!({ "XErr": 2148916233_u64 }), "no Xbox"),
+        ("/xsts", 401, json!({ "XErr": 5 }), "code 5"),
+        (
+            "/authentication/login_with_xbox",
+            403,
+            json!({}),
+            "doesn't accept",
+        ),
+        ("/authentication/login_with_xbox", 429, json!({}), "busy"),
+        ("/minecraft/profile", 404, json!({}), "no Minecraft name"),
+        (
+            "/token",
+            400,
+            json!({ "error": "invalid_client", "error_description": "No app\r\nTrace: 1" }),
+            "No app",
+        ),
+    ] {
+        let world = World::new().await;
+        world.on(at, status, answer).await;
+        let error = world.sign_in().await.unwrap_err().to_string();
+        assert!(error.contains(reason), "{error}");
+        assert!(!error.contains("Trace"), "{error}");
+    }
+}
+
+#[tokio::test]
+async fn marks_an_account_that_needs_the_player() {
+    let world = World::new().await;
+    world.sign_in().await.unwrap();
+    let accounts = world.again();
+    let problem = || accounts.list().unwrap().accounts[0].problem;
+
+    // Being offline or a busy server is no reason to sign in again.
+    world.on("/token", 503, json!({})).await;
+    assert!(accounts.session(id(ANN)).await.is_err());
+    assert_eq!(problem(), None);
+
+    world.is(ANN, "Ann").await;
+    world
+        .on("/token", 400, json!({ "error": "invalid_grant" }))
+        .await;
+    assert!(accounts.session(id(ANN)).await.is_err());
+    assert_eq!(problem(), Some(Problem::SignIn));
+
+    world.is(ANN, "Ann").await;
+    world.sign_in().await.unwrap();
+    assert_eq!(problem(), None);
+}
+
+#[tokio::test]
+async fn a_damaged_file_is_no_accounts() {
+    let world = World::new().await;
+    let file = world.folder.path().join("accounts.json");
+    fs::write(&file, "{ \"accounts\": [").unwrap();
+    assert_eq!(world.accounts.list().unwrap(), AccountList::default());
+    world.sign_in().await.unwrap();
+
+    // One from another PC: the token can't be read there.
+    let mut saved = read(&file).unwrap();
+    saved.accounts[0].token = "AAAA".into();
+    fs::write(&file, serde_json::to_vec(&saved).unwrap()).unwrap();
+    assert!(world.again().session(id(ANN)).await.is_err());
+    let list = world.accounts.list().unwrap();
+    assert_eq!(list.accounts[0].problem, Some(Problem::SignIn));
+}

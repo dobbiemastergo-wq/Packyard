@@ -88,6 +88,14 @@ impl Players {
         })
     }
 
+    #[cfg(all(test, windows))]
+    pub(crate) fn with_textures(textures: String) -> Self {
+        Self {
+            textures,
+            ..Self::new().unwrap()
+        }
+    }
+
     /// Finds a player by name, with the capitals they chose.
     pub async fn find(&self, name: &str) -> Result<Friend> {
         let name = name.trim();
@@ -125,9 +133,20 @@ impl Players {
             )));
         };
 
+        let slim = skin.metadata.and_then(|m| m.model).as_deref() == Some("slim");
+        Ok(WornSkin {
+            name: player.name,
+            arms: if slim { Arms::Slim } else { Arms::Classic },
+            png: self.image(&skin.url).await?,
+        })
+    }
+
+    /// The image of a skin, as base64.
+    pub(crate) async fn image(&self, url: &str) -> Result<String> {
+        let unreadable = || Error::msg("Mojang's answer about this skin couldn't be understood");
         // Only the file's name is taken from the answer, so that the image
         // always comes from Mojang's own server, over HTTPS.
-        let file = skin.url.rsplit('/').next().unwrap_or_default();
+        let file = url.rsplit('/').next().unwrap_or_default();
         if file.is_empty() || !file.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(unreadable());
         }
@@ -139,12 +158,7 @@ impl Players {
         {
             return Err(unreadable());
         }
-        let slim = skin.metadata.and_then(|m| m.model).as_deref() == Some("slim");
-        Ok(WornSkin {
-            name: player.name,
-            arms: if slim { Arms::Slim } else { Arms::Classic },
-            png: BASE64_STANDARD.encode(image.bytes().await?),
-        })
+        Ok(BASE64_STANDARD.encode(image.bytes().await?))
     }
 
     /// Gives nothing when the service says that it doesn't exist.
