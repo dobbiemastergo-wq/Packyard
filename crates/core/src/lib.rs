@@ -73,7 +73,7 @@ mod store;
 mod versions;
 
 pub use accounts::{
-    ACCOUNTS, Account, AccountList, Accounts, Attempt, Problem as AccountProblem, Session,
+    ACCOUNTS, Account, AccountList, Accounts, Attempt, Cape, Problem as AccountProblem, Session,
     forget_accounts,
 };
 pub use advancements::{Advancement, AdvancementTab};

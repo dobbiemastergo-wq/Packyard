@@ -286,3 +286,82 @@ async fn plays_without_internet_after_signing_in() {
     later.fail(id(ANN), Problem::NotOwned);
     assert!(later.player(id(ANN)).await.is_err());
 }
+
+const CAPE: &str = "000000000000000000000000000000c1";
+
+/// The account's profile with a cape, worn or not.
+fn with_cape(state: &str) -> Value {
+    json!({
+        "id": ANN, "name": "Ann",
+        "skins": [{ "state": "ACTIVE", "url": "http://textures.minecraft.net/texture/404", "variant": "CLASSIC" }],
+        "capes": [{ "id": CAPE, "state": state, "url": "http://textures.minecraft.net/texture/12ef", "alias": "Migrator" }],
+    })
+}
+
+#[tokio::test]
+async fn wears_skins_and_capes() {
+    let w = World::new().await;
+    w.sign_in().await.unwrap();
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x40\0\0\0\x40".to_vec();
+    png.extend(b"pixels");
+    let png = base64::Engine::encode(&base64::prelude::BASE64_STANDARD, png);
+
+    Mock::given(method("POST"))
+        .and(path("/minecraft/profile/skins"))
+        .and(header("authorization", "Bearer play"))
+        .and(|request: &wiremock::Request| {
+            let body = String::from_utf8_lossy(&request.body);
+            let wanted = [
+                "name=\"variant\"",
+                "\r\n\r\nslim\r\n",
+                "filename=\"skin.png\"",
+                "pixels",
+            ];
+            wanted.iter().all(|part| body.contains(part))
+        })
+        .respond_with(ResponseTemplate::new(200).set_body_json(with_cape("INACTIVE")))
+        .expect(1)
+        .mount(&w.server)
+        .await;
+    let ann = |list: AccountList| list.accounts[0].clone();
+    let worn = ann(w
+        .accounts
+        .wear_skin(id(ANN), &png, Arms::Slim)
+        .await
+        .unwrap());
+    // Its image isn't on Mojang's server yet, so it is the one that was sent.
+    assert_eq!(worn.skin.as_deref(), Some(&*png));
+    assert_eq!(
+        (&*worn.capes[0].name, worn.capes[0].worn),
+        ("Migrator", false)
+    );
+    assert!(worn.capes[0].image.is_some());
+    let wrong = w.accounts.wear_skin(id(ANN), "bm8=", Arms::Slim).await;
+    assert!(wrong.is_err(), "only a real skin is sent");
+
+    let active = "/minecraft/profile/capes/active";
+    Mock::given(method("PUT"))
+        .and(path(active))
+        .and(body_partial_json(json!({ "capeId": id(CAPE) })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(with_cape("ACTIVE")))
+        .mount(&w.server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path(active))
+        .respond_with(ResponseTemplate::new(200).set_body_json(with_cape("INACTIVE")))
+        .mount(&w.server)
+        .await;
+    let on = w.accounts.wear_cape(id(ANN), Some(id(CAPE))).await.unwrap();
+    assert!(ann(on).capes[0].worn);
+    assert!(ann(w.again().list().unwrap()).capes[0].worn, "it is kept");
+    let off = w.accounts.wear_cape(id(ANN), None).await.unwrap();
+    assert!(!ann(off).capes[0].worn);
+
+    // A cape that the account doesn't own.
+    w.server.reset().await;
+    let answer = json!({ "errorMessage": "profile does not own cape" });
+    w.on(active, 400, answer).await;
+    let refused = w.accounts.wear_cape(id(ANN), Some(id(BOB))).await;
+    let refused = refused.unwrap_err().to_string();
+    assert!(refused.contains("does not own cape"), "{refused}");
+}

@@ -3,7 +3,10 @@
 
 use std::time::{Duration, SystemTime};
 
-use reqwest::{Client, RequestBuilder, Response, StatusCode};
+use reqwest::{
+    Client, RequestBuilder, Response, StatusCode,
+    multipart::{Form, Part},
+};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -79,6 +82,17 @@ pub struct Profile {
     pub name: String,
     #[serde(default)]
     skins: Vec<ProfileSkin>,
+    #[serde(default)]
+    pub capes: Vec<ProfileCape>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProfileCape {
+    pub id: Uuid,
+    pub state: String,
+    pub url: String,
+    #[serde(default)]
+    pub alias: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -325,4 +339,52 @@ impl Service {
         }
         Ok(json(check(response)?).await?)
     }
+
+    /// What the account looks like now.
+    pub async fn look(&self, access_token: &str) -> Result<Profile> {
+        let get = self.http.get(self.at("minecraft/profile"));
+        change(get, access_token).await
+    }
+
+    /// Gives the account another skin, and says what it looks like then.
+    pub async fn wear_skin(&self, access_token: &str, png: Vec<u8>, arms: Arms) -> Result<Profile> {
+        let variant = match arms {
+            Arms::Classic => "classic",
+            Arms::Slim => "slim",
+        };
+        let file = Part::bytes(png)
+            .file_name("skin.png")
+            .mime_str("image/png")?;
+        let form = Form::new().text("variant", variant).part("file", file);
+        let post = self.http.post(self.at("minecraft/profile/skins"));
+        change(post.multipart(form), access_token).await
+    }
+
+    /// Wears a cape that the account owns, or none.
+    pub async fn wear_cape(&self, access_token: &str, cape: Option<Uuid>) -> Result<Profile> {
+        let at = self.at("minecraft/profile/capes/active");
+        let request = match cape {
+            Some(id) => self.http.put(at).json(&json!({ "capeId": id })),
+            None => self.http.delete(at),
+        };
+        change(request, access_token).await
+    }
+
+    fn at(&self, path: &str) -> String {
+        format!("{}/{path}", self.minecraft)
+    }
+}
+
+async fn change(request: RequestBuilder, access_token: &str) -> Result<Profile> {
+    let response = request.bearer_auth(access_token).send().await?;
+    let status = response.status();
+    if status.is_client_error() && status != StatusCode::TOO_MANY_REQUESTS {
+        let answer: Value = json(response).await.unwrap_or_default();
+        let why = answer["errorMessage"].as_str().unwrap_or("no reason given");
+        return Err(Error::detailed(
+            "Minecraft didn't accept this for your account. Try again later.",
+            &format!("{status}: {why}"),
+        ));
+    }
+    json(check(response)?).await
 }
