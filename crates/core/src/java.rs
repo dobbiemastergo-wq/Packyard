@@ -118,7 +118,7 @@ pub(crate) fn needed(minecraft: &str) -> u32 {
 }
 
 /// What Mojang calls the Java that this Minecraft plays with.
-fn mojangs_name(minecraft: &str) -> Option<&'static str> {
+pub(crate) fn mojangs_name(minecraft: &str) -> Option<&'static str> {
     Some(match needed(minecraft) {
         8 => "jre-legacy",
         16 => "java-runtime-alpha",
@@ -127,6 +127,23 @@ fn mojangs_name(minecraft: &str) -> Option<&'static str> {
         25 => "java-runtime-epsilon",
         _ => return None,
     })
+}
+
+pub(crate) fn missing(minecraft: &str) -> Error {
+    Error::msg(format!(
+        "Packyard couldn't find Java for Minecraft {minecraft}. Play it once without mods \
+         in the Minecraft Launcher, close it, then try again."
+    ))
+}
+
+/// The program of the Java in this folder, if all of it is there.
+pub(crate) fn whole(home: &Path) -> Option<PathBuf> {
+    let program = if cfg!(windows) { "java.exe" } else { "java" };
+    let program = home.join("bin").join(program);
+    // By far its largest file, which has another name since Java 9.
+    let main = ["lib/modules", "lib/rt.jar"].map(|name| home.join(name));
+    let whole = program.is_file() && main.iter().any(|file| file.is_file());
+    whole.then(|| without_console(&program))
 }
 
 #[derive(Deserialize)]
@@ -160,13 +177,18 @@ impl Api {
     /// Gets the Java that the official launcher would get for this Minecraft, and
     /// returns its program. It is around 100 MB.
     pub(crate) async fn download_java(&self, minecraft: &str, to: &Path) -> Result<PathBuf> {
-        let missing = || {
-            Error::msg(format!(
-                "Packyard couldn't find Java for Minecraft {minecraft}. Play it once without mods \
-                 in the Minecraft Launcher, close it, then try again."
-            ))
-        };
-        let name = mojangs_name(minecraft).ok_or_else(missing)?;
+        let name = mojangs_name(minecraft).ok_or_else(|| missing(minecraft))?;
+        self.download_java_named(name, minecraft, to).await
+    }
+
+    /// The same, for one with this name.
+    pub(crate) async fn download_java_named(
+        &self,
+        name: &str,
+        minecraft: &str,
+        to: &Path,
+    ) -> Result<PathBuf> {
+        let missing = || missing(minecraft);
         let mut all: HashMap<String, HashMap<String, Vec<Offered>>> =
             self.get(self.endpoints.java.clone(), &[]).await?;
         let offered = all

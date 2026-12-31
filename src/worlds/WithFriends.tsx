@@ -3,7 +3,7 @@ import type { Notice } from "../App";
 import type { Pack } from "../api";
 import type { World } from "../history/api";
 import { openLink } from "../modPage/api";
-import { pickText, prepareToPlay } from "../PlayButton";
+import { pickText, prepareToPlay, startingText } from "../PlayButton";
 import { Dialog, Problem } from "../ui";
 import { playWithFriends } from "./api";
 import { FriendList } from "./FriendList";
@@ -31,11 +31,14 @@ export function WithFriends(props: {
     void props.whenClosed(() =>
       prepareToPlay(pack, {
         work: (onStep) => playWithFriends(pack.id, world.folder, anyone, onStep),
-        done: ({ pack: changed, installation }) => {
+        done: ({ pack: changed, installation, started, straight }) => {
           props.onChange(changed);
-          const start = installation
-            ? pickText(installation)
-            : `The Minecraft Launcher is opening with ${pack.name} selected. Press Play there and open ${world.name}.`;
+          const open = straight ? "" : ` Open ${world.name} there.`;
+          const start = started
+            ? `${startingText}${open}`
+            : installation
+              ? pickText(installation)
+              : `The Minecraft Launcher is opening with ${pack.name} selected. Press Play there and open ${world.name}.`;
           const text = `${start} In the world, press Esc and choose Open to LAN. The address for your friends appears in the chat.`;
           props.onNotice({ text, stay: true });
         },

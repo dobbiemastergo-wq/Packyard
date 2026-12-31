@@ -88,6 +88,8 @@ impl World {
             quilt: format!("{}/quilt", server.uri()),
             minecraft: format!("{}/minecraft.json", server.uri()),
             java: format!("{}/java.json", server.uri()),
+            libraries: format!("{}/libraries", server.uri()),
+            assets: format!("{}/assets", server.uri()),
             download_hosts: vec!["127.0.0.1".into()],
             allow_http: true,
         })

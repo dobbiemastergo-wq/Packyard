@@ -1,13 +1,13 @@
 //! Commands for the servers a player has been on.
 
 use modwright_core::{
-    Address, Destination, Launcher, Loader, Pack, RecentServer, Result, Server, ServerContent,
-    ServerPage, ServerStatus, open_launcher,
+    Accounts, Address, Destination, Launcher, Loader, Pack, RecentServer, Result, Server,
+    ServerContent, ServerPage, ServerStatus, open_launcher,
 };
 
-use tauri::ipc::Channel;
+use tauri::{State, ipc::Channel};
 
-use crate::{App, Step, game_settings, reporter};
+use crate::{App, Step, direct, game_settings, reporter};
 
 #[tauri::command]
 pub async fn list_servers(app: App<'_>, id: String) -> Result<Vec<Server>> {
@@ -98,25 +98,37 @@ pub async fn in_background<T: Send + 'static>(
 }
 
 /// Like `play`, but the game goes straight to the server. Returns the name of
-/// the installation to pick in the official launcher.
+/// the installation to pick in the official launcher, or nothing if the game started.
 #[tauri::command]
 pub async fn join_server(
     app: App<'_>,
+    accounts: State<'_, Accounts>,
     id: String,
     name: String,
     address: String,
     progress: Channel<Step>,
-) -> Result<String> {
+) -> Result<Option<String>> {
     let work = async {
         let to = Destination::Server(address.parse()?);
-        go(&app, &id, &name, &to).await
+        go(&app, &accounts, &id, &name, &to, &progress).await
     };
     app.downloads.run(&progress, work).await
 }
 
-/// Opens the official launcher with an installation that goes straight to a
-/// server or a world. Returns the name of that installation.
-pub async fn go(app: &App<'_>, id: &str, name: &str, to: &Destination) -> Result<String> {
+/// Starts the game straight to a server or a world. If the official launcher has to
+/// do it, that opens with an installation for it, and this returns its name.
+pub async fn go(
+    app: &App<'_>,
+    accounts: &Accounts,
+    id: &str,
+    name: &str,
+    to: &Destination,
+    progress: &Channel<Step>,
+) -> Result<Option<String>> {
+    if let Some(player) = direct::player(app, accounts).await? {
+        direct::start(app, id, &player, Some(to), progress).await?;
+        return Ok(None);
+    }
     let _turn = app.launcher.lock().await;
     let store = app.store.lock().await.clone();
     store.check_free(id)?;
@@ -133,5 +145,5 @@ pub async fn go(app: &App<'_>, id: &str, name: &str, to: &Destination) -> Result
         )
         .await?;
     open_launcher()?;
-    Ok(picked)
+    Ok(Some(picked))
 }

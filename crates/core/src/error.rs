@@ -39,6 +39,11 @@ impl Error {
         matches!(self, Self::Network(e) if e.status() == Some(StatusCode::NOT_FOUND))
     }
 
+    /// Whether no server could be reached at all.
+    pub(crate) fn is_offline(&self) -> bool {
+        matches!(self, Self::Network(e) if e.is_connect() || e.is_timeout())
+    }
+
     /// Whether the connection was lost after the server had begun to answer.
     pub(crate) fn is_cut_off(&self) -> bool {
         matches!(self, Self::Network(e) if cut_off(e))

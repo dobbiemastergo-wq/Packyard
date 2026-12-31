@@ -1,6 +1,6 @@
 //! Playing through the official Minecraft Launcher. Packyard adds each pack to
 //! it as an installation with its own game folder, the same way the Fabric and
-//! NeoForge installers do, so the player only ever signs in there.
+//! NeoForge installers do. Who signed in here can do without, see `direct.rs`.
 
 use std::{
     ffi::OsString,
@@ -20,8 +20,11 @@ use crate::{
     settings::is_automatic,
 };
 
+mod direct;
+mod recipe;
 mod versions;
 
+pub(crate) use recipe::maven_path;
 pub use versions::UnusedVersion;
 pub(crate) use versions::make_folder;
 
@@ -171,7 +174,20 @@ impl Launcher {
                 "The Minecraft Launcher isn't installed. Get it from minecraft.net/download, open it, sign in, close it, then press Play here again."
             }));
         }
-        let version = match pack.loader {
+        let version = self.install_version(api, pack).await?;
+        if options.fast_card && graphics::cards().len() > 1 {
+            let mut programs = self.game_javas(Some(&pack.minecraft));
+            programs.extend(options.java.clone());
+            // The game also works on the slow card.
+            let _ = graphics::use_fast(&programs, false);
+        }
+        Ok((lists, version))
+    }
+
+    /// Puts the pack's mod loader in the launcher's folder, and returns the name of
+    /// the version to play.
+    async fn install_version(&self, api: &Api, pack: &Pack) -> Result<String> {
+        Ok(match pack.loader {
             Loader::Fabric => self.install_fabric(api, pack).await?,
             Loader::NeoForge if pack.minecraft == FIRST_NEOFORGE => {
                 forge::install(api, pack, &self.folder, self.java(&pack.minecraft)).await?
@@ -183,14 +199,7 @@ impl Launcher {
             Loader::Quilt => self.install_quilt(api, pack).await?,
             // The launcher gets the game itself.
             Loader::Vanilla => pack.minecraft.clone(),
-        };
-        if options.fast_card && graphics::cards().len() > 1 {
-            let mut programs = self.game_javas(Some(&pack.minecraft));
-            programs.extend(options.java.clone());
-            // The game also works on the slow card.
-            let _ = graphics::use_fast(&programs, false);
-        }
-        Ok((lists, version))
+        })
     }
 
     /// Takes a deleted pack out of the launcher's list.
@@ -349,6 +358,7 @@ impl Launcher {
             };
             let jar = temp.path.join("neoforge-installer.jar");
             api.neoforge_installer(&pack.loader_version, &jar).await?;
+            let _list = ListForInstaller::beside(&self.folder, !self.lists().is_empty())?;
             let mut command = tokio::process::Command::new(java);
             command
                 .arg("-jar")
@@ -428,6 +438,31 @@ impl Launcher {
     /// Every Java on this PC that a pack could use, the newest first.
     pub fn javas(&self) -> Vec<Java> {
         java::list(&self.java)
+    }
+}
+
+/// NeoForge's installer refuses to work without the launcher's list, which players
+/// who never used the launcher don't have. This one goes away again, because the
+/// launcher has to make its own.
+struct ListForInstaller(Option<PathBuf>);
+
+impl ListForInstaller {
+    fn beside(folder: &Path, has_one: bool) -> Result<Self> {
+        if has_one {
+            return Ok(Self(None));
+        }
+        fs::create_dir_all(folder)?;
+        let list = folder.join(PROFILE_FILES[0]);
+        fs::write(&list, r#"{"profiles":{}}"#)?;
+        Ok(Self(Some(list)))
+    }
+}
+
+impl Drop for ListForInstaller {
+    fn drop(&mut self) {
+        if let Some(list) = &self.0 {
+            let _ = fs::remove_file(list);
+        }
     }
 }
 

@@ -11,6 +11,7 @@ mod contents;
 mod crashed;
 mod culprit;
 mod desktop;
+mod direct;
 mod downloads;
 mod errors;
 mod faster;
@@ -139,11 +140,44 @@ async fn delete_pack(app: App<'_>, id: String) -> Result<()> {
     Ok(())
 }
 
-/// Adds the pack to the official Minecraft Launcher and opens it. Returns whether
-/// it was open already, and then it may have another pack selected.
+/// How the game is started.
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Played {
+    /// By Packyard itself.
+    Started,
+    /// Started without internet, so not for servers.
+    StartedOffline,
+    /// The official launcher opens with the pack selected.
+    Launcher,
+    /// It was open already, and then it may have another pack selected.
+    LauncherWasOpen,
+}
+
+/// Starts the pack, or adds it to the official Minecraft Launcher and opens that.
 #[tauri::command]
-async fn play(app: App<'_>, id: String, progress: Channel<Step>) -> Result<bool> {
-    app.downloads.run(&progress, hand_over(&app, &id)).await
+async fn play(
+    app: App<'_>,
+    accounts: State<'_, Accounts>,
+    id: String,
+    progress: Channel<Step>,
+) -> Result<Played> {
+    let work = async {
+        if let Some(player) = direct::player(&app, &accounts).await? {
+            direct::start(&app, &id, &player, None, &progress).await?;
+            return Ok(if player.offline {
+                Played::StartedOffline
+            } else {
+                Played::Started
+            });
+        }
+        Ok(if hand_over(&app, &id).await? {
+            Played::LauncherWasOpen
+        } else {
+            Played::Launcher
+        })
+    };
+    app.downloads.run(&progress, work).await
 }
 
 pub(crate) async fn hand_over(app: &App<'_>, id: &str) -> Result<bool> {
@@ -166,8 +200,12 @@ pub(crate) async fn hand_over(app: &App<'_>, id: &str) -> Result<bool> {
 /// Whether the official launcher is in the way of playing, and may be closed. It
 /// isn't when only this pack is played, and it knows the pack as it is now.
 #[tauri::command]
-async fn can_close_launcher(app: App<'_>, id: Option<String>) -> Result<bool> {
-    if !modwright_core::can_close_launcher() {
+async fn can_close_launcher(
+    app: App<'_>,
+    accounts: State<'_, Accounts>,
+    id: Option<String>,
+) -> Result<bool> {
+    if direct::account(&app, &accounts).await?.is_some() || !modwright_core::can_close_launcher() {
         return Ok(false);
     }
     let Some(id) = id else { return Ok(true) };

@@ -65,7 +65,23 @@ pub struct Session {
     pub id: Uuid,
     pub name: String,
     pub access_token: String,
+    /// Without internet there is no token, and the game can't join servers.
+    pub offline: bool,
     ends: SystemTime,
+}
+
+#[cfg(test)]
+impl Session {
+    /// For tests that don't sign in.
+    pub(crate) fn stand_in(name: &str, access_token: &str) -> Self {
+        Self {
+            id: Uuid::nil(),
+            name: name.into(),
+            access_token: access_token.into(),
+            offline: false,
+            ends: SystemTime::now(),
+        }
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -229,11 +245,35 @@ impl Accounts {
         Ok(self.remember(&signed_in))
     }
 
+    /// Who plays the game now. Without internet that still works, for an account that
+    /// signed in before and owned the game then, like in the official launcher.
+    pub async fn player(&self, id: Uuid) -> Result<Session> {
+        let error = match self.session(id).await {
+            Ok(session) => return Ok(session),
+            Err(error) => error,
+        };
+        let saved = read(&lock(&self.file))?.find(id).cloned();
+        match saved {
+            Some(Saved { account, .. }) if error.is_offline() && account.problem.is_none() => {
+                Ok(Session {
+                    id,
+                    name: account.name,
+                    // What the game takes for nobody.
+                    access_token: "0".into(),
+                    offline: true,
+                    ends: SystemTime::now(),
+                })
+            }
+            _ => Err(error),
+        }
+    }
+
     fn remember(&self, signed_in: &SignedIn) -> Session {
         let session = Session {
             id: signed_in.profile.id,
             name: signed_in.profile.name.clone(),
             access_token: signed_in.access_token.clone(),
+            offline: false,
             ends: signed_in.ends,
         };
         lock(&self.sessions).insert(session.id, session.clone());

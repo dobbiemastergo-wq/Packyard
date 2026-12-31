@@ -109,7 +109,8 @@ impl Launcher {
             Loader::Quilt => Some(format!("quilt-loader-{loader}-{minecraft}")),
             Loader::NeoForge if minecraft != FIRST_NEOFORGE => Some(format!("neoforge-{loader}")),
             Loader::NeoForge | Loader::Forge => forge::find(&self.folder, pack).ok()?,
-            Loader::Vanilla => None,
+            // Played from here, it isn't in the launcher's list.
+            Loader::Vanilla => Some(minecraft.clone()),
         }
     }
 

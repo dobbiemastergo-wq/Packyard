@@ -106,8 +106,10 @@ export const availableLoaders = (minecraft: string) =>
 export const createPack = (name: string, minecraft: string, loader: Loader, loaderVersion?: string) =>
   invoke<Pack>("create_pack", { name, minecraft, loader, loaderVersion });
 export const deletePack = (id: string) => invoke<void>("delete_pack", { id });
+/** Who started the game: Packyard, or the official launcher when nobody signed in here. */
+export type Played = "started" | "started_offline" | "launcher" | "launcher_was_open";
 export const play = (id: string, onStep: (step: Step) => void) =>
-  invoke<boolean>("play", { id, progress: reporting(onStep) });
+  invoke<Played>("play", { id, progress: reporting(onStep) });
 /** Whether the official launcher is in the way of playing, and may be closed. With a pack's id: only when it has to close for this pack to be played. */
 export const canCloseLauncher = (id: string | null) =>
   invoke<boolean>("can_close_launcher", { id });

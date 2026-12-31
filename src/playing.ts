@@ -58,5 +58,12 @@ export function onGamesEnded(hear: (ids: string[]) => void) {
   };
 }
 
+/** Looks right away, for when a game was just started. */
+export function lookNow() {
+  if (!listeners.size) return;
+  clearTimeout(timer);
+  void check(++round);
+}
+
 /** Shows it right away after stopping a game, instead of at the next check. */
 export const stopped = (id: string) => set(running.filter((other) => other !== id));

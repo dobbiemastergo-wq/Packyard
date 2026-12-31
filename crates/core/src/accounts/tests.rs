@@ -266,3 +266,23 @@ async fn a_damaged_file_is_no_accounts() {
     let list = world.accounts.list().unwrap();
     assert_eq!(list.accounts[0].problem, Some(Problem::SignIn));
 }
+
+#[tokio::test]
+async fn plays_without_internet_after_signing_in() {
+    let w = World::new().await;
+    w.sign_in().await.unwrap();
+    let player = w.accounts.player(id(ANN)).await.unwrap();
+    assert_eq!((&*player.access_token, player.offline), ("play", false));
+
+    // Nothing answers there.
+    let mut later = w.again();
+    later.service = Service::on("http://127.0.0.1:1");
+    let player = later.player(id(ANN)).await.unwrap();
+    assert_eq!((&*player.name, player.offline), ("Ann", true));
+    assert_eq!(player.access_token, "0");
+    assert!(later.player(id(BOB)).await.is_err());
+
+    // An account that may not play can't get around that by going offline.
+    later.fail(id(ANN), Problem::NotOwned);
+    assert!(later.player(id(ANN)).await.is_err());
+}

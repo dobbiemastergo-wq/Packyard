@@ -130,6 +130,45 @@ jobs:
           SDL_VIDEO_FORCE_EGL: 1
           CARGO_PROFILE_DEV_DEBUG: 0
 
+  # Packyard starts a real Minecraft on Windows by itself, straight to a world. It
+  # gets Mojang's Java for it, and draws without a graphics card through Mesa.
+  start:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full tests')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      # The same as in the code job, whose cache this uses.
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Name the cache
+        id: libraries
+        shell: bash
+        run: bash scripts/cache-key.sh
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: code-${{ steps.libraries.outputs.key }}
+          restore-keys: ${{ github.ref != 'refs/heads/main' && format('code-{0}-', steps.libraries.outputs.rust) || '' }}
+      - name: Get Mesa
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 26.3.3 -R pal1000/mesa-dist-win -p '*-release-msvc.7z' -O mesa.7z
+          7z x mesa.7z -omesa > /dev/null
+          mkdir gl
+          cp mesa/x64/opengl32.dll mesa/x64/libgallium_wgl.dll gl/
+      - shell: bash
+        run: |
+          unset JAVA_HOME
+          PACKYARD_GL="$(cygpath -w "$PWD/gl")" cargo test --workspace --lib --locked live_start_the_game -- --ignored --nocapture
+        env:
+          PACKYARD_START: neoforge 1.21.1 world
+          GALLIUM_DRIVER: llvmpipe
+
   app:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full tests')
     runs-on: windows-latest
