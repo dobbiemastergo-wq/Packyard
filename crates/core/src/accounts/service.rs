@@ -273,8 +273,12 @@ impl Service {
             .send()
             .await?;
         if response.status() == StatusCode::FORBIDDEN {
-            return Err(Error::msg(
+            // It says here if Mojang doesn't know the app's id.
+            let answer = response.text().await.unwrap_or_default();
+            let answer: String = answer.chars().take(400).collect();
+            return Err(Error::detailed(
                 "Minecraft doesn't accept a sign-in from Packyard right now. Try again later.",
+                &format!("403 from login_with_xbox: {answer}"),
             )
             .into());
         }

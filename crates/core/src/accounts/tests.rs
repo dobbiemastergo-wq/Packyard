@@ -206,8 +206,8 @@ async fn says_why_it_cant_sign_in() {
         (
             "/authentication/login_with_xbox",
             403,
-            json!({}),
-            "doesn't accept",
+            json!({ "errorMessage": "Invalid app registration" }),
+            "Details: 403 from login_with_xbox: {\"errorMessage\":\"Invalid app",
         ),
         ("/authentication/login_with_xbox", 429, json!({}), "busy"),
         ("/minecraft/profile", 404, json!({}), "no Minecraft name"),
