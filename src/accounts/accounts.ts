@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { noteError } from "../noteError";
 import * as api from "./api";
 
 export interface Accounts extends api.AccountList {
@@ -35,7 +36,9 @@ export async function signIn() {
     if (mine !== tries) return;
     // Saying no on Microsoft's page is not a problem.
     const text = String(error);
-    set({ signingIn: false, failed: text === "This was cancelled" ? null : text });
+    if (text === "This was cancelled") return set({ signingIn: false });
+    noteError(text);
+    set({ signingIn: false, failed: text });
   }
 }
 

@@ -29,6 +29,11 @@ impl Error {
         Self::Message(text.into())
     }
 
+    /// A message with what only helps someone who looks into it.
+    pub(crate) fn detailed(text: &str, details: &str) -> Self {
+        Self::Message(format!("{text}{DETAILS}{details}"))
+    }
+
     /// Whether the server answered that what was asked for doesn't exist.
     pub(crate) fn is_not_found(&self) -> bool {
         matches!(self, Self::Network(e) if e.status() == Some(StatusCode::NOT_FOUND))
