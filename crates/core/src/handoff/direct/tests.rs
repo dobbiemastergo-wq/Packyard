@@ -392,7 +392,7 @@ async fn live_start_the_game() {
         .start(&api, &pack, &game, &options, &player, to.as_ref(), &report)
         .await
         .unwrap();
-    assert_eq!(game::playing(), [pack.id.clone()]);
+    assert_eq!(game::playing(), std::slice::from_ref(&pack.id));
     let again = launcher.start(&api, &pack, &game, &options, &player, None, &report);
     let again = again.await.unwrap_err().to_string();
     assert!(again.contains("running already"), "{again}");

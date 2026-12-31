@@ -94,6 +94,8 @@ pub struct Library {
     /// Where a mod loader's library is, when it has no `downloads`.
     url: Option<String>,
     sha1: Option<String>,
+    /// How old Forge says it. The first one is of the file as it is used.
+    checksums: Vec<String>,
     downloads: Option<Downloads>,
     /// Which of the `classifiers` holds the parts that aren't Java, by system.
     natives: HashMap<String, String>,
@@ -192,7 +194,7 @@ impl Library {
         Ok(Some(Part {
             path: safe_relative(&path)?,
             url: Some(format!("{}/{path}", base.trim_end_matches('/'))),
-            sha1: self.sha1.clone(),
+            sha1: self.sha1.as_ref().or(self.checksums.first()).cloned(),
         }))
     }
 
@@ -450,6 +452,15 @@ mod tests {
             { "name": "a:b:1", "downloads": { "artifact": { "path": "../../x.jar" } } },
         ] }));
         assert!(libraries(&[outside], "").is_err());
+    }
+
+    #[test]
+    fn knows_old_forges_checksums() {
+        let forge = recipe(json!({ "libraries": [
+            { "name": "a:scala:1", "url": "https://maven.example/", "checksums": ["f1", "f2"] },
+        ] }));
+        let found = libraries(&[forge], "").unwrap();
+        assert_eq!(found.jars[0].sha1.as_deref(), Some("f1"));
     }
 
     #[test]
