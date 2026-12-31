@@ -30,6 +30,8 @@ pub struct Defaults {
     /// Not to ask Windows for the fast graphics card. Every pack uses the same Java,
     /// so a pack can't have its own setting for this.
     pub windows_chooses_card: bool,
+    /// To play through the official launcher, also after signing in here.
+    pub official_launcher: bool,
 }
 
 /// One pack's own settings. A setting that is missing follows [`Defaults`],
@@ -72,6 +74,7 @@ impl Defaults {
             window: own.window.unwrap_or(self.window),
             java_args: own.java_args.as_ref().unwrap_or(&self.java_args).clone(),
             windows_chooses_card: self.windows_chooses_card,
+            official_launcher: self.official_launcher,
         }
     }
 }

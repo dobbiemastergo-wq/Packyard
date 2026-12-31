@@ -256,7 +256,7 @@ const answers = {
   new_pack_settings: { from: "latest", servers: true },
   share_settings: { packs: 0, skipped: [] },
   app_settings: {
-    defaults: { memory: null, window: null, java_args: "", windows_chooses_card: false },
+    defaults: { memory: null, window: null, java_args: "", windows_chooses_card: false, official_launcher: false },
     memory: { total: 16, most: 12 },
     cards: [],
   },

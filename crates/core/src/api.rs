@@ -47,6 +47,9 @@ pub struct Endpoints {
     pub minecraft: String,
     /// Mojang's list of the Java that each Minecraft plays with.
     pub java: String,
+    /// Where Minecraft's own libraries, and its sounds and languages come from.
+    pub libraries: String,
+    pub assets: String,
     /// The only hosts files may come from. The `.mrpack` format defines this list.
     pub download_hosts: Vec<String>,
     pub allow_http: bool,
@@ -65,6 +68,8 @@ impl Default for Endpoints {
             quilt: "https://meta.quiltmc.org/v3".into(),
             minecraft: "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json".into(),
             java: "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json".into(),
+            libraries: "https://libraries.minecraft.net".into(),
+            assets: "https://resources.download.minecraft.net".into(),
             download_hosts: [
                 "cdn.modrinth.com",
                 "github.com",

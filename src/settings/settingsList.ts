@@ -33,6 +33,7 @@ export const packSettings: (Listed & { group: PackGroup })[] = [
 export const appSettings: (Listed & { tab: SettingsTab })[] = [
   { title: "RAM", also: "memory gb", tab: "minecraft" },
   { title: "Window size", also: "resolution screen width height", tab: "minecraft" },
+  { title: "Minecraft Launcher", also: "official play start account", tab: "minecraft" },
   { title: "Extra Java options", also: "arguments args jvm flags", tab: "minecraft" },
   { title: "Same in every pack", also: "sync share keys keybinds options mod settings", tab: "minecraft" },
   { title: "Options for new packs", also: "keys keybinds controls", tab: "minecraft" },

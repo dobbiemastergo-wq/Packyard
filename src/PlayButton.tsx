@@ -6,7 +6,7 @@ import { changing, type Task } from "./downloads/queue";
 import { Glyph } from "./icons";
 import { backUpPlayed } from "./history/api";
 import { LowMemory } from "./LowMemory";
-import { stopped, usePlaying } from "./playing";
+import { lookNow, stopped, usePlaying } from "./playing";
 import { checkMemory, type MemoryCheck } from "./settings/api";
 import { Confirm, Dialog } from "./ui";
 import { playWorld } from "./worlds/api";
@@ -27,6 +27,7 @@ export function prepareToPlay<T>(pack: api.Pack, task: Pick<Task<T>, "work" | "d
       return { problem, result: await task.work(onStep) };
     },
     done: async ({ problem, result }) => {
+      lookNow();
       await task.done?.(result);
       // No reason not to play, but the player has to know.
       if (problem) downloads.onFailure(`${problem} You can still play.`);
@@ -99,9 +100,42 @@ export function useLauncher(pack: api.Pack, onError: (error: unknown) => void) {
   return { busy, whenClosed, question };
 }
 
-/** What to do in the official launcher to go straight to a world or a server. */
+export const startingText = "Minecraft is starting. That can take a minute.";
+
+/**
+ * What to do in the official launcher to go straight to a world or a server. Without an
+ * installation to pick, the game started by itself.
+ */
 export const pickText = (installation: string) =>
   `The Minecraft Launcher is opening. Pick “${installation}” next to its Play button, then press Play.`;
+
+const placeNotice = (installation: string | null): Notice =>
+  installation === null
+    ? { text: startingText }
+    : { text: pickText(installation), stay: true };
+
+/** What to tell the player after pressing Play. */
+function playNotice(pack: api.Pack, played: api.Played): Notice {
+  switch (played) {
+    case "started":
+      return { text: startingText };
+    case "started_offline":
+      return {
+        text: "Minecraft is starting without internet, so you can't join servers now.",
+        stay: true,
+      };
+    case "launcher":
+      return {
+        text: `The Minecraft Launcher is opening with ${pack.name} selected. Just press Play there.`,
+        stay: true,
+      };
+    case "launcher_was_open":
+      return {
+        text: `The Minecraft Launcher was open already. Pick “${pack.name}” next to its Play button if it isn't selected, then press Play.`,
+        stay: true,
+      };
+  }
+}
 
 /** For a list of worlds or servers, which each have their own button to play. */
 export function useStraightTo(
@@ -113,19 +147,19 @@ export function useStraightTo(
   const [mine, setMine] = useState(0);
   const busy = launcher.busy || jobs.some((job) => job.id === mine);
 
-  const start = (work: Task<string>["work"]) =>
+  const start = (work: Task<string | null>["work"]) =>
     void launcher.whenClosed(() =>
       setMine(
         prepareToPlay(pack, {
           work,
-          done: (installation) => messages.onNotice({ text: pickText(installation), stay: true }),
+          done: (installation) => messages.onNotice(placeNotice(installation)),
         }),
       ),
     );
   return { busy, change: changing(jobs, pack.id), start, question: launcher.question };
 }
 
-/** Hands the pack to the official launcher, and shows when its game is running. */
+/** Starts the pack or hands it to the official launcher, and shows when its game is running. */
 export function PlayButton(props: {
   pack: api.Pack;
   /** Play it right away, as a shortcut asks for. */
@@ -168,15 +202,11 @@ export function PlayButton(props: {
       if (!shown.current) return;
       await launcher.whenClosed(() => {
         prepareToPlay(pack, {
-          work: async (onStep) => {
-            if (world !== null) return pickText(await playWorld(pack.id, world, onStep));
-            const wasOpen = await api.play(pack.id, onStep);
-            if (wasOpen) {
-              return `The Minecraft Launcher was open already. Pick “${pack.name}” next to its Play button if it isn't selected, then press Play.`;
-            }
-            return `The Minecraft Launcher is opening with ${pack.name} selected. Just press Play there.`;
-          },
-          done: (text) => props.onNotice({ text, stay: true }),
+          work: async (onStep) =>
+            world === null
+              ? playNotice(pack, await api.play(pack.id, onStep))
+              : placeNotice(await playWorld(pack.id, world, onStep)),
+          done: props.onNotice,
         });
       }, world === null ? "the pack" : "a place");
     });

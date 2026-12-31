@@ -105,12 +105,13 @@ export interface Friend {
 }
 
 export const recentWorlds = () => invoke<RecentWorld[]>("recent_worlds");
-/** Returns the name of the installation to pick in the official launcher. */
+/** Returns the name of the installation to pick in the official launcher, or null if the game started. */
 export const playWorld = (id: string, world: string, onStep: (step: Step) => void) =>
-  invoke<string>("play_world", { id, world, progress: reporting(onStep) });
+  invoke<string | null>("play_world", { id, world, progress: reporting(onStep) });
 /**
- * Adds e4mc if the pack doesn't have it. `installation` is null if this Minecraft
- * can't go straight to a world, and then the pack itself is selected.
+ * Adds e4mc if the pack doesn't have it. `straight` says whether the game goes straight
+ * to the world, which old versions can't. If the game didn't start, the official launcher
+ * opens, and `installation` is what to pick there. Null is the pack itself.
  */
 export const playWithFriends = (
   id: string,
@@ -118,7 +119,12 @@ export const playWithFriends = (
   anyone: boolean,
   onStep: (step: Step) => void,
 ) =>
-  invoke<{ pack: Pack; installation: string | null }>("play_with_friends", {
+  invoke<{
+    pack: Pack;
+    installation: string | null;
+    started: boolean;
+    straight: boolean;
+  }>("play_with_friends", {
     id,
     world,
     anyone,

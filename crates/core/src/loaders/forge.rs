@@ -22,7 +22,7 @@ use crate::{
     Api, Error, Loader, Pack, Result,
     api::hash_file,
     halt::WorkFolder,
-    handoff::make_folder,
+    handoff::{make_folder, maven_path},
     paths::{safe_file_name, safe_relative},
 };
 
@@ -152,23 +152,38 @@ impl Api {
         write_whole(to, &body)
     }
 
+    /// The hash that is published next to a file.
+    pub(crate) async fn published_sha1(&self, url: &str) -> Result<String> {
+        let text = self.fetch(self.http.get(format!("{url}.sha1"))).await?;
+        let text = String::from_utf8_lossy(&text);
+        Ok(text
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .to_owned())
+    }
+
+    /// Gets Mojang's file about one Minecraft version, exactly as it is.
+    pub(crate) async fn minecraft_recipe(&self, minecraft: &str, to: &Path) -> Result<()> {
+        let entry = self.minecraft_entry(minecraft).await?;
+        self.checked_part(&entry.url, &entry.sha1, to).await
+    }
+
     /// Mojang's file about one Minecraft version.
     pub(crate) async fn minecraft_details(&self, minecraft: &str) -> Result<Value> {
+        let entry = self.minecraft_entry(minecraft).await?;
+        self.get(entry.url, &[]).await
+    }
+
+    async fn minecraft_entry(&self, minecraft: &str) -> Result<ManifestEntry> {
         #[derive(Deserialize)]
         struct Manifest {
-            versions: Vec<Entry>,
-        }
-        #[derive(Deserialize)]
-        struct Entry {
-            id: String,
-            url: String,
+            versions: Vec<ManifestEntry>,
         }
         let manifest: Manifest = self.get(self.endpoints.minecraft.clone(), &[]).await?;
         let mut versions = manifest.versions.into_iter();
         let entry = versions.find(|v| v.id == minecraft);
-        let entry =
-            entry.ok_or_else(|| Error::msg(format!("Minecraft {minecraft} doesn't exist")))?;
-        self.get(entry.url, &[]).await
+        entry.ok_or_else(|| Error::msg(format!("Minecraft {minecraft} doesn't exist")))
     }
 
     /// Puts the unmodified game where the official launcher keeps it too.
@@ -177,6 +192,14 @@ impl Api {
         let client: Download = serde_json::from_value(details["downloads"]["client"].clone())?;
         self.checked_part(&client.url, &client.sha1, to).await
     }
+}
+
+#[derive(Deserialize)]
+struct ManifestEntry {
+    id: String,
+    url: String,
+    #[serde(default)]
+    sha1: String,
 }
 
 #[derive(Deserialize)]
@@ -463,19 +486,9 @@ impl Installer<'_> {
             .await
     }
 
-    /// Where a library named `group:name:version[:classifier][@extension]` goes.
     fn library(&self, name: &str) -> Result<PathBuf> {
-        let (name, extension) = name.split_once('@').unwrap_or((name, "jar"));
-        let parts: Vec<&str> = name.split(':').collect();
-        let [group, artifact, version, classifier @ ..] = parts.as_slice() else {
-            return Err(Error::msg(format!("Forge asks for an odd library: {name}")));
-        };
-        let suffix: String = classifier.iter().map(|c| format!("-{c}")).collect();
-        let path = format!(
-            "{}/{artifact}/{version}/{artifact}-{version}{suffix}.{extension}",
-            group.replace('.', "/")
-        );
-        Ok(self.folder.join("libraries").join(safe_relative(&path)?))
+        let path = safe_relative(&maven_path(name)?)?;
+        Ok(self.folder.join("libraries").join(path))
     }
 
     /// A value from the profile: `[library]`, `'text'` or a file in the installer.
@@ -567,7 +580,7 @@ fn write_whole(to: &Path, body: &[u8]) -> Result<()> {
     Ok(fs::rename(&temp, to)?)
 }
 
-fn has_sha1(file: &Path, sha1: &str) -> bool {
+pub(crate) fn has_sha1(file: &Path, sha1: &str) -> bool {
     hash_file(file).is_ok_and(|(actual, _)| actual.eq_ignore_ascii_case(sha1))
 }
 

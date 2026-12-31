@@ -50,7 +50,7 @@ export function AccountButton({ onError }: { onError: (error: unknown) => void }
               <h2>Accounts</h2>
             </div>
             {all.accounts.length === 0 && (
-              <p>Sign in with the Microsoft account that you bought Minecraft with. For now you still press Play in the Minecraft Launcher.</p>
+              <p>Sign in with the Microsoft account that you bought Minecraft with. Then Play starts the game right away, without the Minecraft Launcher.</p>
             )}
             <ul>
               {all.accounts.map((one) => (

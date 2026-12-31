@@ -64,6 +64,6 @@ export const addPublicServer = (
   onStep: (step: Step) => void,
 ) =>
   invoke<Pack>("add_public_server", { name, address, content, progress: reporting(onStep) });
-/** Returns the name of the installation to pick in the official launcher. */
+/** Returns the name of the installation to pick in the official launcher, or null if the game started. */
 export const joinServer = (id: string, { name, address }: Server, onStep: (step: Step) => void) =>
-  invoke<string>("join_server", { id, name, address, progress: reporting(onStep) });
+  invoke<string | null>("join_server", { id, name, address, progress: reporting(onStep) });

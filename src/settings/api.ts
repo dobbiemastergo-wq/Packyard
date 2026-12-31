@@ -14,6 +14,8 @@ export interface Defaults {
   java_args: string;
   /** Not to ask Windows for the fast graphics card. */
   windows_chooses_card: boolean;
+  /** To play through the official launcher, also after signing in here. */
+  official_launcher: boolean;
 }
 
 /** A setting that is missing follows the defaults, and null means automatic. */

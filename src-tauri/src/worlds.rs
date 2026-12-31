@@ -2,13 +2,13 @@
 //! and its data packs.
 
 use modwright_core::{
-    AddedDataPack, DataPack, E4MC, Filter, FriendsMod, Kind, Launcher, Pack, RecentWorld, Result,
-    SearchPage, Wanted, WorldDetails,
+    Accounts, AddedDataPack, DataPack, E4MC, Filter, FriendsMod, Kind, Launcher, Pack, RecentWorld,
+    Result, SearchPage, Wanted, WorldDetails,
 };
 use serde::Serialize;
 use tauri::{State, ipc::Channel};
 
-use crate::{App, Step, content, friends::Friends, reporter, servers};
+use crate::{App, Step, content, direct, friends::Friends, reporter, servers};
 
 #[tauri::command]
 pub async fn recent_worlds(app: App<'_>) -> Result<Vec<RecentWorld>> {
@@ -17,17 +17,18 @@ pub async fn recent_worlds(app: App<'_>) -> Result<Vec<RecentWorld>> {
 }
 
 /// Like `play`, but the game goes straight to the world. Returns the name of the
-/// installation to pick in the official launcher.
+/// installation to pick in the official launcher, or nothing if the game started.
 #[tauri::command]
 pub async fn play_world(
     app: App<'_>,
+    accounts: State<'_, Accounts>,
     id: String,
     world: String,
     progress: Channel<Step>,
-) -> Result<String> {
+) -> Result<Option<String>> {
     let work = async {
         let (name, to) = app.store.lock().await.world_to_play(&id, &world)?;
-        servers::go(&app, &id, &name, &to).await
+        servers::go(&app, &accounts, &id, &name, &to, &progress).await
     };
     app.downloads.run(&progress, work).await
 }
@@ -38,6 +39,10 @@ pub struct WithFriends {
     /// The installation to pick in the official launcher. Nothing if this
     /// Minecraft can't go straight to a world, and the pack itself was selected.
     installation: Option<String>,
+    /// The game started without the official launcher.
+    started: bool,
+    /// The game goes straight to the world.
+    straight: bool,
 }
 
 /// Plays a world with e4mc in the pack, which only lets friends in unless the
@@ -45,6 +50,7 @@ pub struct WithFriends {
 #[tauri::command]
 pub async fn play_with_friends(
     app: App<'_>,
+    accounts: State<'_, Accounts>,
     friends: State<'_, Friends>,
     id: String,
     world: String,
@@ -74,14 +80,24 @@ pub async fn play_with_friends(
             store.let_in(&id, only.as_deref())?;
             (store.get(&id)?, store.world_to_play(&id, &world).ok())
         };
+        let started = direct::account(&app, &accounts).await?.is_some();
+        let straight = to.is_some();
         let installation = match to {
-            Some((name, to)) => Some(servers::go(&app, &id, &name, &to).await?),
+            Some((name, to)) => servers::go(&app, &accounts, &id, &name, &to, &progress).await?,
             None => {
-                crate::hand_over(&app, &id).await?;
+                match direct::player(&app, &accounts).await? {
+                    Some(player) => direct::start(&app, &id, &player, None, &progress).await?,
+                    None => drop(crate::hand_over(&app, &id).await?),
+                }
                 None
             }
         };
-        Ok(WithFriends { pack, installation })
+        Ok(WithFriends {
+            pack,
+            installation,
+            started,
+            straight,
+        })
     };
     app.downloads.run(&progress, work).await
 }

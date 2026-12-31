@@ -46,6 +46,16 @@ export function MinecraftSettings(props: { onError: (error: unknown) => void }) 
           />
         </Setting>
       )}
+      <Setting
+        title="Minecraft Launcher"
+        text="Without signing in to Packyard, you always play through it."
+      >
+        <Check
+          label="Play through it when I'm signed in too"
+          checked={defaults.official_launcher}
+          onChange={(official_launcher) => set({ official_launcher })}
+        />
+      </Setting>
       <Setting title="Extra Java options" text="Only if a mod or a guide asks for them.">
         <TextSetting
           label="Extra Java options"
