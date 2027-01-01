@@ -163,14 +163,30 @@ export function Library(props: {
     );
   }
 
+  // One pack is the big card itself, so the heading goes above it: these are your packs.
+  const alone = packs.length === 1;
+  const heading = (
+    <div className="heading">
+      <div>
+        <h2>Your packs</h2>
+        {!alone && total >= 60 && <p className="total-time">Played for {duration(total)} in total</p>}
+      </div>
+      {buttons}
+    </div>
+  );
+
   return (
     <>
+      {alone && heading}
       <section className="feature slim" data-pack={featured.id}>
         <Cover id={featured.id} />
         <div className="feature-body">
           <div>
             <h1>{featured.name}</h1>
-            <p>{describe(featured)}</p>
+            <p>
+              {describe(featured)}
+              {alone && total >= 60 && ` · Played for ${duration(total)}`}
+            </p>
           </div>
           <div className="buttons">
             {menu(featured)}
@@ -187,20 +203,15 @@ export function Library(props: {
         onOpen={() => props.onOpen(featured.id)}
         onError={onError}
       />
+      {alone && <NewPacks />}
       {/* What is above the packs, and their groups, would otherwise move them after they show. */}
       {found && places && (
         <>
           <JumpBackIn packs={packs} places={places} onNotice={props.onNotice} onError={props.onError} />
-          <div className="heading">
-            <div>
-              <h2>{packs.length > 1 ? "Your packs" : "Add another pack"}</h2>
-              {total >= 60 && <p className="total-time">Played for {duration(total)} in total</p>}
-            </div>
-            {buttons}
-          </div>
-          <NewPacks />
-          {packs.length > 1 && (
+          {!alone && (
             <>
+              {heading}
+              <NewPacks />
               <div className="search-row">
                 <div className="search">
                   <Glyph name="search" />
@@ -230,7 +241,7 @@ export function Library(props: {
               {groups.length === 0 && <p className="none">No pack matches “{text.trim()}”.</p>}
             </>
           )}
-          {packs.length > 1 &&
+          {!alone &&
             groups.map((group) => (
               <section className="pack-group" key={group.pinned ? "pinned packs" : `group ${group.name}`}>
                 {(group.name || groups.length > 1) && (
