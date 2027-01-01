@@ -13,7 +13,8 @@ import { Dialog, Icon, Problem, Progress, Status } from "./ui";
 import "./changeVersion.css";
 
 const mods = (n: number) => (n === 1 ? "1 mod" : `${n} mods`);
-const name = (target: api.Target) => `${loaderNames[target.loader]} ${target.minecraft}`;
+const name = (target: api.Target) =>
+  `${loaderNames[target.loader]} ${target.minecraft}`;
 /** Also says which loader version, when nothing else changes. */
 const changed = (pack: Pack, report: api.MoveReport) =>
   report.minecraft === pack.minecraft && report.loader === pack.loader
@@ -21,7 +22,10 @@ const changed = (pack: Pack, report: api.MoveReport) =>
     : name(report);
 
 const KEY = "change version";
-const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const count = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 const CHECKING = "Checking the mods";
 
 interface Props {
@@ -45,7 +49,13 @@ export function ChangeVersion(props: Props) {
 }
 
 /** The entry of a pack's ⋯ menu that opens a `ChangeDialog`. */
-export function VersionChoice({ menu, onPick }: { menu: string; onPick: () => void }) {
+export function VersionChoice({
+  menu,
+  onPick,
+}: {
+  menu: string;
+  onPick: () => void;
+}) {
   return (
     <button popoverTarget={menu} popoverTargetAction="hide" onClick={onPick}>
       <Glyph name="swap" />
@@ -103,12 +113,18 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
 
   /** A modpack's own version for that Minecraft is offered before moving mods. */
   async function next() {
-    const target = { minecraft, loader, loaderVersion: loaderVersion || undefined };
+    const target = {
+      minecraft,
+      loader,
+      loaderVersion: loaderVersion || undefined,
+    };
     if (minecraft !== pack.minecraft) {
       setError("");
       setFinding(true);
       // Without an answer the mods can still be moved one by one.
-      const found = await packEdition(pack.id, minecraft, loader).catch(() => null);
+      const found = await packEdition(pack.id, minecraft, loader).catch(
+        () => null,
+      );
       if (!open.current) return;
       setFinding(false);
       if (found) return setEdition(found);
@@ -116,11 +132,11 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
     check(target, {});
   }
 
-  function change(target: api.MoveReport) {
+  function change(target: api.MoveReport, fixes: boolean) {
     downloads.run({
       label: `Changing to ${changed(pack, target)}`,
       pack,
-      work: (onStep) => api.movePack(pack.id, target, onStep),
+      work: (onStep) => api.movePack(pack.id, target, fixes, onStep),
       done: (moved) => {
         props.onChange(moved.pack);
         props.onNotice({
@@ -132,24 +148,39 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
     onClose();
   }
 
-  function copy(target: api.Target, title: string, worlds: boolean) {
+  function copy(
+    target: api.Target,
+    title: string,
+    worlds: boolean,
+    fixes: boolean,
+  ) {
     const arrived = props.expectPack();
     downloads.run({
       label: `Making ${title}`,
       pack,
-      work: (onStep) => api.moveCopy(pack.id, target, title, worlds, onStep),
+      work: (onStep) =>
+        api.moveCopy(pack.id, target, title, worlds, fixes, onStep),
       done: (made) =>
-        arrived(made, { text: `${made.name} was made. ${pack.name} is still the same.` }),
+        arrived(made, {
+          text: `${made.name} was made. ${pack.name} is still the same.`,
+        }),
     });
     onClose();
   }
 
-  const same = unchanged && (loader === "vanilla" || loaderVersion === pack.loader_version);
+  const same =
+    unchanged &&
+    (loader === "vanilla" || loaderVersion === pack.loader_version);
   if (edition && useEdition) {
     return (
       <WholeDialog
         pack={pack}
-        task={{ kind: "modrinth", version: edition.id, test: !edition.is_release, change: true }}
+        task={{
+          kind: "modrinth",
+          version: edition.id,
+          test: !edition.is_release,
+          change: true,
+        }}
         onClose={onClose}
         onDone={(changedPack, notice) => {
           props.onChange(changedPack);
@@ -160,7 +191,9 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
   }
   return (
     <Dialog
-      title={report ? `${pack.name} on ${changed(pack, report)}` : "Change version"}
+      title={
+        report ? `${pack.name} on ${changed(pack, report)}` : "Change version"
+      }
       onClose={onClose}
     >
       {error && (
@@ -192,8 +225,9 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
       ) : edition ? (
         <div className="edition">
           <p>
-            {pack.name} has its own version for Minecraft {minecraft}: <b>{edition.number}</b>. Its
-            mods and settings were put together for it, so this is the safest choice.
+            {pack.name} has its own version for Minecraft {minecraft}:{" "}
+            <b>{edition.number}</b>. Its mods and settings were put together for
+            it, so this is the safest choice.
           </p>
           <div className="buttons">
             <button className="quiet" onClick={() => setEdition(null)}>
@@ -202,7 +236,14 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
             <button
               onClick={() => {
                 setEdition(null);
-                check({ minecraft, loader, loaderVersion: loaderVersion || undefined }, {});
+                check(
+                  {
+                    minecraft,
+                    loader,
+                    loaderVersion: loaderVersion || undefined,
+                  },
+                  {},
+                );
               }}
             >
               Keep my current mods
@@ -237,7 +278,11 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
               Cancel
             </button>
             <button className="primary" disabled={same || looking || finding}>
-              {looking ? "Checking loaders…" : finding ? "Looking…" : "Check mods"}
+              {looking
+                ? "Checking loaders…"
+                : finding
+                  ? "Looking…"
+                  : "Check mods"}
             </button>
           </div>
         </form>
@@ -251,16 +296,27 @@ function Report(props: {
   report: api.MoveReport;
   onBack: () => void;
   onPort: (missing: string, port: string) => void;
-  onChange: (target: api.MoveReport) => void;
-  onCopy: (target: api.Target, name: string, worlds: boolean) => void;
+  onChange: (target: api.MoveReport, fixes: boolean) => void;
+  onCopy: (
+    target: api.Target,
+    name: string,
+    worlds: boolean,
+    fixes: boolean,
+  ) => void;
 }) {
   const { pack, report } = props;
   const hasWorlds = report.worlds.length > 0;
-  const [title, setTitle] = useState(`${pack.name} ${report.minecraft}`.slice(0, 80));
+  const [title, setTitle] = useState(
+    `${pack.name} ${report.minecraft}`.slice(0, 80),
+  );
   const [worlds, setWorlds] = useState(hasWorlds && !report.older);
   const [step, setStep] = useState<"look" | "copy" | "change">("look");
 
-  const of = (fate: api.MovedMod["fate"]) => report.mods.filter((m) => m.fate === fate);
+  const test = useTestStart(pack, report);
+  const [fixes, setFixes] = useState(true);
+
+  const of = (fate: api.MovedMod["fate"]) =>
+    report.mods.filter((m) => m.fate === fate);
   const [out, look, works] = [of("left_out"), of("needs_a_look"), of("works")];
   const total = out.length + look.length + works.length;
   // Also for mods that only others need: a community version does that job too.
@@ -278,22 +334,32 @@ function Report(props: {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          props.onCopy(report, title, worlds);
+          props.onCopy(report, title, worlds, fixes);
         }}
       >
         <label>
           Name of the copy
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} autoFocus />
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={80}
+            autoFocus
+          />
         </label>
         {hasWorlds && (
           <label className="with-worlds">
-            <input type="checkbox" checked={worlds} onChange={(e) => setWorlds(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={worlds}
+              onChange={(e) => setWorlds(e.target.checked)}
+            />
             <span>Copy the worlds too</span>
           </label>
         )}
         {worlds && older && (
           <p className="world-warning">
-            Minecraft {report.minecraft} is older, so the copied worlds can break or not open.
+            Minecraft {report.minecraft} is older, so the copied worlds can
+            break or not open.
           </p>
         )}
         {worlds && lost && <p>{lost}</p>}
@@ -315,17 +381,21 @@ function Report(props: {
       <>
         {older && (
           <p className="world-warning">
-            Minecraft {report.minecraft} is older than {pack.minecraft}. Your worlds can break or not
-            open in it. Making a copy is safer.
+            Minecraft {report.minecraft} is older than {pack.minecraft}. Your
+            worlds can break or not open in it. Making a copy is safer.
           </p>
         )}
         {lost && <p>{lost}</p>}
         <p>
-          Packyard backs up the pack{hasWorlds && " and its worlds"} first, so you can go back.
+          Packyard backs up the pack{hasWorlds && " and its worlds"} first, so
+          you can go back.
         </p>
         <div className="buttons">
           <button onClick={() => setStep("look")}>Back</button>
-          <button className={older ? "danger" : "primary"} onClick={() => props.onChange(report)}>
+          <button
+            className={older ? "danger" : "primary"}
+            onClick={() => props.onChange(report, fixes)}
+          >
             Change {pack.name}
           </button>
         </div>
@@ -341,18 +411,20 @@ function Report(props: {
           : out.length === 0
             ? `${total === 1 ? "The mod comes" : `All ${total} mods come`} along.`
             : `${staying} of ${mods(total)} ${staying === 1 ? "comes" : "come"} along.`}
-        {report.also_adds.length > 0 && ` They also need ${report.also_adds.join(", ")}.`}
+        {report.also_adds.length > 0 &&
+          ` They also need ${report.also_adds.join(", ")}.`}
       </p>
       {older && (
         <p className="world-warning">
-          Minecraft {report.minecraft} is older than {pack.minecraft}. Worlds can break when they
-          move to an older version.
+          Minecraft {report.minecraft} is older than {pack.minecraft}. Worlds
+          can break when they move to an older version.
         </p>
       )}
       <div className="fates">
         <Mods mods={out} ports={ports} onPort={props.onPort} />
         <Mods mods={of("not_needed")} ports={ports} onPort={props.onPort} />
         <Mods mods={look} />
+        <Mods mods={report.packs.filter((m) => m.fate !== "works")} />
         {works.length > 0 && (
           <details open={out.length + look.length === 0}>
             <summary>{mods(works.length)} without problems</summary>
@@ -360,16 +432,162 @@ function Report(props: {
           </details>
         )}
       </div>
+      <TestStart test={test} fixes={fixes} onFixes={setFixes} />
       <div className="buttons">
         <button className="quiet" onClick={props.onBack}>
           Back
         </button>
-        <button onClick={() => setStep("change")}>Change this pack</button>
-        <button className="primary" onClick={() => setStep("copy")}>
+        <button onClick={() => setStep("change")} disabled={!!test.job}>
+          Change this pack
+        </button>
+        <button
+          className="primary"
+          onClick={() => setStep("copy")}
+          disabled={!!test.job}
+        >
           Make a copy
         </button>
       </div>
     </>
+  );
+}
+
+const TEST = "test start";
+
+/** Starting the game on a copy, which finds what no mod says about itself. */
+function useTestStart(pack: Pack, report: api.MoveReport) {
+  const [can, setCan] = useState<boolean | null>(null);
+  const [said, setSaid] = useState("");
+  const [found, setFound] = useState<api.TestReport | null>(null);
+  const [error, setError] = useState("");
+  const job = useJob(TEST, pack.id);
+  const running = useRef(0);
+  useEffect(() => {
+    api.canTestStart().then(setCan, () => setCan(false));
+    return () => downloads.cancel(running.current);
+  }, []);
+
+  function start() {
+    setError("");
+    setSaid("Getting ready");
+    setFound(null);
+    running.current = downloads.run({
+      label: `Test start of ${pack.name}`,
+      pack,
+      check: true,
+      hide: "after",
+      key: TEST,
+      work: (onStep) => api.testMove(pack.id, report, setSaid, onStep),
+      done: setFound,
+      failed: (e) => setError(String(e)),
+    });
+  }
+
+  const cancel = () => downloads.cancel(running.current);
+  return { can, said, found, error, job, start, cancel };
+}
+
+function TestStart(props: {
+  test: ReturnType<typeof useTestStart>;
+  fixes: boolean;
+  onFixes: (fixes: boolean) => void;
+}) {
+  const { can, said, found, error, job, start, cancel } = props.test;
+  if (can === null) return null;
+  if (!can) {
+    return (
+      <p className="test-start">
+        Sign in to Minecraft to also try the change with a test start.
+      </p>
+    );
+  }
+  const downloading =
+    job?.step && job.step.done < job.step.total ? job.step : null;
+  return (
+    <div className="test-start" data-keep={job ? true : undefined}>
+      {error && (
+        <p className="error" role="alert">
+          <Problem text={error} />
+        </p>
+      )}
+      {job ? (
+        <>
+          <Progress label={waitingFor(job) ?? said} step={downloading} />
+          <button className="quiet" onClick={cancel}>
+            Stop the test
+          </button>
+        </>
+      ) : found ? (
+        <TestResult found={found} fixes={props.fixes} onFixes={props.onFixes} />
+      ) : (
+        <>
+          <p>
+            A test start runs the game on a copy, out of sight. It finds clashes
+            that no mod tells about, and settings the new versions can't read.
+          </p>
+          <button onClick={start}>Test start</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TestResult(props: {
+  found: api.TestReport;
+  fixes: boolean;
+  onFixes: (fixes: boolean) => void;
+}) {
+  const { found } = props;
+  if (found.outcome === "starts") {
+    return (
+      <p className="verdict">
+        <Status kind="safe" text="Test passed" /> The game got to the main menu.
+      </p>
+    );
+  }
+  if (found.outcome === "starts_with_changes") {
+    return (
+      <div className="test-found">
+        <p className="verdict">
+          <Status kind="careful" text="Needs changes" /> The game crashed at
+          first. With these changes it gets to the main menu.
+        </p>
+        <ul>
+          {found.off.map((title) => (
+            <li key={title}>
+              Switch off <b>{title}</b>
+            </li>
+          ))}
+          {found.settings.map((file) => (
+            <li key={file}>
+              Start over with <b>{file}</b>
+            </li>
+          ))}
+        </ul>
+        <label className="with-worlds">
+          <input
+            type="checkbox"
+            checked={props.fixes}
+            onChange={(e) => props.onFixes(e.target.checked)}
+          />
+          <span>Make these changes too</span>
+        </label>
+      </div>
+    );
+  }
+  return (
+    <div className="test-found">
+      <p className="verdict">
+        <Status
+          kind="bad"
+          text={found.outcome === "unclear" ? "Unclear" : "Still crashes"}
+        />{" "}
+        {found.outcome === "unclear"
+          ? "The game didn't finish loading."
+          : "The game crashes, and Packyard found nothing that helps."}
+      </p>
+      {found.details && <pre>{found.details}</pre>}
+    </div>
   );
 }
 
@@ -391,7 +609,9 @@ function usePorts(pack: Pack, report: api.MoveReport) {
         if (!wanted) return;
         if (!missing) continue;
         // Without an answer there is nothing to offer, and the rest still works.
-        const ports = await api.findPorts(pack.id, report, missing).catch(() => []);
+        const ports = await api
+          .findPorts(pack.id, report, missing)
+          .catch(() => []);
         if (wanted) setFound((before) => ({ ...before, [missing]: ports }));
       }
     }
@@ -419,7 +639,13 @@ function Mods(props: {
           <div className="what">
             <strong>{m.title}</strong>
             {m.to !== null && (
-              <span>{m.from === m.to ? "Same file" : m.from ? `${m.from} to ${m.to}` : m.to}</span>
+              <span>
+                {m.from === m.to
+                  ? "Same file"
+                  : m.from
+                    ? `${m.from} to ${m.to}`
+                    : m.to}
+              </span>
             )}
             {m.reasons.map((reason) => (
               <span className="reason" key={reason}>
@@ -430,17 +656,22 @@ function Mods(props: {
           <Status {...verdicts[m.fate]} />
           {m.missing && ports && (
             <div className="ports">
-              {!ports[m.missing] && <span>Looking for a community version…</span>}
+              {!ports[m.missing] && (
+                <span>Looking for a community version…</span>
+              )}
               {ports[m.missing]?.map((port) => (
                 <div key={port.id}>
                   <Icon url={port.icon_url} title={port.title} />
                   <div className="what">
                     <strong>{port.title}</strong>
                     <span>
-                      Community version by {port.author} · {count.format(port.downloads)} downloads
+                      Community version by {port.author} ·{" "}
+                      {count.format(port.downloads)} downloads
                     </span>
                   </div>
-                  <button onClick={() => onPort?.(m.missing!, port.id)}>Use this</button>
+                  <button onClick={() => onPort?.(m.missing!, port.id)}>
+                    Use this
+                  </button>
                 </div>
               ))}
             </div>

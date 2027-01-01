@@ -21,6 +21,7 @@ use crate::{
 };
 
 mod direct;
+mod hidden;
 mod recipe;
 mod versions;
 
@@ -87,6 +88,17 @@ impl Launcher {
         }
     }
 
+    /// For tests, which keep the game's files somewhere else.
+    #[cfg(test)]
+    pub fn with_java_at(folder: PathBuf, java: Option<PathBuf>) -> Self {
+        let runtime = folder.join("runtime");
+        Self {
+            java: [Some(runtime), java].into_iter().flatten().collect(),
+            folder,
+            installed: false,
+        }
+    }
+
     #[cfg(test)]
     pub fn with_java(folder: PathBuf, java: Option<PathBuf>) -> Self {
         Self {
@@ -94,6 +106,16 @@ impl Launcher {
             java: java.into_iter().collect(),
             installed: true,
         }
+    }
+
+    /// Whether someone signed in to the official launcher on this PC, which a
+    /// test start asks for.
+    pub fn has_account(&self) -> bool {
+        const FILES: [&str; 2] = [
+            "launcher_accounts.json",
+            "launcher_accounts_microsoft_store.json",
+        ];
+        FILES.iter().any(|file| self.folder.join(file).is_file())
     }
 
     /// Adds the pack to the launcher, or updates it if it is already there, and

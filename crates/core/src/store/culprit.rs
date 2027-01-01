@@ -48,7 +48,7 @@ pub(super) const SAME_CRASH_SECONDS: u64 = 60;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SearchedMod {
     /// Its name in the mods folder.
-    file: String,
+    pub(super) file: String,
     pub title: String,
     pub icon_url: Option<String>,
 }
@@ -344,7 +344,7 @@ impl State {
 
 /// Every mod in the folder that is on, and which others each of them needs. Also
 /// the ones that were put there by hand.
-fn active_mods(pack: &Pack, game: &Path) -> Result<(Vec<SearchedMod>, Vec<Vec<usize>>)> {
+pub(super) fn active_mods(pack: &Pack, game: &Path) -> Result<(Vec<SearchedMod>, Vec<Vec<usize>>)> {
     let mut files = files_in(&game.join(MODS))?;
     files.retain(|(name, _)| name.to_lowercase().ends_with(".jar"));
     files.sort();
@@ -579,7 +579,7 @@ fn shift(from: &Path, to: &Path) -> Result<()> {
     fs::rename(from, to).map_err(in_use)
 }
 
-fn copy_folder(from: &Path, to: &Path) -> Result<()> {
+pub(super) fn copy_folder(from: &Path, to: &Path) -> Result<()> {
     step()?;
     fs::create_dir_all(to)?;
     step()?;

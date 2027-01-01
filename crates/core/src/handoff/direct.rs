@@ -18,6 +18,7 @@ use zip::ZipArchive;
 
 use super::{
     Launcher,
+    hidden::Hidden,
     recipe::{self, Part, Recipe, Remote, SIZED},
     versions::make_folder,
 };
@@ -99,6 +100,25 @@ impl Launcher {
             let _ = graphics::use_fast(std::slice::from_ref(&ready.java), false);
         }
         run(&ready, game).await
+    }
+
+    /// Gets everything and starts the game where nobody sees it, as a test. It is
+    /// ended when the returned value is dropped.
+    pub(crate) async fn start_unseen(
+        &self,
+        api: &Api,
+        pack: &Pack,
+        game: &Path,
+        options: &LaunchOptions,
+        report: Report<'_>,
+    ) -> Result<Hidden> {
+        options.check()?;
+        // Nothing is played with it, so nobody has to be signed in.
+        let player = Session::stand_in("Packyard", "0");
+        let ready = self
+            .prepare(api, pack, game, options, &player, None, report)
+            .await?;
+        Hidden::start(&ready.java, &ready.arguments, game)
     }
 
     #[expect(clippy::too_many_arguments)]

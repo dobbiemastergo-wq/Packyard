@@ -70,6 +70,7 @@ mod speed;
 mod starting;
 mod storage;
 mod switching;
+mod test_start;
 mod trying;
 mod updates;
 mod waypoints;
@@ -131,6 +132,7 @@ pub use starting::Started;
 pub(crate) use storage::folder_size;
 pub use storage::{StoredBackup, StoredPack};
 pub use switching::Switched;
+pub use test_start::{TestOutcome, TestReport};
 pub use trying::Trial;
 pub(crate) use updates::CACHE;
 pub use updates::{

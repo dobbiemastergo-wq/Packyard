@@ -58,6 +58,8 @@ const PANELS = [
   ".removal",
   ".instead",
   ".verdict",
+  ".test-start",
+  ".test-found",
   ".shader-help",
   ".versions-for",
   ".trials",

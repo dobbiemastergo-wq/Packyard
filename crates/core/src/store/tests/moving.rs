@@ -146,7 +146,7 @@ impl Shop {
 
     fn go(&self) -> Result<Applied> {
         let store = &self.w.store;
-        store.move_pack(&self.pack.id, NEW, Loader::Fabric)
+        store.move_pack(&self.pack.id, NEW, Loader::Fabric, true)
     }
 
     fn mods(&self, pack: &Pack) -> Vec<String> {
@@ -241,8 +241,14 @@ async fn makes_a_changed_copy() {
     );
     write_pack(&folder, &s.pack).unwrap();
     let copy = |worlds| {
-        s.w.store
-            .move_copy(&s.pack.id, (NEW, Loader::Fabric), " Newer ", worlds, &quiet)
+        s.w.store.move_copy(
+            &s.pack.id,
+            (NEW, Loader::Fabric),
+            " Newer ",
+            worlds,
+            true,
+            &quiet,
+        )
     };
     s.check().await;
     let with = copy(true).await.unwrap();
@@ -354,7 +360,7 @@ async fn keeps_mods_that_are_switched_off_that_way() {
 async fn refuses_an_outdated_check() {
     let s = three_mods().await;
     s.check().await;
-    let other = s.w.store.move_pack(&s.pack.id, NEW, Loader::Quilt);
+    let other = s.w.store.move_pack(&s.pack.id, NEW, Loader::Quilt, true);
     assert!(other.is_err(), "the check was for something else");
     s.write("mods/late.jar", b"");
     let error = s.go().unwrap_err().to_string();
@@ -399,7 +405,7 @@ async fn live_move_a_pack() {
         println!("{report:#?}");
         let sodium = report.mods.iter().find(|m| m.title == "Sodium").unwrap();
         assert!(sodium.to.is_some());
-        let moved = store.move_pack(&pack.id, minecraft, loader).unwrap();
+        let moved = store.move_pack(&pack.id, minecraft, loader, true).unwrap();
         assert_eq!(
             (moved.pack.minecraft.as_str(), moved.pack.loader),
             (minecraft, loader)
@@ -434,7 +440,9 @@ async fn changes_only_the_loader_version() {
         .await;
     let report = check(Some("0.15.0")).await.unwrap();
     assert_eq!(report.loader_version, "0.15.0");
-    let moved = w.store.move_pack(&pack.id, &pack.minecraft, Loader::Fabric);
+    let moved = w
+        .store
+        .move_pack(&pack.id, &pack.minecraft, Loader::Fabric, true);
     assert_eq!(moved.unwrap().pack.loader_version, "0.15.0");
 }
 
@@ -467,4 +475,154 @@ async fn puts_a_chosen_community_version_in_place_of_a_mod_without_one() {
     let moved = s.go().unwrap();
     assert_eq!(s.mods(&s.pack), ["port-2.jar"]);
     assert_eq!(moved.pack.stand_ins, chosen);
+}
+
+/// Puts a resource pack or shader in the pack that `sell` published last.
+async fn have_other(s: &mut Shop, folder: &str) {
+    s.have(false).await;
+    let from = s.w.file(&s.pack, &s.pack.files.last().unwrap().path);
+    let file_name = from.file_name().unwrap().to_string_lossy().into_owned();
+    let path = format!("{folder}/{file_name}");
+    s.pack.files.last_mut().unwrap().path = path.clone();
+    let to = s.w.file(&s.pack, &path);
+    fs::create_dir_all(to.parent().unwrap()).unwrap();
+    fs::rename(from, to).unwrap();
+    write_pack(&s.w.store.folder(&s.pack.id).unwrap(), &s.pack).unwrap();
+}
+
+/// The version that was published last is a resource pack, not a mod.
+fn as_resource_pack(s: &mut Shop) {
+    let version = s.versions.last_mut().unwrap();
+    version.2["loaders"] = json!(["minecraft"]);
+}
+
+#[tokio::test]
+async fn brings_resource_packs_up_to_date_under_the_same_name() {
+    let mut s = Shop::new().await;
+    s.sell("b", &[OLD], on(OLD), json!([])).await;
+    as_resource_pack(&mut s);
+    have_other(&mut s, "resourcepacks").await;
+    s.sell("c", &[OLD], on(OLD), json!([])).await;
+    as_resource_pack(&mut s);
+    have_other(&mut s, "resourcepacks").await;
+    s.sell("b", &[NEW], on(NEW), json!([])).await;
+    as_resource_pack(&mut s);
+    s.open().await;
+    let before = s.pack.clone();
+
+    let report = s.check().await;
+    let packs: Vec<_> = report
+        .packs
+        .iter()
+        .map(|p| (p.title.as_str(), p.fate))
+        .collect();
+    assert_eq!(packs, [("B", Fate::Works), ("C", Fate::NeedsALook)]);
+    assert_eq!(report.packs[0].to.as_deref(), Some("3.0"));
+    assert!(report.packs[1].reasons[0].contains("no version for Minecraft 1.21.4"));
+
+    let moved = s.go().unwrap();
+    assert_eq!(moved.pack.files[0].path, before.files[0].path, "same name");
+    assert_eq!(moved.pack.files[0].version_number.as_deref(), Some("3.0"));
+    let now = fs::read(s.w.file(&s.pack, &before.files[0].path)).unwrap();
+    assert_eq!(super::updates::sha(&now), moved.pack.files[0].sha512);
+
+    s.w.store
+        .restore(&s.pack.id, &moved.backup.id, true)
+        .unwrap();
+    let back = fs::read(s.w.file(&s.pack, &before.files[0].path)).unwrap();
+    assert_eq!(super::updates::sha(&back), before.files[0].sha512);
+}
+
+/// A check, and then what a test start would have found.
+async fn checked_with_fixes() -> Shop {
+    let s = three_mods().await;
+    s.check().await;
+    let store = &s.w.store;
+    let folder = store.folder(&s.pack.id).unwrap();
+    let (mut plan, cache) = store
+        .move_plan(&s.pack.id, &folder, NEW, Loader::Fabric)
+        .unwrap();
+    plan.off = vec!["mods/b-2.jar".into()];
+    // Only settings can be reset, whatever the list says.
+    plan.reset = vec!["config/a.txt".into(), "saves/Home/level.dat".into()];
+    store.keep_fixes(&cache, &plan).unwrap();
+    s
+}
+
+#[tokio::test]
+async fn makes_the_changes_that_a_test_start_found() {
+    let s = checked_with_fixes().await;
+    let moved = s.go().unwrap();
+    assert_eq!(s.mods(&s.pack), ["a-4.jar", "b-2.jar.disabled"]);
+    assert!(
+        moved
+            .pack
+            .files
+            .iter()
+            .any(|f| f.path == "mods/b-2.jar.disabled")
+    );
+    assert!(!s.w.file(&s.pack, "config/a.txt").exists());
+    assert!(s.w.file(&s.pack, "saves/Home/level.dat").exists());
+
+    s.w.store
+        .restore(&s.pack.id, &moved.backup.id, true)
+        .unwrap();
+    assert_eq!(
+        fs::read(s.w.file(&s.pack, "config/a.txt")).unwrap(),
+        b"mine"
+    );
+    assert_eq!(s.mods(&s.pack), ["a-1.jar", "b-2.jar", "c-3.jar"]);
+}
+
+#[tokio::test]
+async fn leaves_out_what_a_test_start_found_if_asked() {
+    let s = checked_with_fixes().await;
+    s.w.store
+        .move_pack(&s.pack.id, NEW, Loader::Fabric, false)
+        .unwrap();
+    assert_eq!(s.mods(&s.pack), ["a-4.jar", "b-2.jar"]);
+    assert!(s.w.file(&s.pack, "config/a.txt").exists());
+}
+
+#[tokio::test]
+async fn makes_those_changes_in_a_copy_and_leaves_the_pack_alone() {
+    let s = checked_with_fixes().await;
+    let copy =
+        s.w.store
+            .move_copy(
+                &s.pack.id,
+                (NEW, Loader::Fabric),
+                "Copy",
+                true,
+                true,
+                &quiet,
+            )
+            .await
+            .unwrap();
+    assert_eq!(s.mods(&copy), ["a-4.jar", "b-2.jar.disabled"]);
+    assert!(!s.w.file(&copy, "config/a.txt").exists());
+    assert_eq!(s.mods(&s.pack), ["a-1.jar", "b-2.jar", "c-3.jar"]);
+    assert!(s.w.file(&s.pack, "config/a.txt").exists());
+}
+
+#[tokio::test]
+async fn a_download_that_fails_halfway_changes_nothing() {
+    let s = three_mods().await;
+    // The new version of A can't be had any more.
+    let refuse = Mock::given(path("/files/a-4.jar"))
+        .respond_with(ResponseTemplate::new(404))
+        .with_priority(1);
+    refuse.mount(&s.w.server).await;
+    let check = s.w.store.check_move(
+        &s.w.api,
+        &s.pack.id,
+        (NEW, Loader::Fabric),
+        None,
+        Default::default(),
+        &quiet,
+    );
+    assert!(check.await.is_err());
+    assert_eq!(s.mods(&s.pack), ["a-1.jar", "b-2.jar", "c-3.jar"]);
+    assert_eq!(s.w.store.get(&s.pack.id).unwrap(), s.pack);
+    assert!(s.go().is_err(), "there is nothing to apply");
 }

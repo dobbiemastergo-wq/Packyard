@@ -145,9 +145,9 @@ pub use store::{
     Risk, RuleChange, RunState, Schematic, Screenshot, Search, SearchStep, SearchedMod, SeedWorld,
     Server, SettingsCopy, ShaderMod, ShareCode, SharedPack, SharingChoices, SharingReport, SlowMod,
     Snapshot, Sorted, Source, SpeedRun, StandIns, Standing, StartFrom, Started, Store,
-    StoredBackup, StoredPack, Suggestion, Suspect, Switched, Trial, Unchecked, Update,
-    UpdateReport, Waiting, Waypoint, WholeApplied, WholeChoices, WholeReport, Working, WorldBackup,
-    WorldChanges, WorldDetails, WorldInfo, WorldRule, WorldTile,
+    StoredBackup, StoredPack, Suggestion, Suspect, Switched, TestOutcome, TestReport, Trial,
+    Unchecked, Update, UpdateReport, Waiting, Waypoint, WholeApplied, WholeChoices, WholeReport,
+    Working, WorldBackup, WorldChanges, WorldDetails, WorldInfo, WorldRule, WorldTile,
 };
 
 /// Called with (files finished, files in total) while downloads run.
