@@ -26,3 +26,11 @@ async function showRelease() {
 }
 
 showRelease().catch(() => {}); // Without an answer, the page works as it is.
+
+// The clip plays by itself, except for who wants no animations. They can still press play.
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  for (const video of document.querySelectorAll("video")) {
+    video.muted = true;
+    video.play().catch(() => {}); // The browser may say no, and then the picture stays.
+  }
+}
