@@ -15,7 +15,9 @@ import { decode, encode, importImage } from "./png";
 import { forgetStills, SkinPicture, SkinView, usePixels } from "./SkinView";
 import { Capes } from "./Capes";
 import { UseSkin } from "./UseSkin";
+import { addWorn } from "./keepWorn";
 import { useWear, type Wear } from "./useWear";
+import { useWorn } from "./useWorn";
 import "./skins.css";
 
 type Open = "new" | "ready" | "player" | "use" | "delete" | null;
@@ -37,6 +39,8 @@ export default function SkinsPage(props: {
     api.listSkins().then(
       (list) => {
         setSkins(list.skins);
+        // A skin that is added by itself must not change which one is shown.
+        setChosenId(list.skins[0]?.id ?? null);
         if (list.unreadable.length) {
           onError(
             `${list.unreadable.length} skin(s) couldn't be read and aren't shown. Their files are still on your PC.`,
@@ -55,14 +59,16 @@ export default function SkinsPage(props: {
     setSkins((all) => [...(all ?? []).filter((s) => s.id !== skin.id), skin].sort(byName));
   }, []);
 
-  const wear = useWear({
-    ...props,
-    onKept(skin) {
-      // Without this, the first of the list could become another one.
-      setChosenId((id) => id ?? chosen?.id ?? null);
-      put(skin);
-    },
-  });
+  const wear = useWear({ ...props, onKept: put });
+  const { account } = wear;
+  const worn = useWorn(account, skins);
+  const ready = skins !== null;
+  useEffect(() => {
+    if (!account || !ready) return;
+    // Without internet it is added another time.
+    addWorn(account).then((skin) => skin && put(skin), () => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account?.id, ready, put]);
 
   const chosen = skins?.find((s) => s.id === chosenId) ?? skins?.[0];
 
@@ -189,6 +195,12 @@ export default function SkinsPage(props: {
                 >
                   <SkinPicture skin={skin} onError={onError} />
                   <strong>{skin.name}</strong>
+                  {worn.includes(skin.id) && (
+                    <span className="wearing">
+                      <Glyph name="check" />
+                      Wearing
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -197,6 +209,7 @@ export default function SkinsPage(props: {
             key={chosen.id}
             skin={chosen}
             wear={wear}
+            worn={worn.includes(chosen.id)}
             onError={onError}
             onSaveFile={() => void saveFile(chosen)}
             onRename={(name) => save(chosen.id, name, chosen.arms, chosen.png)}
@@ -265,6 +278,7 @@ export default function SkinsPage(props: {
 function Details(props: {
   skin: api.Skin;
   wear: Wear;
+  worn: boolean;
   onError: (error: unknown) => void;
   onSaveFile: () => void;
   onRename: (name: string) => Promise<boolean>;
@@ -308,10 +322,10 @@ function Details(props: {
         {wear.account ? (
           <button
             className="primary"
-            disabled={wear.busy}
+            disabled={wear.busy || props.worn}
             onClick={() => void wear.put(skin.name, skin.png, skin.arms)}
           >
-            {wear.busy ? "Putting it on…" : "Wear it"}
+            {wear.busy ? "Putting it on…" : props.worn ? "Wearing it" : "Wear it"}
           </button>
         ) : (
           <button className="primary" onClick={props.onUse}>

@@ -545,7 +545,7 @@ input.colour-hue {
 
   dialog[open] { animation: open 0.25s var(--glide) backwards; }
   dialog[open]::backdrop { animation: fade 0.25s ease-out backwards; }
-  .badge, .new-dot { animation: pop 0.35s var(--spring) backwards; }
+  .badge, .new-dot, .wearing { animation: pop 0.35s var(--spring) backwards; }
 
   /* Closing a window: ./motion.ts leaves a copy of it, and does the same for panels. */
   .leaving { pointer-events: none; }
