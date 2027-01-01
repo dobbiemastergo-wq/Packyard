@@ -36,9 +36,10 @@ pub fn ending(log: &str) -> Ending {
     }
 }
 
-/// The sound engine starts at the end of loading, just before the main menu.
+/// The sound engine starts at the end of loading, just before the main menu. On a
+/// PC with no working sound device the game says it turns sound off instead.
 pub fn reached_menu(log: &str) -> bool {
-    log.contains("Sound engine started")
+    log.contains("Sound engine started") || log.contains("Turning off sounds & music")
 }
 
 /// A mod that a crash points at.
@@ -377,6 +378,9 @@ mod tests {
             Ending::Started
         );
         assert_eq!(ending("Loading 80 mods"), Ending::Unclear);
+        let silent =
+            "[Render thread/ERROR]: Error starting SoundSystem. Turning off sounds & music";
+        assert_eq!(ending(silent), Ending::Started);
         let early = "Error!\nnet.fabricmc.loader.impl.FormattedException: Failed to parse x.json";
         assert_eq!(ending(early), Ending::Crashed);
         let crash = "Sound engine started\n#@!@# Game crashed! Crash report saved to: #@!@# x";
