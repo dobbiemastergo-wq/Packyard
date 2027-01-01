@@ -13,7 +13,7 @@ use walkdir::WalkDir;
 use crate::{Api, Error, Result, minecraft::release_of, paths::safe_relative};
 
 /// Most of its files are small.
-const PARALLEL_DOWNLOADS: usize = 12;
+const PARALLEL_DOWNLOADS: usize = 24;
 
 /// Where installers of Java put it, inside Program Files.
 const MAKERS: [&str; 6] = [

@@ -26,7 +26,7 @@ use crate::{
     paths::{safe_file_name, safe_relative},
 };
 
-const PARALLEL_DOWNLOADS: usize = 6;
+const PARALLEL_DOWNLOADS: usize = 16;
 /// Says that an install got to the end, and for which version.
 const MARKER: &str = "modwright-installed";
 
@@ -145,7 +145,7 @@ impl Api {
         } else {
             url.replacen("http://", "https://", 1)
         };
-        let body = self.fetch(self.http.get(url)).await?;
+        let body = self.fetch(self.files.get(url)).await?;
         if !hex::encode(Sha1::digest(&body)).eq_ignore_ascii_case(sha1) {
             return Err(Error::msg("A file was damaged on the way. Try again."));
         }

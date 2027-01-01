@@ -179,7 +179,7 @@ pub struct Api {
     pub(crate) http: reqwest::Client,
     /// For downloads. HTTP/2 would put them all in one connection, which is a lot
     /// slower than one connection for each.
-    files: reqwest::Client,
+    pub(crate) files: reqwest::Client,
     pub(crate) endpoints: Endpoints,
     /// Files that are already on this PC, by their SHA-512.
     local: Arc<HashMap<String, PathBuf>>,
