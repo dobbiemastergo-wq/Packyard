@@ -22,7 +22,9 @@ You need 64-bit Windows 10 or 11, Minecraft: Java Edition, and the official Mine
 2. Make a pack, find one on Modrinth, or import the ones you have.
 3. Press **Play**. The Minecraft Launcher opens with your pack selected. Press Play there too.
 
-Packyard has no sign-in of its own and never asks for your Minecraft account. You sign in in the official launcher, and you need to own the game.
+You need to own the game.
+
+**Signing in is optional, and new in the version after 0.9.1.** Press **Sign in** at the top of Packyard and log in on Microsoft's own page, so Packyard never sees your password. Play then starts the game right away, without the Minecraft Launcher, and you can put skins and capes on your account. Without signing in, you play as in the steps above. [What happens with your sign-in](https://dobbiemastergo-wq.github.io/Packyard/privacy.html#sign-in)
 
 Packyard is new. It backs up your packs and worlds before it updates them, but keep your own copy of a world you would hate to lose.
 
@@ -194,7 +196,7 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 
 **Looks**
 - Normal, large or larger text, and a window that opens where you left it.
-- A skin library with ready-made skins, a 3D preview and a built-in editor. You add the finished skin in the official launcher.
+- A skin library with ready-made skins, a 3D preview and a built-in editor. You add the finished skin in the official launcher. From the version after 0.9.1, if you're signed in, you can put it on with one click and change your cape.
 - 38 drawn landscapes for your packs, or your own picture.
 
 Packyard is only a launcher. In-game features such as a HUD come from the mods you install.
