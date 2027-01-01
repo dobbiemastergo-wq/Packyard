@@ -148,9 +148,10 @@ export function Library(props: {
   if (!featured) {
     return (
       <>
-        <NewPacks />
-        <section className="feature">
-          <Landscape look={looks[0]} seed="first pack" />
+        <section className="hero">
+          <div className="hero-art">
+            <Landscape look={looks[0]} seed="first pack" />
+          </div>
           <div className="feature-body">
             <div>
               <h1>No packs yet</h1>
@@ -159,17 +160,18 @@ export function Library(props: {
             {buttons}
           </div>
         </section>
+        <NewPacks />
       </>
     );
   }
 
-  // One pack is the big card itself, so the heading goes above it: these are your packs.
+  // One pack is the banner itself, which then says that it is yours.
   const alone = packs.length === 1;
   const heading = (
     <div className="heading">
       <div>
         <h2>Your packs</h2>
-        {!alone && total >= 60 && <p className="total-time">Played for {duration(total)} in total</p>}
+        {total >= 60 && <p className="total-time">Played for {duration(total)} in total</p>}
       </div>
       {buttons}
     </div>
@@ -177,11 +179,13 @@ export function Library(props: {
 
   return (
     <>
-      {alone && heading}
-      <section className="feature slim" data-pack={featured.id}>
-        <Cover id={featured.id} />
+      <section className="hero" data-pack={featured.id}>
+        <div className="hero-art">
+          <Cover id={featured.id} />
+        </div>
         <div className="feature-body">
           <div>
+            {alone && <h2>Your pack</h2>}
             <h1>{featured.name}</h1>
             <p>
               {describe(featured)}
@@ -203,7 +207,12 @@ export function Library(props: {
         onOpen={() => props.onOpen(featured.id)}
         onError={onError}
       />
-      {alone && <NewPacks />}
+      {alone && (
+        <>
+          <div className="heading">{buttons}</div>
+          <NewPacks />
+        </>
+      )}
       {/* What is above the packs, and their groups, would otherwise move them after they show. */}
       {found && places && (
         <>

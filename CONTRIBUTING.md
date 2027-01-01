@@ -28,7 +28,7 @@ Colours come from [src/styles.css](src/styles.css), never from a page itself, so
 
 Sizes come from there too, so that every page looks like the same app:
 
-- Text is `--small`, `--body`, `--strong`, `--title` or `--large`.
+- Text is `--small`, `--body`, `--strong`, `--title` or `--large`. Only the pack's name at the top of the home page is `--huge`.
 - Corners are `--round-s` for marks, `--round` for controls, `--round-m` for rows and cards, and `--round-l` for panels and dialogs.
 - Panels, cards and rows have a thin `--edge` around them. Fields and choices have a `--line`.
 - One button on a page is `primary`: what someone most likely came to do. Others are plain, or `quiet` when they are rarely needed.
