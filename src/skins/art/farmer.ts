@@ -1,0 +1,93 @@
+import type { Art } from "./paint";
+
+/** A wide straw hat, a red checked shirt, patched overalls and muddy boots. */
+export const farmer: Art = {
+  materials: {
+    lip: { colour: "#63302a", grain: 0, lean: 2 },
+    skin: { colour: "#95603f", grain: 0.08, lean: 2 },
+    hair: { colour: "#33211c", grain: 0.7, lean: 3 },
+    eye: { colour: "#3f2416", grain: 0 },
+    white: { colour: "#f4efe8", grain: 0 },
+    straw: { colour: "#e2b955", grain: 0.9, lean: 3 },
+    band: { colour: "#b5442f", grain: 0.4 },
+    shirt: { colour: "#c4483a", grain: 0.5 },
+    cream: { colour: "#e9dcc0", grain: 0.4 },
+    denim: { colour: "#3f6596" },
+    brass: { colour: "#dcae45", grain: 0.2, lean: 3 },
+    boot: { colour: "#5c3a24" },
+    patch: { colour: "#8a9a52" },
+    wheat: { colour: "#f0cf6a", grain: 0.3, lean: 3 },
+  },
+  inks: {
+    s: ["skin"], S: ["skin", 0.8], d: ["skin", -0.8], D: ["skin", -1.5], m: ["lip"], k: ["skin", 0.4],
+    h: ["hair"], H: ["hair", 1], j: ["hair", -1],
+    e: ["eye"], w: ["white"],
+    y: ["straw"], Y: ["straw", 1], o: ["straw", -1], O: ["straw", -2],
+    r: ["band"], R: ["band", -1],
+    c: ["shirt"], C: ["shirt", 0.9], x: ["shirt", -1], X: ["shirt", -2],
+    a: ["cream"], A: ["cream", -1],
+    n: ["denim"], N: ["denim", 0.9], v: ["denim", -1], V: ["denim", -2],
+    g: ["brass", 0.5],
+    b: ["boot"], B: ["boot", 1], z: ["boot", -1],
+    p: ["patch"], q: ["wheat"],
+  },
+  head: {
+    front: "jjjjjjjj jhhhhhhj hssssssh sjjssjjs swessews skdSSdks ssmaamss dsssssSd",
+    side: "jjjjjjjj jhhhhhhh jjhhhhDD jjhhhhhs jjhhhsds jjjhhsss jjjhssSs jjddssss",
+    back: "jjjjjjjj jhhhhhhj hhHhhHhh hhhhhhhh jhhHhhhj jhhhhhhj jjjhhjjj ddddddds",
+    top: "hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh",
+    bottom: "dddddddd dddddddd dddddddd dddddddd ssssssss ssssssss ssssssss ssssssss",
+  },
+  body: {
+    front: "xcassacx cNcaacNc xNcccxNx cNxxxxNc cgnnnngc cnvvvvnc xnvNNvnx xnvvvvnx nnnnnnnn vnnnvnnv nnnvvnnn nnvvvvnn",
+    side: "cccc cxcc cccc xxxx cccc cccc nnnn nnnn vvvv nnnn nnnn nnnn",
+    back: "xccccccx cNcccNcc xcNxxNcx xccNNccx cccNNccc xcNccNcx nnnnnnnn nnnnnnnn vvvvvvvv nVVnnVVn nVVnnVVn nnnvvnnn",
+    top: "cNccccNc cNccccNc cNccccNc cNccccNc",
+    bottom: "vvvvvvvv vvvvvvvv vvvvvvvv vvvvvvvv",
+  },
+  arm: {
+    front: "CCcc cxcc XXXX cxcc CCCC xccx Ssss ssSs Ssss ssss kSks dsds",
+    side: "CCCc cxcc XXXX ccxc CCCC xxxx SSss ssSs ssSs ssss ksks dsds",
+    back: "ccCc ccxc XXXX cxcc CCCC xcxx ssss ssss ssss ssss ssss dddd",
+    top: "cCCc CCCc cCXc cccc",
+    bottom: "dddd dsds dsds dddd",
+  },
+  leg: {
+    front: "nNnv nNNv nNnv nnNv vNnv NNNN nNnv nnnv BBBB bbBb zBBz zzzz",
+    side: "vnnn vnNn vnnn vnnn vvnn NNNN vnnn vnnn BBBB bbbb bbbB zzzz",
+    back: "vnnv vnnv vnnv vnnv vvvv nnnn vnnv vnnv bbbb bbbb zbbz zzzz",
+    top: "nnnn nnnn nnnn nnnn",
+    bottom: "zzzz zbbz zbbz zzzz",
+  },
+  leftLeg: {
+    front: "nNnv nNNv nNnv nppv vppv NNNN nNnv nnnv BBBB bBbb zBBz zzzz",
+    side: "vnnn vnNn vnnn vnnn vvnn NNNN vnnn vnnn BBBB bbbb bbbB zzzz",
+    inside: "nnnv nNnv nnnv nnnv nnvv NNNN nnnv nnnv BBBB bbbb Bbbb zzzz",
+    back: "vnnv vnnv vnnv vnnv vvvv nnnn vnnv vnnv bbbb bbbb zbbz zzzz",
+    top: "nnnn nnnn nnnn nnnn",
+    bottom: "zzzz zbbz zbbz zzzz",
+  },
+  over: {
+    head: {
+      front: "oyyYYyyo rrrrrrrr OOOOOOOO ........ ........ ........ ........ ........",
+      side: "oyyYYyyo rrrrrrrr OOOOOOOO ........ ........ ........ ........ ........",
+      back: "oyyYYyyo rrrRRrrr OOORROOO ...rR... ...r.R.. ........ ........ ........",
+      top: "oooooooo oyyyyyyo oyYYYYyo oyYooYyo oyYooYyo oyYYYYyo oyyyyyyo oooooooo",
+    },
+    body: {
+      front: ".a....a. ..a..a.. ........ ........ .g....g. ........ ........ ..q..... ..q..... ........ ........ ........",
+      side: ".... .... .... .... .... .... .... .... vgvv .... .... ....",
+      back: "aaaaaaaa ........ ........ ........ ........ ........ ........ ........ ........ ........ ........ ........",
+    },
+    arm: {
+      front: ".... .... .... .... CCCC xxxx .... .... .... .... .... ....",
+      side: ".... .... .... .... CCCC xxxx .... .... .... .... .... ....",
+      back: ".... .... .... .... CCCC xxxx .... .... .... .... .... ....",
+    },
+    leg: {
+      front: ".... .... .... .... .... .... .... .... BBBB .... .... ....",
+      side: ".... .... .... .... .... .... .... .... BBBB .... .... ....",
+      back: ".... .... .... .... .... .... .... .... BBBB .... .... ....",
+    },
+  },
+};
