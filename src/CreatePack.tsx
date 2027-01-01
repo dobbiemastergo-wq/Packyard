@@ -4,10 +4,10 @@ import * as api from "./api";
 import { useFavourites } from "./favourites/favourites";
 import { fitWords } from "./favourites/words";
 import { startPack, useFit } from "./favourites/start";
-import { LoaderVersion, useLoaderVersion } from "./LoaderVersion";
-import { MinecraftVersion } from "./MinecraftVersion";
+import { useLoaderVersion } from "./LoaderVersion";
 import { Dialog, Problem } from "./ui";
-import { loaderChoices, useLoaders } from "./useLoaders";
+import { useLoaders } from "./useLoaders";
+import { VersionFields } from "./VersionFields";
 
 export function CreatePack(props: {
   onClose: () => void;
@@ -57,40 +57,21 @@ export function CreatePack(props: {
           Name
           <input value={name} placeholder={usual} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />
         </label>
-        <MinecraftVersion
-          value={minecraft}
-          onChange={(version) => {
+        <VersionFields
+          minecraft={minecraft}
+          loader={loader}
+          exists={exists}
+          loaderVersion={loaderVersion}
+          onMinecraft={(version) => {
             setMinecraft(version);
             setError("");
           }}
-          onError={(e) => setError(String(e))}
-        />
-        <fieldset>
-          <legend>Mod loader</legend>
-          <div className="choices">
-            {loaderChoices.map((c) => (
-              <label key={c.loader} className="choice">
-                <input
-                  type="radio"
-                  name="loader"
-                  checked={loader === c.loader}
-                  disabled={!exists(c.loader)}
-                  onChange={() => setPicked(c.loader)}
-                />
-                <strong>{api.loaderNames[c.loader]}</strong>
-                <span>{exists(c.loader) ? c.hint : `Not made for ${minecraft}`}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <LoaderVersion
-          minecraft={minecraft}
-          loader={loader}
-          value={loaderVersion}
-          onChange={(version) => {
+          onLoader={setPicked}
+          onLoaderVersion={(version) => {
             setLoaderVersion(version);
             setError("");
           }}
+          onError={(e) => setError(String(e))}
         />
         {favourites.length > 0 && (
           <label className="add-favourites">

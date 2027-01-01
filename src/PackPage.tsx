@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ExpectPack, Notice, ToPlay } from "./App";
 import * as api from "./api";
-import { ChangeDialog, ChangeVersion, type VersionChange, VersionChoices } from "./ChangeVersion";
+import { ChangeDialog, ChangeVersion, VersionChoice } from "./ChangeVersion";
 import { Cover } from "./Cover";
 import { CrashReport, useCrash } from "./crash/Crash";
 import { Speed } from "./speed/Speed";
@@ -69,7 +69,7 @@ export function PackPage(props: {
   const removeOne = (file: api.PackFile) => setRemoving([file]);
   const [deleting, setDeleting] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [change, setChange] = useState<VersionChange | null>(null);
+  const [changing, setChanging] = useState(false);
 
   // Pages of mods lead to those of other mods and of makers, and going back leads to the one before.
   const [pages, setPages] = useState<(Viewing | { maker: MakerRef })[]>([]);
@@ -213,7 +213,7 @@ export function PackPage(props: {
               <Glyph name="more" />
             </button>
             <div className="pack-menu" id={menu} popover="auto">
-              <VersionChoices pack={pack} menu={menu} onPick={setChange} />
+              <VersionChoice menu={menu} onPick={() => setChanging(true)} />
               <ExportPack
                 pack={pack}
                 menu={menu}
@@ -255,14 +255,13 @@ export function PackPage(props: {
         </div>
       </section>
 
-      {change && (
+      {changing && (
         <ChangeDialog
           pack={pack}
-          only={change}
           onChange={props.onChange}
           expectPack={props.expectPack}
           onNotice={props.onNotice}
-          onClose={() => setChange(null)}
+          onClose={() => setChanging(false)}
         />
       )}
       <CrashReport

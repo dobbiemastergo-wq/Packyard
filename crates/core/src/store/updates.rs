@@ -986,7 +986,10 @@ fn with_way_out(problem: Problem) -> String {
         "forge",
     ];
     match loader.contains(&problem.id.target.as_str()) {
-        true => format!("{} You can change it in the pack's ⋯ menu.", problem.text),
+        true => format!(
+            "{} You can change it with Change version in the pack's ⋯ menu.",
+            problem.text
+        ),
         false => problem.text,
     }
 }

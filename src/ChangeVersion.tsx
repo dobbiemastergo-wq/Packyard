@@ -1,11 +1,11 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { ExpectPack, Notice } from "./App";
 import { type Loader, loaderNames, type Pack } from "./api";
-import { loaderChoices } from "./useLoaders";
+import { useLoaders } from "./useLoaders";
+import { VersionFields } from "./VersionFields";
 import { downloads, useJob, waitingFor } from "./downloads/downloads";
 import { Glyph } from "./icons";
-import { LoaderVersion, useLoaderVersion } from "./LoaderVersion";
-import { MinecraftVersion } from "./MinecraftVersion";
+import { useLoaderVersion } from "./LoaderVersion";
 import * as api from "./moveApi";
 import { Dialog, Icon, Problem, Progress, Status } from "./ui";
 import "./changeVersion.css";
@@ -41,47 +41,24 @@ export function ChangeVersion(props: Props) {
   );
 }
 
-/** What the ⋯ menu of a pack can change: Minecraft, or only the mod loader. */
-export type VersionChange = "minecraft" | "loader";
-
-/** The entries of a pack's ⋯ menu that open a `ChangeDialog`. */
-export function VersionChoices(props: {
-  pack: Pack;
-  menu: string;
-  onPick: (change: VersionChange) => void;
-}) {
-  const choice = (change: VersionChange) => ({
-    popoverTarget: props.menu,
-    popoverTargetAction: "hide" as const,
-    onClick: () => props.onPick(change),
-  });
+/** The entry of a pack's ⋯ menu that opens a `ChangeDialog`. */
+export function VersionChoice({ menu, onPick }: { menu: string; onPick: () => void }) {
   return (
-    <>
-      <button {...choice("minecraft")}>
-        <Glyph name="swap" />
-        Change Minecraft version
-      </button>
-      {props.pack.loader !== "vanilla" && (
-        <button {...choice("loader")}>
-          <Glyph name="lift" />
-          Change {loaderNames[props.pack.loader]} version
-        </button>
-      )}
-    </>
+    <button popoverTarget={menu} popoverTargetAction="hide" onClick={onPick}>
+      <Glyph name="swap" />
+      Change version
+    </button>
   );
 }
 
-/** `only` leaves Minecraft and the kind of loader as they are. */
-export function ChangeDialog(
-  props: Props & { only?: VersionChange; onClose: () => void },
-) {
+export function ChangeDialog(props: Props & { onClose: () => void }) {
   const { pack, onClose } = props;
-  const onlyLoader = props.only === "loader";
   const [minecraft, setMinecraft] = useState(pack.minecraft);
-  const [loader, setLoader] = useState<Loader>(pack.loader);
+  const [picked, setPicked] = useState<Loader>(pack.loader);
+  const { loader, exists, checking: looking } = useLoaders(minecraft, picked);
   const unchanged = minecraft === pack.minecraft && loader === pack.loader;
-  const now = unchanged ? pack.loader_version : "";
-  const [loaderVersion, setLoaderVersion] = useLoaderVersion(minecraft, loader, now);
+  // Starts on the recommended one, like when a pack is made.
+  const [loaderVersion, setLoaderVersion] = useLoaderVersion(minecraft, loader);
   const [report, setReport] = useState<api.MoveReport | null>(null);
   const job = useJob(KEY, pack.id);
   const [error, setError] = useState("");
@@ -140,13 +117,7 @@ export function ChangeDialog(
   const same = unchanged && (loader === "vanilla" || loaderVersion === pack.loader_version);
   return (
     <Dialog
-      title={
-        report
-          ? `${pack.name} on ${changed(pack, report)}`
-          : onlyLoader
-            ? `Change ${loaderNames[pack.loader]} version`
-            : "Change version"
-      }
+      title={report ? `${pack.name} on ${changed(pack, report)}` : "Change version"}
       onClose={onClose}
     >
       {error && (
@@ -171,48 +142,25 @@ export function ChangeDialog(
         />
       ) : (
         <form onSubmit={check}>
-          {!onlyLoader && (
-            <>
-              <MinecraftVersion
-                value={minecraft}
-                current={pack.minecraft}
-                autoFocus
-                onChange={setMinecraft}
-                onError={(e) => setError(String(e))}
-              />
-              <fieldset>
-                <legend>Mod loader</legend>
-                <div className="choices">
-                  {loaderChoices.map((c) => (
-                    <label key={c.loader} className="choice">
-                      <input
-                        type="radio"
-                        name="loader"
-                        checked={loader === c.loader}
-                        onChange={() => setLoader(c.loader)}
-                      />
-                      <strong>{loaderNames[c.loader]}</strong>
-                      <span>{c.hint}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            </>
-          )}
-          <LoaderVersion
+          <VersionFields
             minecraft={minecraft}
+            current={pack}
+            autoFocus
             loader={loader}
-            value={loaderVersion}
-            current={unchanged ? pack.loader_version : undefined}
-            onChange={setLoaderVersion}
+            exists={exists}
+            loaderVersion={loaderVersion}
+            onMinecraft={setMinecraft}
+            onLoader={setPicked}
+            onLoaderVersion={setLoaderVersion}
+            onError={(e) => setError(String(e))}
           />
           <p>You first see which mods work on it. Nothing changes yet.</p>
           <div className="buttons">
             <button type="button" onClick={onClose}>
               Cancel
             </button>
-            <button className="primary" disabled={same}>
-              Check mods
+            <button className="primary" disabled={same || looking}>
+              {looking ? "Checking loaders…" : "Check mods"}
             </button>
           </div>
         </form>

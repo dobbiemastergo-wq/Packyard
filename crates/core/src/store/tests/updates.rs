@@ -832,7 +832,7 @@ async fn checks_neoforge_mods_and_the_mods_inside_them() {
         (
             rule("neoforge", "required", "[21.1.90,)"),
             Some(
-                "B needs NeoForge 21.1.90 or newer. This pack would have 21.1.77. You can change it in the pack's ⋯ menu.",
+                "B needs NeoForge 21.1.90 or newer. This pack would have 21.1.77. You can change it with Change version in the pack's ⋯ menu.",
             ),
         ),
         (

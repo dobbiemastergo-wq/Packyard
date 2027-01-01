@@ -5,10 +5,10 @@ import { type Loader, loaderNames, loaderVersions } from "./api";
  * The exact loader version that was picked. "" is the recommended one. A pick only
  * counts for the Minecraft version and loader that it was made for.
  */
-export function useLoaderVersion(minecraft: string, loader: Loader, fallback = "") {
+export function useLoaderVersion(minecraft: string, loader: Loader) {
   const [picked, setPicked] = useState({ key: "", version: "" });
   const key = `${minecraft} ${loader}`;
-  const version = picked.key === key ? picked.version : fallback;
+  const version = picked.key === key ? picked.version : "";
   return [version, (version: string) => setPicked({ key, version })] as const;
 }
 
