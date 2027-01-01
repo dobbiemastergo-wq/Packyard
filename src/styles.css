@@ -18,11 +18,11 @@
   --careful: #ffa566;
   --danger: #ff8791;
   --on-danger: #33060b;
-  /* Shading is plain black: anything else shifts the colour of what is under it. */
-  --behind: rgb(0 0 0 / 0.5);
+  /* Shading is a very dark shade of the background's own green, never black or grey. */
+  --behind: rgb(2 14 15 / 0.65);
   /* The thin edge around panels, which is only felt. Fields and choices have --line. */
   --edge: rgb(255 255 255 / 0.065);
-  --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow: 0 12px 32px rgb(1 10 11 / 0.5);
   --hover: brightness(1.15);
   /* The colour picker shows colours as they are, in both themes. */
   --hues: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
@@ -64,9 +64,9 @@
   --careful: #8f4300;
   --danger: #b02438;
   --on-danger: #ffffff;
-  --behind: rgb(0 0 0 / 0.4);
+  --behind: rgb(8 48 44 / 0.45);
   --edge: rgb(18 40 44 / 0.1);
-  --shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+  --shadow: 0 12px 32px rgb(8 48 44 / 0.18);
   --hover: brightness(0.95);
 }
 
