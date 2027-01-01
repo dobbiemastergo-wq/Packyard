@@ -197,6 +197,7 @@ pub async fn import(
     list_rest(api, &mut files, game, loader).await?;
 
     Ok(Pack {
+        stand_ins: Default::default(),
         id,
         name: index.name,
         version: index.version_id,

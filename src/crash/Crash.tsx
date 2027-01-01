@@ -178,6 +178,7 @@ export function CrashReport(props: {
           Hide
         </button>
       </div>
+      {adding.question}
       <h2>{headline(crash)}</h2>
       <p role="status">{explanation(crash)}</p>
       {off?.do === "off" && others.length > 0 && (

@@ -108,6 +108,7 @@ pub fn read_name(config: &str) -> Option<String> {
 
 fn new_pack(name: &str, minecraft: String, loader: Loader, loader_version: String) -> Pack {
     Pack {
+        stand_ins: Default::default(),
         id: Uuid::new_v4().to_string(),
         name: name.to_owned(),
         version: "1.0.0".into(),

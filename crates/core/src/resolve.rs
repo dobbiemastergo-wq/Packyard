@@ -17,6 +17,8 @@ pub struct Plan {
 pub struct Absent {
     /// The project that is said to need it.
     pub by: String,
+    /// The one that can't be found, if it is known.
+    pub project: Option<String>,
     pub why: String,
 }
 
@@ -88,8 +90,13 @@ pub async fn plan(api: &Api, pack: &Pack, wanted: Vec<Wanted>) -> Result<Plan> {
 
     while let Some(wanted) = queue.pop_front() {
         let have = |id: &str| {
+            let stand_in = pack.stand_ins.get(id);
             let mut all = chosen.iter().map(|(v, ..)| v.project_id.as_str());
-            installed(pack, id) || all.any(|other| quilt::same_mod(pack.loader, id, other))
+            installed(pack, id)
+                || all.any(|other| {
+                    quilt::same_mod(pack.loader, id, other)
+                        || stand_in.is_some_and(|port| port == other)
+                })
         };
         if wanted.project.as_deref().is_some_and(have) {
             continue;
@@ -105,6 +112,7 @@ pub async fn plan(api: &Api, pack: &Pack, wanted: Vec<Wanted>) -> Result<Plan> {
                 let why = no_version(api, pack, &wanted, kind).await.to_string();
                 absent.push(Absent {
                     by: by.clone(),
+                    project: wanted.project.clone(),
                     why,
                 });
                 continue;
@@ -112,6 +120,7 @@ pub async fn plan(api: &Api, pack: &Pack, wanted: Vec<Wanted>) -> Result<Plan> {
             (None, by) => {
                 absent.push(Absent {
                     by: by.clone().unwrap_or_default(),
+                    project: wanted.project.clone(),
                     why: "It needs something that is no longer on Modrinth".into(),
                 });
                 continue;
@@ -167,7 +176,14 @@ pub fn installed(pack: &Pack, project: &str) -> bool {
     pack.files
         .iter()
         .filter_map(|f| f.project_id.as_deref())
-        .any(|other| quilt::same_mod(pack.loader, project, other))
+        .any(|other| satisfies(pack, other, project))
+}
+
+/// Whether having the project `has` in the pack means that `needed` is there: it
+/// is the same, or the player chose it to stand in.
+pub fn satisfies(pack: &Pack, has: &str, needed: &str) -> bool {
+    quilt::same_mod(pack.loader, needed, has)
+        || pack.stand_ins.get(needed).is_some_and(|port| port == has)
 }
 
 pub fn required(deps: &[Dependency]) -> impl Iterator<Item = &Dependency> {
@@ -180,7 +196,19 @@ pub async fn pick(api: &Api, pack: &Pack, wanted: &Wanted) -> Result<(Option<Ver
         Some(kind) => kind,
         None => look_up_kind(api, wanted).await?,
     };
-    let mut picked = pick_version(api, pack, wanted, kind).await?;
+    let stand_in = wanted.project.as_ref();
+    let stand_in = stand_in.and_then(|p| pack.stand_ins.get(p));
+    let mut picked = match pick_version(api, pack, wanted, kind).await {
+        // One that is gone from Modrinth can have a stand-in too.
+        Err(error) if error.is_not_found() && stand_in.is_some() => None,
+        picked => picked?,
+    };
+    if picked.is_none()
+        && let Some(port) = stand_in
+    {
+        let tags = kind.accepted_tags(pack.loader);
+        picked = api.best_version(port, &pack.minecraft, tags).await?;
+    }
     if wanted.needed_by.is_some() {
         if picked.is_none() {
             picked = quilt::fallback(api, pack, wanted.project.as_deref()).await?;

@@ -281,6 +281,7 @@ pub(super) async fn unpack(
 
     Ok(Imported {
         pack: Pack {
+            stand_ins: Default::default(),
             id,
             name: about.name,
             version: about.version,

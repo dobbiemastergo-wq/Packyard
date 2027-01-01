@@ -53,6 +53,7 @@ mod origin;
 mod own_picture;
 mod play_time;
 mod playing_backups;
+mod ports;
 mod removing;
 mod repairing;
 mod resource_packs;
@@ -113,6 +114,7 @@ pub use origin::{Origin, Source};
 pub use own_picture::OwnPicture;
 pub use play_time::PlayTime;
 pub use playing_backups::{Missed, PlayBackups, PlayMoment};
+pub use ports::{MissingMod, Port, StandIns};
 pub use removing::{PlayedWorld, Removal};
 pub use repairing::{Broken, Problem, Repaired};
 pub use schematics::{CopyTarget, Schematic};
@@ -267,6 +269,7 @@ impl Store {
             return Err(Error::msg("Give the pack a name"));
         }
         let pack = Pack {
+            stand_ins: Default::default(),
             id: Uuid::new_v4().to_string(),
             name: name.to_owned(),
             version: "1.0.0".into(),
@@ -309,6 +312,12 @@ impl Store {
             discard(&on_disk)?;
         }
         pack.files.remove(index);
+        // A stand-in that was removed isn't a choice any more.
+        pack.stand_ins.retain(|_, port| {
+            pack.files
+                .iter()
+                .any(|f| f.project_id.as_ref() == Some(port))
+        });
         write_pack(&folder, &pack)?;
         Ok(pack)
     }

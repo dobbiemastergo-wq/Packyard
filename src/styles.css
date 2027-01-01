@@ -391,6 +391,9 @@ main > .heading:first-child { margin-top: 4px; }
 .what strong { font-size: var(--strong); font-weight: 600; }
 .what span { color: var(--muted); font-size: var(--small); }
 .what .description { color: var(--text); }
+/* Enough of the description to tell one community version from another. */
+.stand-ins { margin-top: 16px; }
+.stand-ins .what .description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 .status { display: inline-flex; align-items: center; gap: 8px; color: var(--tone); font-weight: 600; white-space: nowrap; }
 .status .glyph { box-sizing: border-box; width: 24px; padding: 3px; border-radius: var(--round-s); background: var(--tone); color: var(--back); stroke-width: 3; }
 .status.safe { --tone: var(--safe); }

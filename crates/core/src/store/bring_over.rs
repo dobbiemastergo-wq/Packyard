@@ -47,6 +47,7 @@ impl Store {
         // the game still loads them.
         let known = recognise(api, &hashed).await?;
         let pack = Pack {
+            stand_ins: Default::default(),
             id: Uuid::new_v4().to_string(),
             name: found.name,
             version: "1.0.0".into(),

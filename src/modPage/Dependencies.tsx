@@ -1,3 +1,4 @@
+import { fileOf } from "../api";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Notice } from "../App";
 import type { Pack } from "../api";
@@ -94,9 +95,9 @@ function Map(props: Props & { map: api.DependencyMap }) {
   const [pointed, setLit] = useState<string | null>(null);
   const start = map.projects[0].id;
   const optional = useMemo(() => optionalFor(map), [map]);
-  const fileOf = (id: string) => pack.files.find((f) => f.project_id === id);
+  const inPack = (id: string) => fileOf(pack, id);
   const missing = missingFrom(map, (id) => {
-    const file = fileOf(id);
+    const file = inPack(id);
     return file !== undefined && isOn(file);
   });
   const missingIds = [...missing.keys()].join(" ");
@@ -124,7 +125,7 @@ function Map(props: Props & { map: api.DependencyMap }) {
     map.links.some((l) => l.from === start && l.to === p.id && l.kind === "optional");
 
   function state(p: api.Related): [string, keyof typeof glyphs | null] {
-    const file = fileOf(p.id);
+    const file = inPack(p.id);
     const owner = missing.get(p.id);
     if (file && isOn(file)) return ["In your pack", "good"];
     if (file) return ["Switched off", owner ? "bad" : null];
@@ -142,7 +143,7 @@ function Map(props: Props & { map: api.DependencyMap }) {
     const [text, mark] = state(p);
     const owner = missing.get(p.id);
     const isWanted = owner !== undefined || isChoice(p);
-    const canAdd = !fileOf(p.id) && p.available && p.kind && isWanted;
+    const canAdd = !inPack(p.id) && p.available && p.kind && isWanted;
     return (
       <>
         <button
@@ -195,7 +196,7 @@ function Map(props: Props & { map: api.DependencyMap }) {
   /** What an optional one brings along isn't on the map when it is in a group. */
   function noteFor(p: api.Related) {
     if (state(p)[0] !== "Optional") return undefined;
-    const brings = bringsAlong(map, p.id).filter((id) => !needed.has(id) && !fileOf(id));
+    const brings = bringsAlong(map, p.id).filter((id) => !needed.has(id) && !inPack(id));
     if (brings.length === 0) return undefined;
     return `Brings ${brings.length === 1 ? titleOf(brings[0]) : `${brings.length} more`}`;
   }
@@ -300,7 +301,7 @@ function Clashes(props: Props & { all: api.Related[] }) {
   return (
     <ul className="others">
       {props.all.map((p) => {
-        const isIn = props.pack.files.some((f) => f.project_id === p.id && isOn(f));
+        const isIn = [fileOf(props.pack, p.id)].some((f) => f !== undefined && isOn(f));
         return (
           <li key={p.id}>
             <button onClick={() => props.onOpen(p)}>

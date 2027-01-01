@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Notice } from "../App";
-import { loaderNames, type Pack, type PackFile } from "../api";
+import { loaderNames, type Pack, type PackFile, fileOf } from "../api";
 import { isOn, type Kind, kinds } from "../contentApi";
 import { downloads, useJob, waitingFor } from "../downloads/downloads";
 import { Results } from "../FindMods";
@@ -62,7 +62,7 @@ export function ModPage(props: {
   const changeJob = useJob(changeKey, pack.id);
   const job = addJob ?? changeJob;
 
-  const file = pack.files.find((f) => f.project_id === project);
+  const file = fileOf(pack, project);
 
   // Its answer is a question on this page.
   const checking = useRef(0);
