@@ -184,6 +184,29 @@ impl Store {
     }
 }
 
+/// The Java that the pack chose for itself, if it can't run the Minecraft that the
+/// pack is changing to. Gives its version, such as 17.
+pub(super) fn java_left_behind(folder: &Path, from: &str, to: &str) -> Result<Option<u32>> {
+    let own: Option<PackSettings> = read(&folder.join(SETTINGS))?;
+    let Some(program) = own.and_then(|own| own.java) else {
+        return Ok(None);
+    };
+    let (have, need) = (java::Java::at(&program).major, java::needed(to));
+    // Minecraft from before 1.17 only runs on Java 8. Later ones take a newer one.
+    let fits = have == 0 || need == 0 || have == need || (need > 8 && have > need);
+    Ok((from != to && !fits).then_some(have))
+}
+
+/// Lets the pack play with the Java that Minecraft comes with again.
+pub(super) fn forget_java(folder: &Path) -> Result<()> {
+    let file = folder.join(SETTINGS);
+    let Some(mut own) = read::<PackSettings>(&file)? else {
+        return Ok(());
+    };
+    own.java = None;
+    write(&file, &serde_json::to_vec(&own)?)
+}
+
 /// Records that the player set something, so that it reaches the launcher.
 pub(super) fn choose(folder: &Path) -> Result<()> {
     let file = folder.join(SETTINGS);

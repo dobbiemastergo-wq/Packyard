@@ -224,6 +224,68 @@ async fn moves_a_pack_and_back() {
     assert_eq!(world, b"day 1");
 }
 
+/// A Java folder of this version, as far as Packyard looks.
+fn java(root: &std::path::Path, version: &str) -> std::path::PathBuf {
+    let home = root.join(format!("java-{version}"));
+    fs::create_dir_all(home.join("bin")).unwrap();
+    fs::write(
+        home.join("release"),
+        format!("JAVA_VERSION=\"{version}.0.1\"\n"),
+    )
+    .unwrap();
+    home.join("bin").join("javaw.exe")
+}
+
+#[tokio::test]
+async fn stops_using_its_own_java_when_that_cannot_run_the_new_version() {
+    for (own, kept) in [("17", false), ("21", true), ("25", true)] {
+        let s = three_mods().await;
+        let (store, id) = (&s.w.store, s.pack.id.as_str());
+        let settings = crate::PackSettings {
+            java: Some(java(&s.w.store.root, own)),
+            ..Default::default()
+        };
+        store.save_settings(id, &settings).unwrap();
+        let check = store.check_move(
+            &s.w.api,
+            id,
+            (NEW, Loader::Fabric),
+            None,
+            Default::default(),
+            &|_, _| {},
+        );
+        let report = check.await.unwrap();
+        assert_eq!(report.old_java, (!kept).then_some(17), "Java {own}");
+        let copy = store.move_copy(id, (NEW, Loader::Fabric), "Copy", false, false, &|_, _| {});
+        let copy = copy.await.unwrap();
+        let of_copy = store.launch_options(&copy.id).unwrap().java;
+        assert_eq!(of_copy.is_some(), kept, "Java {own}");
+        assert!(store.launch_options(id).unwrap().java.is_some());
+    }
+}
+
+#[tokio::test]
+async fn forgets_its_own_java_when_the_pack_itself_changes() {
+    let s = three_mods().await;
+    let (store, id) = (&s.w.store, s.pack.id.as_str());
+    let settings = crate::PackSettings {
+        java: Some(java(&store.root, "17")),
+        ..Default::default()
+    };
+    store.save_settings(id, &settings).unwrap();
+    let check = store.check_move(
+        &s.w.api,
+        id,
+        (NEW, Loader::Fabric),
+        None,
+        Default::default(),
+        &|_, _| {},
+    );
+    check.await.unwrap();
+    store.move_pack(id, NEW, Loader::Fabric, false).unwrap();
+    assert_eq!(store.launch_options(id).unwrap().java, None);
+}
+
 #[tokio::test]
 async fn makes_a_changed_copy() {
     let mut s = three_mods().await;

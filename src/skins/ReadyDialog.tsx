@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Dialog } from "../ui";
-import type { Skin } from "./api";
+import type { Arms, Skin } from "./api";
+import { ArmChoice } from "./ArmChoice";
 import { encode } from "./png";
 import { draw, readyMade } from "./readyMade";
 import { SkinPicture } from "./SkinView";
@@ -11,24 +12,29 @@ export function ReadyMade(props: {
   onAdd: (skin: Skin) => Promise<void>;
   onError: (error: unknown) => void;
 }) {
+  const [arms, setArms] = useState<Arms>("classic");
   const skins = useMemo<Skin[]>(
     () =>
       readyMade.map((skin) => ({
-        id: `ready-${skin.name}`,
+        id: `ready-${skin.name}-${arms}`,
         name: skin.name,
-        arms: "classic",
-        png: encode(draw(skin, "classic")),
+        arms,
+        png: encode(draw(skin, arms)),
       })),
-    [],
+    [arms],
   );
   const [busy, setBusy] = useState(false);
 
   return (
     <Dialog title="Ready-made skins" onClose={props.onClose}>
+      <div className="skin-row">
+        <span>Arms</span>
+        <ArmChoice arms={arms} onChange={setArms} />
+      </div>
       <div className="skin-grid ready-skins">
         {skins.map((skin) => (
           <button
-            key={skin.id}
+            key={skin.name}
             className="card"
             disabled={busy}
             aria-label={`Add ${skin.name}`}
