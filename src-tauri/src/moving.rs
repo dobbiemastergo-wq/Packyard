@@ -1,4 +1,6 @@
-use modwright_core::{Applied, Loader, MoveReport, Pack, Result, Store};
+use std::collections::BTreeMap;
+
+use modwright_core::{Applied, Loader, MoveReport, Pack, Port, Result, Store};
 use tauri::ipc::Channel;
 
 use crate::{App, Step, reporter};
@@ -12,13 +14,29 @@ pub async fn check_move(
     minecraft: String,
     loader: Loader,
     loader_version: Option<String>,
+    stand_ins: BTreeMap<String, String>,
     progress: Channel<Step>,
 ) -> Result<MoveReport> {
     let store = app.store.lock().await.clone();
     let report = reporter(progress.clone());
     let chosen = loader_version.as_deref();
-    let work = store.check_move(&app.api, &id, &minecraft, loader, chosen, &report);
+    let target = (minecraft.as_str(), loader);
+    let work = store.check_move(&app.api, &id, target, chosen, stand_ins, &report);
     app.downloads.run(&progress, work).await
+}
+
+/// Community versions of a mod that has none where the pack is moving to.
+#[tauri::command]
+pub async fn find_move_ports(
+    app: App<'_>,
+    id: String,
+    minecraft: String,
+    loader: Loader,
+    missing: String,
+) -> Result<Vec<Port>> {
+    let store = app.store.lock().await.clone();
+    let target = (minecraft.as_str(), loader);
+    store.find_ports(&app.api, &id, target, &missing).await
 }
 
 #[tauri::command]
