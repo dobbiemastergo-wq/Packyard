@@ -202,6 +202,27 @@ async fn switches_off_several_broken_mods_that_the_crashes_name_in_turn() {
 }
 
 #[tokio::test]
+async fn says_which_mods_the_crashes_named_when_nothing_helps() {
+    let (found, starts) = among(&many(20), |game| {
+        let first = has(game, "mods/mod004.jar");
+        let named = if first { 4 } else { 12 };
+        Some(format!(
+            "[12:00:00] [main/ERROR]: Mixin apply for mod mod{named:03} failed: java.lang.Exception"
+        ))
+    })
+    .await;
+    assert_eq!(found.report.outcome, TestOutcome::Crashes);
+    assert_eq!(found.report.tried, starts);
+    let titles: Vec<&str> = found.report.broke.iter().map(|b| &*b.title).collect();
+    assert_eq!(titles, ["MOD004", "MOD012"]);
+    assert!(
+        found.report.broke[0]
+            .reason
+            .starts_with("Mixin apply for mod mod004")
+    );
+}
+
+#[tokio::test]
 async fn switches_a_mod_back_on_when_it_did_not_matter() {
     // The first crash names one that is only a bystander.
     let (found, _) = among(&many(20), |game| {

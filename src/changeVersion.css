@@ -28,7 +28,12 @@ p.test-start { color: var(--muted); font-size: var(--small); }
 .test-start > .progress, .test-start > .error { flex: 1 1 260px; }
 .test-found { display: grid; gap: 8px; width: 100%; max-height: 24vh; overflow-y: auto; }
 .test-found ul { padding-left: 20px; }
+.test-found p { margin: 0; }
+.test-found li .reason { display: block; overflow-wrap: anywhere; color: var(--muted); font-size: var(--small); }
 .test-found pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-size: var(--small); }
 .test-start .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; flex: 1 1 100%; margin: 0; }
 .test-found .with-worlds { display: flex; align-items: center; gap: 12px; font-weight: 400; }
 dialog:has(.test-found) .fates { max-height: 28vh; }
+/* Why it failed matters more then than the list of mods. */
+.test-found.failed { max-height: 46vh; }
+dialog:has(.test-found.failed) .fates { max-height: 12vh; }

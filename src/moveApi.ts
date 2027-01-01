@@ -37,6 +37,10 @@ export interface TestReport {
   settings: string[];
   /** What the crash said. */
   details: string;
+  /** If nothing helped: the mods that the crashes named. */
+  broke: { title: string; reason: string }[];
+  /** How many times the game was started. */
+  tried: number;
 }
 
 export interface Target {

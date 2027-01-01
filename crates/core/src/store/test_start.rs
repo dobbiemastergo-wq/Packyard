@@ -85,6 +85,17 @@ pub struct TestReport {
     pub settings: Vec<String>,
     /// What the first crash said.
     pub details: String,
+    /// If nothing helped: the mods that the crashes named, in the order they did.
+    pub broke: Vec<Broken>,
+    /// How many times the game was started.
+    pub tried: usize,
+}
+
+/// A mod that a crash named, and what that crash said.
+#[derive(Debug, Clone, Serialize)]
+pub struct Broken {
+    pub title: String,
+    pub reason: String,
 }
 
 /// What the search found, by path in the game folder.
@@ -417,6 +428,8 @@ pub(super) async fn search(
             .collect())
     };
     let suspects = suspects_of(&copy, &crash)?;
+    let mut broke = Vec::new();
+    name_broken(&mut broke, &copy, &suspects, &crash);
     // Several mods can be broken at once, as after a big change of version. So a
     // mod stays off when the crash then moves on to another one.
     let mut kept: Vec<usize> = Vec::new();
@@ -480,6 +493,7 @@ pub(super) async fn search(
                 }
                 Went::Crashed(next) => {
                     let named = suspects_of(&copy, &next)?;
+                    name_broken(&mut broke, &copy, &named, &next);
                     let new = named.first().copied();
                     if new.is_some() && new != first && !off.contains(&new.unwrap_or_default()) {
                         kept = group;
@@ -534,8 +548,8 @@ pub(super) async fn search(
                 // The search saw it work without them, maybe only at the menu.
                 return Ok(done(&copy, found, &off, &none));
             }
-            Next::Done(_) => return Ok(found),
-            Next::Try(_) if copy.starts >= MOST_STARTS => return Ok(found),
+            Next::Done(_) => return Ok(gave_up(found, &copy, broke)),
+            Next::Try(_) if copy.starts >= MOST_STARTS => return Ok(gave_up(found, &copy, broke)),
             Next::Try(next) => {
                 say(format!("Finding the mod, about {} starts left", next.left));
                 let off = (0..copy.mods.len()).filter(|i| !next.on.contains(i));
@@ -544,6 +558,35 @@ pub(super) async fn search(
             }
         }
     }
+}
+
+fn gave_up(mut found: Found, copy: &Copy, broke: Vec<Broken>) -> Found {
+    found.report.tried = copy.starts;
+    found.report.broke = broke;
+    found
+}
+
+/// Notes the mod that this crash names first, if it is a new one.
+fn name_broken(broke: &mut Vec<Broken>, copy: &Copy, named: &[usize], crash: &str) {
+    const LONGEST_REASON: usize = 240;
+    let Some(title) = named.first().map(|i| copy.titles[*i].clone()) else {
+        return;
+    };
+    if broke.iter().any(|b| b.title == title) {
+        return;
+    }
+    let said = privacy::clean(&summary(crash));
+    let line = said.lines().next().unwrap_or_default();
+    // Without the time and the thread that a log line starts with.
+    let line = match line.split_once("]: ") {
+        Some((start, rest)) if start.starts_with('[') => rest,
+        _ => line,
+    };
+    let mut reason: String = line.chars().take(LONGEST_REASON).collect();
+    if reason.len() < line.len() {
+        reason.push('…');
+    }
+    broke.push(Broken { title, reason });
 }
 
 fn answer(went: &Went) -> Answer {
