@@ -285,6 +285,12 @@ function Details({ report, comparing }: { report: api.Report; comparing: boolean
           {report.unknown.join(", ")}.
         </p>
       )}
+      {report.old_java != null && (
+        <p>
+          This pack uses its own Java {report.old_java}, which can't run Minecraft{" "}
+          {report.to.minecraft}. It switches to the Java that comes with Minecraft.
+        </p>
+      )}
       {report.missing > 0 && (
         <p>{count(report.missing, "file")} in the code can no longer be found on Modrinth.</p>
       )}

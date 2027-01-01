@@ -656,3 +656,27 @@ async fn says_nothing_about_a_pack_the_player_made() {
     let yours = w.store.added_by_you(&w.api, &pack.id).await.unwrap();
     assert_eq!(yours, None);
 }
+
+#[tokio::test]
+async fn stops_using_its_own_java_when_the_new_version_of_the_pack_cannot_run_on_it() {
+    let s = Shop::new().await;
+    s.open().await;
+    let old = s.file("1", "1.20.1", &[], &[("mods/x.txt", "")]);
+    let new = s.file("2", "26.3", &[], &[("mods/x.txt", "")]);
+    let pack = s.install(&old).await;
+    let home = s.w.store.root.join("java-17");
+    fs::create_dir_all(home.join("bin")).unwrap();
+    fs::write(home.join("release"), "JAVA_VERSION=\"17.0.1\"\n").unwrap();
+    let settings = crate::PackSettings {
+        java: Some(home.join("bin").join("javaw.exe")),
+        ..Default::default()
+    };
+    s.w.store.save_settings(&pack.id, &settings).unwrap();
+
+    assert_eq!(s.check(&pack, new).await.old_java, Some(17));
+    assert!(s.w.store.launch_options(&pack.id).unwrap().java.is_some());
+    s.w.store
+        .apply_whole(&pack.id, WholeChoices::default())
+        .unwrap();
+    assert_eq!(s.w.store.launch_options(&pack.id).unwrap().java, None);
+}

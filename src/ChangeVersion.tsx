@@ -204,7 +204,7 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
       {job ? (
         <>
           <Progress label={waitingFor(job) ?? CHECKING} step={job.step} />
-          <div className="buttons">
+          <div className="buttons" data-keep>
             <button onClick={onClose}>Cancel</button>
           </div>
         </>
@@ -212,6 +212,7 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
         <Report
           pack={pack}
           report={report}
+          chosen={Object.keys(standIns).length > 0}
           onBack={() => setReport(null)}
           onPort={(missing, port) =>
             check(
@@ -294,6 +295,8 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
 function Report(props: {
   pack: Pack;
   report: api.MoveReport;
+  /** Whether community versions were picked, which closing would forget. */
+  chosen: boolean;
   onBack: () => void;
   onPort: (missing: string, port: string) => void;
   onChange: (target: api.MoveReport, fixes: boolean) => void;
@@ -407,7 +410,7 @@ function Report(props: {
 
   return (
     <>
-      <p className="verdict">
+      <p className="verdict" data-keep={props.chosen || undefined}>
         {total === 0
           ? "This pack has no mods to check."
           : out.length === 0
@@ -514,7 +517,8 @@ function TestStart(props: {
   const downloading =
     job?.step && job.step.done < job.step.total ? job.step : null;
   return (
-    <div className="test-start" data-keep={job ? true : undefined}>
+    // A finished test took minutes, so a click beside doesn't throw it away.
+    <div className="test-start" data-keep={job || found ? true : undefined}>
       {error && (
         <p className="error" role="alert">
           <Problem text={error} />
