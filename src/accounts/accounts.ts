@@ -62,6 +62,7 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
+export const accountsNow = () => now;
 export const useAccounts = () => useSyncExternalStore(subscribe, () => now);
 /** The account in use, if the player is signed in. */
 export const inUse = ({ accounts, current }: api.AccountList) =>
