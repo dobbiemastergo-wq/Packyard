@@ -9,7 +9,7 @@ test("finds the packs on an older release", () => {
 });
 
 test("counts the mods that aren't ready", () => {
-  const mod = { title: "", icon_url: null, from: null, to: null, reasons: [] };
+  const mod = { title: "", icon_url: null, from: null, to: null, reasons: [], missing: null };
   expect(ready({ mods: [{ ...mod, fate: "works" }] })).toBe("Its mods are ready");
   expect(ready({ mods: [{ ...mod, fate: "left_out" }] })).toBe("1 mod isn't ready yet");
 });

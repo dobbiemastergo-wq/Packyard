@@ -104,6 +104,27 @@ impl Store {
         Ok(Some(StandIns { missing, ports }))
     }
 
+    /// Community versions of `missing` for a Minecraft version and mod loader that
+    /// the pack doesn't have yet.
+    pub async fn find_ports(
+        &self,
+        api: &Api,
+        id: &str,
+        (minecraft, loader): (&str, Loader),
+        missing: &str,
+    ) -> Result<Vec<Port>> {
+        let mut pack = read_pack(&self.folder(id)?)?;
+        pack.minecraft = minecraft.to_owned();
+        pack.loader = loader;
+        let found = api.projects(&[missing.to_owned()]).await?;
+        match found.get(missing) {
+            Some(original) if loader != Loader::Vanilla => {
+                self.ports_of(api, &pack, missing, &original.title).await
+            }
+            _ => Ok(Vec::new()),
+        }
+    }
+
     /// Remembers that the player wants `port` wherever this pack needs `missing`
     /// and that has no version.
     pub fn use_stand_in(&self, id: &str, missing: &str, port: &str) -> Result<()> {

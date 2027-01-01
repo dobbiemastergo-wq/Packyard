@@ -3,7 +3,7 @@
 //! before anything changes.
 
 use std::{
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     fs, io,
     path::{Path, PathBuf},
     sync::Arc,
@@ -69,6 +69,9 @@ pub struct MovedMod {
     pub to: Option<String>,
     pub fate: Fate,
     pub reasons: Vec<String>,
+    /// The project that has no version, so that a community version can be
+    /// looked for.
+    pub missing: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -130,9 +133,10 @@ impl Store {
         &self,
         api: &Api,
         id: &str,
-        minecraft: &str,
-        loader: Loader,
+        (minecraft, loader): (&str, Loader),
         chosen: Option<&str>,
+        // Community versions to use for mods without one: by the project they replace.
+        stand_ins: BTreeMap<String, String>,
         progress: Progress<'_>,
     ) -> Result<MoveReport> {
         let folder = self.folder(id)?;
@@ -164,6 +168,7 @@ impl Store {
             loader_version,
             ..before.clone()
         };
+        target.stand_ins.extend(stand_ins);
         let cache = self.move_cache(id);
         if cache.exists() {
             fs::remove_dir_all(&cache)?;
@@ -427,6 +432,25 @@ async fn find_versions(api: &Api, before: &Pack, target: &Pack, game: &Path) -> 
             }
         }
 
+        // A community version that the player chose takes the place of one
+        // that has nothing for the target.
+        let mut port = None;
+        let chosen = old.project_id.as_ref();
+        if next.is_none()
+            && let Some(project) = chosen.and_then(|p| target.stand_ins.get(p))
+        {
+            let tags = target.loader.accepted_tags();
+            let found = api.best_version(project, &target.minecraft, tags).await?;
+            if let Some(version) = found.filter(|v| v.main_file().is_some()) {
+                let listed = api.projects(std::slice::from_ref(project)).await?;
+                port = listed
+                    .get(project)
+                    .map(|p| (p.title.clone(), p.icon_url.clone()));
+                doubts.push("A community version takes its place.".into());
+                next = Some(version);
+            }
+        }
+
         let mut mover = Mover {
             new: None,
             keep: false,
@@ -451,14 +475,18 @@ async fn find_versions(api: &Api, before: &Pack, target: &Pack, game: &Path) -> 
                     mover.doubts.push(text.into());
                 }
                 mover.keep = same && hash.is_some();
-                mover.new = Some(if same {
+                let mut new = if same {
                     PackFile {
                         dependencies: next.dependencies.clone(),
                         ..mover.old.clone()
                     }
                 } else {
                     new_file(&mover.old, &next)?
-                });
+                };
+                if let Some((title, icon_url)) = port {
+                    (new.title, new.icon_url) = (title, icon_url);
+                }
+                mover.new = Some(new);
             }
         } else if mover.old.project_id.is_none() && now.is_none() && hash.is_some() {
             // Only the file itself can tell whether it works.
@@ -740,6 +768,7 @@ fn outcome(mover: &Mover) -> MovedMod {
     MovedMod {
         title: old.title.clone(),
         icon_url: old.icon_url.clone(),
+        missing: old.project_id.clone().filter(|_| mover.no_version),
         from: old.version_number.clone(),
         to: staying.map(|f| f.version_number.clone().unwrap_or_default()),
         fate,

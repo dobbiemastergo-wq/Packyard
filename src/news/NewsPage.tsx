@@ -93,7 +93,7 @@ function PackCheck({ pack, newest, onOpen }: { pack: Pack; newest: string; onOpe
     setState("checking");
     try {
       const target = { minecraft: newest, loader: pack.loader };
-      setState({ text: ready(await moveApi.checkMove(pack.id, target, () => {})) });
+      setState({ text: ready(await moveApi.checkMove(pack.id, target, {}, () => {})) });
     } catch (error) {
       setState({ text: String(error) });
     }

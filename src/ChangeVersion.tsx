@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ExpectPack, Notice } from "./App";
 import { type Loader, loaderNames, type Pack } from "./api";
 import { useLoaders } from "./useLoaders";
@@ -19,6 +19,7 @@ const changed = (pack: Pack, report: api.MoveReport) =>
     : name(report);
 
 const KEY = "change version";
+const count = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 const CHECKING = "Checking the mods";
 
 interface Props {
@@ -62,25 +63,26 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
   const [report, setReport] = useState<api.MoveReport | null>(null);
   const job = useJob(KEY, pack.id);
   const [error, setError] = useState("");
+  /** Community versions that were chosen: by the project they replace. */
+  const [standIns, setStandIns] = useState<Record<string, string>>({});
 
   // The answer is only of use in this window.
   const checking = useRef(0);
   useEffect(() => () => downloads.cancel(checking.current), []);
 
-  function check(event: FormEvent) {
-    event.preventDefault();
+  function check(
+    target: api.Target & { loaderVersion?: string },
+    chosen: Record<string, string>,
+  ) {
     setError("");
+    setStandIns(chosen);
     checking.current = downloads.run({
       label: CHECKING,
       pack,
       check: true,
       hide: "after",
       key: KEY,
-      work: (onStep) => api.checkMove(
-          pack.id,
-          { minecraft, loader, loaderVersion: loaderVersion || undefined },
-          onStep,
-        ),
+      work: (onStep) => api.checkMove(pack.id, target, chosen, onStep),
       done: setReport,
       failed: (e) => setError(String(e)),
     });
@@ -137,11 +139,22 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
           pack={pack}
           report={report}
           onBack={() => setReport(null)}
+          onPort={(missing, port) =>
+            check(
+              { ...report, loaderVersion: report.loader_version },
+              { ...standIns, [missing]: port },
+            )
+          }
           onChange={change}
           onCopy={copy}
         />
       ) : (
-        <form onSubmit={check}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            check({ minecraft, loader, loaderVersion: loaderVersion || undefined }, {});
+          }}
+        >
           <VersionFields
             minecraft={minecraft}
             current={pack}
@@ -173,6 +186,7 @@ function Report(props: {
   pack: Pack;
   report: api.MoveReport;
   onBack: () => void;
+  onPort: (missing: string, port: string) => void;
   onChange: (target: api.MoveReport) => void;
   onCopy: (target: api.Target, name: string, worlds: boolean) => void;
 }) {
@@ -185,6 +199,8 @@ function Report(props: {
   const of = (fate: api.MovedMod["fate"]) => report.mods.filter((m) => m.fate === fate);
   const [out, look, works] = [of("left_out"), of("needs_a_look"), of("works")];
   const total = out.length + look.length + works.length;
+  // Also for mods that only others need: a community version does that job too.
+  const ports = usePorts(pack, report);
   const staying = total - out.length;
   // Not every world has something of these mods in it, but Packyard can't tell.
   const lost =
@@ -270,7 +286,8 @@ function Report(props: {
         </p>
       )}
       <div className="fates">
-        <Mods mods={out} />
+        <Mods mods={out} ports={ports} onPort={props.onPort} />
+        <Mods mods={of("not_needed")} ports={ports} onPort={props.onPort} />
         <Mods mods={look} />
         {works.length > 0 && (
           <details open={out.length + look.length === 0}>
@@ -299,7 +316,36 @@ const verdicts = {
   not_needed: { kind: "safe", text: "Not needed" },
 } as const;
 
-function Mods({ mods }: { mods: api.MovedMod[] }) {
+/** Looks for community versions of the mods that have none, one mod at a time. */
+function usePorts(pack: Pack, report: api.MoveReport) {
+  /** By project. One that isn't in here yet is still being looked for. */
+  const [found, setFound] = useState<Record<string, api.Port[]>>({});
+  useEffect(() => {
+    let wanted = true;
+    async function look() {
+      for (const { missing } of report.mods) {
+        if (!wanted) return;
+        if (!missing) continue;
+        // Without an answer there is nothing to offer, and the rest still works.
+        const ports = await api.findPorts(pack.id, report, missing).catch(() => []);
+        if (wanted) setFound((before) => ({ ...before, [missing]: ports }));
+      }
+    }
+    setFound({});
+    void look();
+    return () => {
+      wanted = false;
+    };
+  }, [report]);
+  return found;
+}
+
+function Mods(props: {
+  mods: api.MovedMod[];
+  ports?: Record<string, api.Port[]>;
+  onPort?: (missing: string, port: string) => void;
+}) {
+  const { mods, ports, onPort } = props;
   if (mods.length === 0) return null;
   return (
     <ul>
@@ -318,6 +364,23 @@ function Mods({ mods }: { mods: api.MovedMod[] }) {
             ))}
           </div>
           <Status {...verdicts[m.fate]} />
+          {m.missing && ports && (
+            <div className="ports">
+              {!ports[m.missing] && <span>Looking for a community version…</span>}
+              {ports[m.missing]?.map((port) => (
+                <div key={port.id}>
+                  <Icon url={port.icon_url} title={port.title} />
+                  <div className="what">
+                    <strong>{port.title}</strong>
+                    <span>
+                      Community version by {port.author} · {count.format(port.downloads)} downloads
+                    </span>
+                  </div>
+                  <button onClick={() => onPort?.(m.missing!, port.id)}>Use this</button>
+                </div>
+              ))}
+            </div>
+          )}
         </li>
       ))}
     </ul>

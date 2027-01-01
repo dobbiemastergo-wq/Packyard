@@ -23,7 +23,7 @@ struct Shop {
 impl Shop {
     async fn new() -> Self {
         let w = World::new().await;
-        w.titles(&["a", "b", "c", "lib"]).await;
+        w.titles(&["a", "b", "c", "lib", "port"]).await;
         let builds = json!([{ "loader": { "version": "0.16.14", "stable": true } }]);
         w.get("/versions/loader/1.21.4", builds).await;
         let pack = w.pack().await;
@@ -113,7 +113,7 @@ impl Shop {
             self.post("/version_files/update", asked, json!(newest))
                 .await;
         }
-        for project in ["a", "b", "c", "lib"] {
+        for project in ["a", "b", "c", "lib", "port"] {
             let all = self.versions.iter().filter(|(p, ..)| p == project);
             let all: Vec<&Value> = all.map(|(_, _, v)| v).collect();
             self.w
@@ -136,9 +136,9 @@ impl Shop {
         let check = store.check_move(
             &self.w.api,
             &self.pack.id,
-            NEW,
-            Loader::Fabric,
+            (NEW, Loader::Fabric),
             None,
+            Default::default(),
             &quiet,
         );
         check.await.unwrap()
@@ -360,9 +360,14 @@ async fn refuses_an_outdated_check() {
     let error = s.go().unwrap_err().to_string();
     assert!(error.contains("changed since the check"), "{error}");
     assert_eq!(s.mods(&s.pack).len(), 4);
-    let same =
-        s.w.store
-            .check_move(&s.w.api, &s.pack.id, OLD, Loader::Fabric, None, &quiet);
+    let same = s.w.store.check_move(
+        &s.w.api,
+        &s.pack.id,
+        (OLD, Loader::Fabric),
+        None,
+        Default::default(),
+        &quiet,
+    );
     assert!(same.await.is_err());
 }
 
@@ -382,7 +387,14 @@ async fn live_move_a_pack() {
             .unwrap();
     }
     for (minecraft, loader) in [(NEW, Loader::Fabric), (OLD, Loader::NeoForge)] {
-        let check = store.check_move(&api, &pack.id, minecraft, loader, None, &quiet);
+        let check = store.check_move(
+            &api,
+            &pack.id,
+            (minecraft, loader),
+            None,
+            Default::default(),
+            &quiet,
+        );
         let report = check.await.unwrap();
         println!("{report:#?}");
         let sodium = report.mods.iter().find(|m| m.title == "Sodium").unwrap();
@@ -403,9 +415,9 @@ async fn changes_only_the_loader_version() {
         w.store.check_move(
             &w.api,
             &pack.id,
-            &pack.minecraft,
-            Loader::Fabric,
+            (&pack.minecraft, Loader::Fabric),
             version,
+            Default::default(),
             &quiet,
         )
     };
@@ -424,4 +436,35 @@ async fn changes_only_the_loader_version() {
     assert_eq!(report.loader_version, "0.15.0");
     let moved = w.store.move_pack(&pack.id, &pack.minecraft, Loader::Fabric);
     assert_eq!(moved.unwrap().pack.loader_version, "0.15.0");
+}
+
+#[tokio::test]
+async fn puts_a_chosen_community_version_in_place_of_a_mod_without_one() {
+    let mut s = Shop::new().await;
+    s.sell("c", &[OLD], on(OLD), json!([])).await;
+    s.have(false).await;
+    s.sell("port", &[NEW], on(NEW), json!([])).await;
+    s.open().await;
+    let without = s.check().await;
+    assert_eq!(without.mods[0].missing.as_deref(), Some("c"));
+
+    let chosen = std::collections::BTreeMap::from([("c".to_owned(), "port".to_owned())]);
+    let check = s.w.store.check_move(
+        &s.w.api,
+        &s.pack.id,
+        (NEW, Loader::Fabric),
+        None,
+        chosen.clone(),
+        &quiet,
+    );
+    let report = check.await.unwrap();
+    assert_eq!(report.mods[0].fate, Fate::NeedsALook);
+    assert_eq!(
+        report.mods[0].reasons,
+        ["A community version takes its place."]
+    );
+
+    let moved = s.go().unwrap();
+    assert_eq!(s.mods(&s.pack), ["port-2.jar"]);
+    assert_eq!(moved.pack.stand_ins, chosen);
 }
