@@ -185,6 +185,36 @@ async fn finds_a_clash_among_a_large_pack() {
 }
 
 #[tokio::test]
+async fn switches_off_several_broken_mods_that_the_crashes_name_in_turn() {
+    let (found, starts) = among(&many(100), |game| {
+        [11, 40, 77]
+            .into_iter()
+            .find(|i| has(game, &format!("mods/mod{i:03}.jar")))
+            .map(|i| format!("Mixin apply for mod mod{i:03} failed"))
+    })
+    .await;
+    assert_eq!(found.report.outcome, TestOutcome::StartsWithChanges);
+    assert_eq!(
+        found.off,
+        ["mods/mod011.jar", "mods/mod040.jar", "mods/mod077.jar"]
+    );
+    assert!(starts <= 8, "{starts} starts");
+}
+
+#[tokio::test]
+async fn switches_a_mod_back_on_when_it_did_not_matter() {
+    // The first crash names one that is only a bystander.
+    let (found, _) = among(&many(20), |game| {
+        has(game, "mods/mod009.jar").then(|| {
+            let named = if has(game, "mods/mod002.jar") { 2 } else { 9 };
+            format!("Mixin apply for mod mod{named:03} failed")
+        })
+    })
+    .await;
+    assert_eq!(found.off, ["mods/mod009.jar"]);
+}
+
+#[tokio::test]
 async fn switches_off_what_needs_the_culprit_too() {
     let mut mods = many(10);
     mods[7].1 = json!({ "depends": { "mod003": "*" } });

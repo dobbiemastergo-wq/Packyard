@@ -35,6 +35,8 @@ const MODS: &str = "mods";
 /// Enough to narrow down one cause among hundreds. More would take too long.
 const MOST_STARTS: usize = 24;
 const MOST_SUSPECTS: usize = 3;
+/// How many mods that a crash names one after another are switched off together.
+const MOST_KEPT: usize = 8;
 /// A large pack can take minutes to load.
 const LONGEST: Duration = Duration::from_secs(8 * 60);
 /// What goes wrong right after loading does so sooner than this.
@@ -404,36 +406,89 @@ pub(super) async fn search(
             return Ok(done(&copy, found, &[], &named));
         }
     }
-    let suspects: Vec<usize> = blamed(pack, game, &clues(&crash))?
-        .into_iter()
-        .filter_map(|(_, file)| {
-            let name = file.path.rsplit('/').next()?;
-            copy.mods.iter().position(|m| m == name)
-        })
-        .collect();
-    for &suspect in suspects.iter().take(MOST_SUSPECTS) {
-        let title = copy.titles[suspect].clone();
-        let file = game.join(MODS).join(&copy.mods[suspect]);
-        let inside = jar::read(&file, pack.loader).unwrap_or_default();
-        let ids: Vec<String> = inside
-            .into_iter()
-            .filter(|m| !m.nested)
-            .map(|m| m.id)
+    let suspects_of = |copy: &Copy, crash: &str| -> Result<Vec<usize>> {
+        let mods = blamed(pack, game, &clues(crash))?.into_iter();
+        Ok(mods
+            .filter_map(|(_, file)| {
+                let name = file.path.rsplit('/').next()?;
+                copy.mods.iter().position(|m| m == name)
+            })
+            .collect())
+    };
+    let suspects = suspects_of(&copy, &crash)?;
+    // Several mods can be broken at once, as after a big change of version. So a
+    // mod stays off when the crash then moves on to another one.
+    let mut kept: Vec<usize> = Vec::new();
+    let mut queue = suspects.clone();
+    'moved: while kept.len() < MOST_KEPT {
+        let first = queue.first().copied();
+        let open: Vec<usize> = queue
+            .iter()
+            .copied()
+            .filter(|i| !kept.contains(i))
             .collect();
-        let own = copy.settings_of(&ids);
-        if !own.is_empty() {
-            say(format!("Trying fresh settings for {title}"));
-            if let Went::Started = copy.try_without(starter, &none, &own).await? {
-                return Ok(done(&copy, found, &[], &own));
+        for &suspect in open.iter().take(MOST_SUSPECTS) {
+            if copy.starts >= MOST_STARTS {
+                break 'moved;
+            }
+            let title = copy.titles[suspect].clone();
+            let file = game.join(MODS).join(&copy.mods[suspect]);
+            // It can be switched off by an earlier try.
+            let inside = jar::read(&file, pack.loader).unwrap_or_default();
+            let ids: Vec<String> = inside
+                .into_iter()
+                .filter(|m| !m.nested)
+                .map(|m| m.id)
+                .collect();
+            let own = copy.settings_of(&ids);
+            let mut off = line.with_dependents(&kept);
+            if !own.is_empty() {
+                say(format!("Trying fresh settings for {title}"));
+                let without = off.iter().copied().collect();
+                if let Went::Started = copy.try_without(starter, &without, &own).await? {
+                    off.sort();
+                    return Ok(done(&copy, found, &off, &own));
+                }
+            }
+            say(format!("Trying without {title}"));
+            let mut group = kept.clone();
+            group.push(suspect);
+            off = line.with_dependents(&group);
+            off.sort();
+            let without = off.iter().copied().collect();
+            match copy.try_without(starter, &without, &none).await? {
+                Went::Started => {
+                    // Switch back on what turns out not to matter.
+                    for earlier in kept {
+                        let fewer: Vec<usize> =
+                            group.iter().copied().filter(|i| *i != earlier).collect();
+                        let mut less = line.with_dependents(&fewer);
+                        less.sort();
+                        if less.contains(&earlier) || copy.starts >= MOST_STARTS {
+                            continue;
+                        }
+                        say(format!("Trying with {} again", copy.titles[earlier]));
+                        let without = less.iter().copied().collect();
+                        if let Went::Started = copy.try_without(starter, &without, &none).await? {
+                            group = fewer;
+                            off = less;
+                        }
+                    }
+                    return Ok(done(&copy, found, &off, &none));
+                }
+                Went::Crashed(next) => {
+                    let named = suspects_of(&copy, &next)?;
+                    let new = named.first().copied();
+                    if new.is_some() && new != first && !off.contains(&new.unwrap_or_default()) {
+                        kept = group;
+                        queue = named;
+                        continue 'moved;
+                    }
+                }
+                Went::Stuck => {}
             }
         }
-        say(format!("Trying without {title}"));
-        let mut off = line.with_dependents(&[suspect]);
-        off.sort();
-        let without = off.iter().copied().collect();
-        if let Went::Started = copy.try_without(starter, &without, &none).await? {
-            return Ok(done(&copy, found, &off, &none));
-        }
+        break;
     }
 
     // Then all settings, and if that helps, which of them.
