@@ -495,6 +495,7 @@ fn main() {
             builds::save_build,
             block_models::block_models,
             block_models::game_textures,
+            block_models::game_font,
             recipes::recipe_book,
             recipes::recipes_of,
             recipes::recipe_icons,
