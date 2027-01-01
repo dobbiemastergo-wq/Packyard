@@ -124,13 +124,12 @@ pub struct Applied {
     pub backup: Snapshot,
 }
 
-/// Something that can be updated: a file, or the mod loader if `file` is empty.
-/// With no `loader_version` either, it only adds its `extras`.
+/// Something that can be updated: a file. With `file` empty it only adds its
+/// `extras`. The mod loader isn't one of these: that is changed on its own.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Candidate {
     key: String,
     file: Option<PackFile>,
-    loader_version: Option<String>,
     /// Mods that aren't in the pack yet and that the new version needs.
     extras: Vec<PackFile>,
     /// Why it can't be used, if that is already certain.
@@ -549,23 +548,6 @@ async fn find_candidates<'a>(
         }
     }
 
-    // Forge and Quilt have no list of versions to look at yet.
-    match api.loader_version(pack.loader, &pack.minecraft).await {
-        Ok(version) if is_newer(&version, &pack.loader_version) => {
-            let candidate = Candidate {
-                key: LOADER_KEY.into(),
-                file: None,
-                test_version: version.contains('-') && !pack.loader_version.contains('-'),
-                loader_version: Some(version),
-                extras: Vec::new(),
-                blocked: None,
-                absent: None,
-            };
-            candidates.push((candidate, None));
-        }
-        Ok(_) | Err(Error::Message(_)) => {}
-        Err(error) => return Err(error),
-    }
     Ok(candidates)
 }
 
@@ -630,7 +612,6 @@ pub(super) async fn candidate(
             dependencies: next.dependencies.clone(),
             ..file.clone()
         }),
-        loader_version: None,
         extras,
         blocked,
         absent,
@@ -738,11 +719,10 @@ impl Check {
         for file in extras(&picked).into_iter().filter(|f| is_mod(f)) {
             all.push(installed(&file.path, file, rules(file)));
         }
-        let loader_version = picked.iter().find_map(|c| c.loader_version.as_deref());
         let setup = Setup {
             minecraft: &pack.minecraft,
             loader: pack.loader,
-            loader_version: loader_version.unwrap_or(&pack.loader_version),
+            loader_version: &pack.loader_version,
             installed: all,
         };
         let mut problems = setup.problems();
@@ -833,7 +813,7 @@ impl Check {
                     Some(reason) => reasons.push(reason.clone()),
                     None => {
                         let with = best.iter().copied().chain([i]).collect();
-                        reasons.extend(self.fatal(&with).into_iter().map(|p| p.text));
+                        reasons.extend(self.fatal(&with).into_iter().map(with_way_out));
                     }
                 }
                 Risk::WouldBreak
@@ -894,16 +874,13 @@ impl Check {
     }
 
     fn title(&self, c: &Candidate) -> String {
-        let loader = || self.plan.pack.loader.name().to_owned();
-        c.file.as_ref().map_or_else(loader, |f| f.title.clone())
+        c.file
+            .as_ref()
+            .map_or_else(String::new, |f| f.title.clone())
     }
 
     fn old_version(&self, c: &Candidate) -> Option<String> {
-        let pack = &self.plan.pack;
-        if c.file.is_none() {
-            return Some(pack.loader_version.clone());
-        }
-        let old = pack.files.iter().find(|f| f.path == c.key)?;
+        let old = self.plan.pack.files.iter().find(|f| f.path == c.key)?;
         old.version_number.clone()
     }
 
@@ -921,24 +898,17 @@ impl Check {
         let picked: Vec<&Candidate> = chosen.iter().map(|i| &self.plan.candidates[*i]).collect();
         let (mut changes, mut added) = (Vec::new(), Vec::new());
         for c in &picked {
-            if c.file.is_none() && c.loader_version.is_none() {
-                continue;
-            }
+            let Some(file) = &c.file else { continue };
             changes.push(Change {
-                path: c.file.as_ref().map(|f| f.path.clone()),
+                path: Some(file.path.clone()),
                 title: self.title(c),
                 from: self.old_version(c).or_else(|| Some(String::new())),
                 to: new_version(c),
             });
-            if let Some(version) = &c.loader_version {
-                pack.loader_version = version.clone();
+            for old in pack.files.iter_mut().filter(|f| f.path == c.key) {
+                *old = file.clone();
             }
-            if let Some(file) = &c.file {
-                for old in pack.files.iter_mut().filter(|f| f.path == c.key) {
-                    *old = file.clone();
-                }
-                added.push(file.clone());
-            }
+            added.push(file.clone());
         }
         for file in extras(&picked) {
             changes.push(Change {
@@ -1001,10 +971,29 @@ pub(super) fn installed(key: &str, file: &PackFile, mods: Option<Arc<Vec<Mod>>>)
 
 fn new_version(c: &Candidate) -> String {
     let file = c.file.as_ref().and_then(|f| f.version_number.clone());
-    file.or(c.loader_version.clone()).unwrap_or_default()
+    file.unwrap_or_default()
 }
 
 /// The mods that these updates add, each once.
+/// Says where the mod loader is changed, if that is what it would take.
+fn with_way_out(problem: Problem) -> String {
+    // The loader's part also stands for Minecraft, so look at what is needed.
+    let loader = [
+        "fabricloader",
+        "fabric-loader",
+        "quilt_loader",
+        "neoforge",
+        "forge",
+    ];
+    match loader.contains(&problem.id.target.as_str()) {
+        true => format!(
+            "{} You can change it with Change version in the pack's ⋯ menu.",
+            problem.text
+        ),
+        false => problem.text,
+    }
+}
+
 fn extras<'a>(picked: &[&'a Candidate]) -> Vec<&'a PackFile> {
     let mut seen = HashSet::new();
     let all = picked.iter().flat_map(|c| &c.extras);

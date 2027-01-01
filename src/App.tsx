@@ -452,6 +452,7 @@ export function App() {
               onChange={update}
               onNotice={setNotice}
               onError={fail}
+              expectPack={expectPack}
             />
           )
         )}

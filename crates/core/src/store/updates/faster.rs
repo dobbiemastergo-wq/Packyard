@@ -260,7 +260,6 @@ async fn find<'a>(api: &Api, pack: &Pack, job: &'a Job) -> Result<Option<(Candid
         let candidate = Candidate {
             key: (*project).to_owned(),
             file: None,
-            loader_version: None,
             extras: plan.files,
             blocked: None,
             absent: None,
