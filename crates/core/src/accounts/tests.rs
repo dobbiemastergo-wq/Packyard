@@ -282,6 +282,11 @@ async fn plays_without_internet_after_signing_in() {
     assert_eq!(player.access_token, "0");
     assert!(later.player(id(BOB)).await.is_err());
 
+    // The services being down is no reason not to play either.
+    w.on("/token", 503, json!({})).await;
+    let player = w.again().player(id(ANN)).await.unwrap();
+    assert!(player.offline);
+
     // An account that may not play can't get around that by going offline.
     later.fail(id(ANN), Problem::NotOwned);
     assert!(later.player(id(ANN)).await.is_err());

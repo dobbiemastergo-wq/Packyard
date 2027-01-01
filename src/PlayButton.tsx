@@ -121,7 +121,7 @@ function playNotice(pack: api.Pack, played: api.Played): Notice {
       return { text: startingText };
     case "started_offline":
       return {
-        text: "Minecraft is starting without internet, so you can't join servers now.",
+        text: "Minecraft is starting without signing you in, as that didn't work. You can't join servers now.",
         stay: true,
       };
     case "launcher":

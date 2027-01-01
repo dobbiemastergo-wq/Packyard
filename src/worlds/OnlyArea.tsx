@@ -32,6 +32,8 @@ export function OnlyArea(props: {
   const [z, setZ] = useState("");
   const [reach, setReach] = useState(3);
   const [error, setError] = useState("");
+  /** Another place or size than it started with, which closing would forget. */
+  const [changed, setChanged] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -77,7 +79,13 @@ export function OnlyArea(props: {
           <div className="area-place">
             <label>
               Dimension
-              <select value={dimension} onChange={(e) => setDimension(e.target.value)}>
+              <select
+                value={dimension}
+                onChange={(e) => {
+                  setDimension(e.target.value);
+                  setChanged(true);
+                }}
+              >
                 {choices.dimensions.map(({ id, name }) => (
                   <option key={id} value={id}>
                     {name}
@@ -87,7 +95,13 @@ export function OnlyArea(props: {
             </label>
             <label>
               Size
-              <select value={reach} onChange={(e) => setReach(Number(e.target.value))}>
+              <select
+                value={reach}
+                onChange={(e) => {
+                  setReach(Number(e.target.value));
+                  setChanged(true);
+                }}
+              >
                 {reaches.map((r) => (
                   <option key={r} value={r}>
                     {blocks(r)} by {blocks(r)} blocks
@@ -115,7 +129,7 @@ export function OnlyArea(props: {
           <Problem text={error} />
         </p>
       )}
-      <div className="buttons">
+      <div className="buttons" data-keep={changed || undefined}>
         <button onClick={props.onClose}>Cancel</button>
         <button
           className="primary"

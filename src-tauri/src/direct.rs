@@ -33,7 +33,7 @@ pub async fn start(
 ) -> Result<()> {
     if player.offline && matches!(to, Some(Destination::Server(_))) {
         return Err(Error::msg(
-            "Couldn't reach Minecraft to sign you in. Check your internet connection.",
+            "Couldn't sign you in to Minecraft, so you can't join a server now. Check your internet connection, or try again later.",
         ));
     }
     let _turn = app.launcher.lock().await;

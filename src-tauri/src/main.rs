@@ -146,7 +146,7 @@ async fn delete_pack(app: App<'_>, id: String) -> Result<()> {
 enum Played {
     /// By Packyard itself.
     Started,
-    /// Started without internet, so not for servers.
+    /// Started without signing in, so not for servers.
     StartedOffline,
     /// The official launcher opens with the pack selected.
     Launcher,

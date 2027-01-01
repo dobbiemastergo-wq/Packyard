@@ -332,8 +332,9 @@ impl Accounts {
         self.renew_account(profile, before.as_ref()).await
     }
 
-    /// Who plays the game now. Without internet that still works, for an account that
-    /// signed in before and owned the game then, like in the official launcher.
+    /// Who plays the game now. Without internet, or while the sign-in services are
+    /// down, that still works for an account that signed in before and owned the game
+    /// then, like in the official launcher.
     pub async fn player(&self, id: Uuid) -> Result<Session> {
         let error = match self.session(id).await {
             Ok(session) => return Ok(session),
@@ -341,7 +342,7 @@ impl Accounts {
         };
         let saved = read(&lock(&self.file))?.find(id).cloned();
         match saved {
-            Some(Saved { account, .. }) if error.is_offline() && account.problem.is_none() => {
+            Some(Saved { account, .. }) if error.is_down() && account.problem.is_none() => {
                 Ok(Session {
                     id,
                     name: account.name,

@@ -76,7 +76,7 @@ export function FromLauncher(props: {
             pack&apos;s {pack.minecraft}. Opening the copy here can damage it.
           </p>
         )}
-        <div className="buttons">
+        <div className="buttons" data-keep={chosen.size > 0 || undefined}>
           <button onClick={props.onClose}>Cancel</button>
           <button className="primary" disabled={picked.length === 0} onClick={start}>
             {picked.length === 0
