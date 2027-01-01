@@ -422,6 +422,13 @@ function Report(props: {
           can break when they move to an older version.
         </p>
       )}
+      {report.old_java != null && (
+        <p>
+          This pack uses its own Java {report.old_java}, which can't run
+          Minecraft {report.minecraft}. It switches to the Java that comes with
+          Minecraft.
+        </p>
+      )}
       <div className="fates">
         <Mods mods={out} ports={ports} onPort={props.onPort} />
         <Mods mods={of("not_needed")} ports={ports} onPort={props.onPort} />
