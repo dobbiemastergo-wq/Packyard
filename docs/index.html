@@ -35,7 +35,7 @@
       </nav>
     </header>
     <div class="wrap hero">
-      <h1>Everything your modpack needs</h1>
+      <h1><span>Update broke your modpack?</span> <span>Go back to when it worked.</span></h1>
       <p>Packyard is a launcher for Minecraft: Java Edition. Find mods, build your own modpacks, update them with a way back, and share them with friends.</p>
       <a class="button" data-download href="https://github.com/dobbiemastergo-wq/Packyard/releases/latest">Download for Windows</a>
       <small data-release>Free and open source</small>
@@ -50,18 +50,22 @@
 
     <section class="wrap split wide-right" id="features">
       <div>
-        <h2>Updates you can undo</h2>
+        <h2>Updates and new versions that fit</h2>
         <p>Before anything changes, Packyard checks whether each update fits, by what the mods say they need. If the newest version doesn't fit, it offers the newest one that does, and you see why.</p>
         <p>Some mods clash without saying so. That's why the pack and its worlds are backed up first, so you can undo an update.</p>
+        <p>Moving to a newer or older Minecraft? Change version checks every mod, resource pack and shader first, offers unofficial community versions of mods that have none, and can test the game out of sight.</p>
         <p>Broke something else? One button puts the mods and their settings back to the last time the game didn't crash.</p>
       </div>
-      <img class="shot" src="img/updates.webp" loading="lazy" width="1872" height="1150" alt="A list of updates. Sodium goes to the newest version that works, because Iris Shaders needs an older one than the very newest. Iris Shaders needs a look, and the others are safe.">
+      <div class="stack">
+        <img class="shot" src="img/updates.webp" loading="lazy" width="1872" height="1150" alt="A list of updates. Sodium goes to the newest version that works, because Iris Shaders needs an older one than the very newest. Iris Shaders needs a look, and the others are safe.">
+        <img class="shot" src="img/version.webp" loading="lazy" width="1360" height="1344" alt="The pack Trains with Tom on Fabric 1.20.1: Create and Farmer's Delight have no version for it, and each has a community version to use instead. A test start can try the result.">
+      </div>
     </section>
 
     <section class="wrap split wide-left" id="crash">
       <div>
         <h2>Know why Minecraft crashed</h2>
-        <p>Packyard says in plain words what most likely went wrong, with a button to fix it.</p>
+        <p>Packyard says in plain words what most likely went wrong, with a button to fix it: add a missing mod, switch one off, or reset settings it can't read.</p>
         <p>Not clear which mod did it? Packyard switches part of them off, you play and say whether it still happens, until the cause is left. Everything is put back afterwards.</p>
       </div>
       <div class="stack">
@@ -87,27 +91,30 @@
 
     <section class="play" id="play">
       <div class="wrap">
-        <h2>You play through the official launcher</h2>
-        <p class="lead">You don't need to give Packyard your account. It makes and looks after your packs, and the Minecraft Launcher you already have starts them.</p>
+        <h2>Press Play, and you're in</h2>
+        <p class="lead">Sign in with Microsoft and the game starts straight from Packyard. Rather not? The official Minecraft Launcher starts your pack, as before.</p>
         <ol>
           <li><h3>Make or find a pack</h3><p>Start from an empty pack, install one from Modrinth, or import a pack file. Fabric, NeoForge, Forge and Quilt all work.</p></li>
-          <li><h3>Press Play in Packyard</h3><p>It sets up the mod loader and opens the Minecraft Launcher with your pack selected.</p></li>
-          <li><h3>Press Play in the launcher</h3><p>You're signed in there with your own account, as always. You need to own Minecraft: Java Edition.</p></li>
+          <li><h3>Press Play in Packyard</h3><p>It sets up the mod loader and gets what the game needs.</p></li>
+          <li><h3>Play</h3><p>Signed in, the game starts right away. If not, the Minecraft Launcher opens with your pack selected, and you press Play there.</p></li>
         </ol>
       </div>
     </section>
 
-    <section class="wrap" id="sign-in">
-      <h2>Or sign in, and play straight from Packyard</h2>
-      <p class="lead">This is optional, and new in the version after 0.9.1. Sign in with Microsoft, and Play starts the game right away, without the Minecraft Launcher. You can also put skins and capes on your account.</p>
-      <p class="lead">You type your password only on Microsoft's own page, and your sign-in is kept on your PC. You need to own Minecraft: Java Edition. <a href="privacy.html#sign-in">How sign-in works</a></p>
+    <section class="wrap split wide-right" id="sign-in">
+      <div>
+        <h2>Your account, your skins</h2>
+        <p>Signing in is optional. Switch between accounts, and put your skins and capes on with one click.</p>
+        <p>You type your password only on Microsoft's own page, and your sign-in is kept on your PC. You need to own Minecraft: Java Edition. <a href="privacy.html#sign-in">How sign-in works</a></p>
+      </div>
+      <img class="shot" src="img/account.webp" loading="lazy" width="2000" height="1288" alt="The skins page, signed in as Lena_builds: four skins, and the one called Ranger is being worn.">
     </section>
 
     <section class="wrap">
       <h2>Your worlds, servers and skins</h2>
       <ul class="tiles">
         <li>
-          <img src="img/servers.webp" loading="lazy" width="1672" height="468" alt="Jump back in: a list of two worlds and two servers with the pack and when they were last played, and a Play button for each.">
+          <img src="img/servers.webp" loading="lazy" width="1144" height="758" alt="Jump back in: a list of two worlds and two servers with the pack and when they were last played, and a Play button for each.">
           <h3>Go straight back</h3>
           <p>Press Play next to a world or server, and the game goes straight there.</p>
         </li>
@@ -178,7 +185,7 @@
           <h3>Easy on your PC</h3>
           <ul>
             <li>Warnings for low memory or disk</li>
-            <li>Leave the memory to Minecraft</li>
+            <li>Quicker downloads of the game</li>
             <li>Force close a frozen game</li>
             <li>Measure which mods slow you down</li>
             <li>One help file for troubleshooting</li>
@@ -201,9 +208,9 @@
         <div>
           <h3>Make it yours</h3>
           <ul>
-            <li>Light, dark, and your own colour</li>
+            <li>Light, dark, larger text, your colour</li>
             <li>Same keys and settings everywhere</li>
-            <li>Larger text if you like</li>
+            <li>Wear your skins and capes</li>
             <li>Find anything with Ctrl+K, settings too</li>
             <li>Group the packs in your library</li>
             <li>See how long you've played</li>
@@ -229,7 +236,7 @@
       <h2>Questions</h2>
       <div>
         <details><summary>Windows warns me about the installer. Is that normal?</summary><p>Yes. Windows can show “Windows protected your PC” for apps from makers it doesn't know, and Packyard doesn't have a paid certificate. Only continue if you downloaded it from this page or from Packyard's GitHub: choose More info, then Run anyway. All of the <a href="https://github.com/dobbiemastergo-wq/Packyard">code is public</a>.</p></details>
-        <details><summary>What do I need?</summary><p>A PC with 64-bit Windows 10 or 11, Minecraft: Java Edition, and the official Minecraft Launcher. From the version after 0.9.1, you can sign in to Packyard instead and play without that launcher. There is no version for Mac or Linux.</p></details>
+        <details><summary>What do I need?</summary><p>A PC with 64-bit Windows 10 or 11, Minecraft: Java Edition, and either a Microsoft sign-in in Packyard or the official Minecraft Launcher. There is no version for Mac or Linux.</p></details>
         <details><summary>Can I keep the packs I have in another launcher?</summary><p>Yes. Press Find packs, then From other launchers. Packyard copies the packs you choose, with their worlds and settings, and the ones in the other launcher stay as they are.</p></details>
         <details><summary>Does it work with CurseForge?</summary><p>You can import and export CurseForge pack files. Packyard finds the mods on Modrinth where it can. For a mod that is only on CurseForge, it opens the page, you download the file there, and Packyard puts it in the pack. Searching CurseForge from inside Packyard isn't possible.</p></details>
         <details><summary>Will my worlds be safe?</summary><p>Packyard backs up a pack's worlds before it updates the pack. This is still a young app, so keep your own copy of a world you'd hate to lose.</p></details>

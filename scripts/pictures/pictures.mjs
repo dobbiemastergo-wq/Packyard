@@ -233,6 +233,50 @@ const details = {
 };
 const friends = ["Lena_builds", "Pim", "TrainTom"].map((name, i) => ({ uuid: String(i), name }));
 
+// Signed in, wearing one of the skins.
+const worn = skins.find((skin) => skin.name === "Ranger");
+const player = { id: "1", name: "Lena_builds", arms: worn.arms, skin: worn.png, capes: [], problem: null };
+const signedIn = { accounts: [player], current: player.id };
+
+// A pack that moves to Fabric, where two of its mods only exist as community versions.
+const ports = Object.fromEntries(
+  (await modrinth(`projects?ids=${encodeURIComponent(JSON.stringify(["create-fabric", "farmers-delight-refabricated"]))}`))
+    .map((p) => [p.slug, p]),
+);
+const port = async (slug) => {
+  const p = ports[slug];
+  const members = await modrinth(`project/${p.id}/members`);
+  const author = (members.find((m) => m.role === "Owner") ?? members[0]).user.username;
+  return { id: p.id, title: p.title.replace(/\s*\p{Extended_Pictographic}/gu, ""), icon_url: p.icon_url, author, downloads: p.downloads };
+};
+const moved = (slug, fate = "works", more = {}) => ({
+  ...named(slug),
+  from: mods[slug],
+  to: fate === "left_out" ? null : mods[slug],
+  fate,
+  reasons: fate === "left_out" ? ["It has no version for Fabric 1.20.1."] : [],
+  missing: fate === "left_out" ? slug : null,
+  ...more,
+});
+const move = {
+  minecraft: "1.20.1",
+  loader: "fabric",
+  loader_version: "0.16.14",
+  older: false,
+  worlds: [],
+  mods: [
+    moved("create", "left_out"),
+    moved("farmers-delight", "left_out"),
+    ...["jei", "jade", "supplementaries", "waystones"].map((slug) => moved(slug)),
+  ],
+  also_adds: [],
+  packs: [],
+};
+const movePorts = {
+  create: [await port("create-fabric")],
+  "farmers-delight": [await port("farmers-delight-refabricated")],
+};
+
 /** What the app would say, by command. */
 const answers = {
   list_packs: { packs, unreadable: [] },
@@ -492,7 +536,7 @@ const pictures = {
     },
   },
   servers: {
-    width: 900,
+    width: 636,
     height: 1200,
     answers: {
       recent_servers: servers,
@@ -639,6 +683,26 @@ const pictures = {
       return tab.getByRole("dialog");
     },
   },
+  account: {
+    answers: { list_accounts: signedIn, refresh_account: signedIn, look_at_account: signedIn, worn_skin: { png: worn.png, arms: worn.arms } },
+    go: async (tab) => {
+      await button(tab, "Skins").click();
+      await button(tab, "Wearing it").waitFor();
+    },
+  },
+  version: {
+    width: 900,
+    height: 1300,
+    answers: { check_move: move, move_ports: movePorts, can_test_start: true },
+    go: async (tab) => {
+      await tab.getByText("Trains with Tom", { exact: true }).click();
+      await button(tab, "Change version").click();
+      await tab.getByRole("radio", { name: /^Fabric/ }).check();
+      await button(tab, "Check mods").click();
+      await button(tab, "Use this").nth(1).waitFor();
+      return tab.getByRole("dialog");
+    },
+  },
   // The only one that doesn't have the usual look.
   light: { height: 945, look: { theme: "light", colour: "#7fb9ff" } },
   editor: {
@@ -682,6 +746,7 @@ function pretend({ answers, looks, waiting, worldLooks, look }) {
         const hits = answers.search_by_kind[args.kind] ?? [];
         return { hits, offset: 0, total_hits: hits.length };
       }
+      if (command === "find_move_ports") return answers.move_ports[args.missing];
       if (command === "server_status") return answers.server_status[args.address];
       if (!(command in answers)) console.error(`no answer for ${command}`);
       return answers[command] ?? null;

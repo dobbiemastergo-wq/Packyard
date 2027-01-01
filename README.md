@@ -16,15 +16,17 @@ A free, open-source launcher for Minecraft: Java Edition on Windows, to build, u
 
 ## Get started
 
-You need 64-bit Windows 10 or 11, Minecraft: Java Edition, and the official Minecraft Launcher.
+You need 64-bit Windows 10 or 11 and Minecraft: Java Edition. To play, sign in to Packyard or have the official Minecraft Launcher.
 
 1. Download the installer from the [latest release](https://github.com/dobbiemastergo-wq/Packyard/releases/latest) and run it. Windows may warn you, because the installer has no paid certificate. If you got it from this page, choose **More info**, then **Run anyway**.
 2. Make a pack, find one on Modrinth, or import the ones you have.
-3. Press **Play**. The Minecraft Launcher opens with your pack selected. Press Play there too.
+3. Press **Play**. Signed in, the game starts right away. If not, the Minecraft Launcher opens with your pack selected, and you press Play there.
 
 You need to own the game.
 
-**Signing in is optional, and new in the version after 0.9.1.** Press **Sign in** at the top of Packyard and log in on Microsoft's own page, so Packyard never sees your password. Play then starts the game right away, without the Minecraft Launcher, and you can put skins and capes on your account. Without signing in, you play as in the steps above. [What happens with your sign-in](https://dobbiemastergo-wq.github.io/Packyard/privacy.html#sign-in)
+**Signing in is optional.** Press **Sign in** at the top of Packyard and log in on Microsoft's own page, so Packyard never sees your password. Play then starts the game without the Minecraft Launcher, you can switch between accounts, and you can put skins and capes on your account. [What happens with your sign-in](https://dobbiemastergo-wq.github.io/Packyard/privacy.html#sign-in)
+
+<img src="docs/img/account.webp" width="720" alt="The skins page, signed in as Lena_builds: four skins, and the one called Ranger is being worn.">
 
 Packyard is new. It backs up your packs and worlds before it updates them, but keep your own copy of a world you would hate to lose.
 
@@ -48,7 +50,13 @@ Press the heart next to a mod to make it a favourite. A new pack can start with 
 
 <img src="docs/img/updates.webp" width="720" alt="A list of updates. Sodium goes to the newest version that works, because Iris Shaders needs an older one than the very newest.">
 
-Before a pack changes, Packyard checks what every new version says it needs and clashes with, and explains what doesn't fit. If the newest version of a mod doesn't, it offers the newest one that does. Some mods clash without saying so, which is why the pack and its worlds are backed up first. If one mod holds back the updates of others, Packyard shows which, and lets you choose what to switch off to update the rest. Every update can be undone. And if the game crashes after you changed something, **Go back to when it worked** puts the mods and their settings back to how they were the last time it didn't. Your worlds aren't touched, and the pack as it is now is backed up first. Give a backup a name to keep it for good, or delete the ones you don't need. You can also move a whole pack to another Minecraft version or mod loader, or to a newer version of the modpack, and see first what comes along.
+Before a pack changes, Packyard checks what every new version says it needs and clashes with, and explains what doesn't fit. If the newest version of a mod doesn't, it offers the newest one that does. Some mods clash without saying so, which is why the pack and its worlds are backed up first. If one mod holds back the updates of others, Packyard shows which, and lets you choose what to switch off to update the rest. Every update can be undone. And if the game crashes after you changed something, **Go back to when it worked** puts the mods and their settings back to how they were the last time it didn't. Your worlds aren't touched, and the pack as it is now is backed up first. Give a backup a name to keep it for good, or delete the ones you don't need.
+
+## Change version
+
+<img src="docs/img/version.webp" width="640" alt="The pack Trains with Tom on Fabric 1.20.1: Create and Farmer's Delight have no version for it, and each has a community version to use instead. A test start can try the result.">
+
+Move a pack to a newer or older Minecraft, or another mod loader, with **Change version** in its ⋯ menu, and see first what comes along: mods, resource packs and shaders. For a mod without a version there, Packyard offers a community version if it finds one, and says it is not the original. A test start runs the game on a copy, out of sight and up to the main menu, and finds settings or mods that make it crash. Change the pack itself, which is backed up first, or make a copy. For a modpack, you can take its own version for that Minecraft.
 
 ## What a mod brings along
 
@@ -80,7 +88,7 @@ Quick search opens and plays your packs, goes to any page or setting, and looks 
 
 <img src="docs/img/crash.webp" width="720" alt="Minecraft couldn't start. Waystones needs Balm, which isn't in this pack. Below it are buttons to add Balm and to go back to when it worked.">
 
-If the game freezes, press **Force close**. After a crash, Packyard reads the game's log and crash report, says in plain words what most likely went wrong, and offers a fix: switch a mod off, add one that is missing, undo the last update, or give the game more memory. If the crash doesn't say which mod did it, Packyard tells you that too. You can turn this off in the settings.
+If the game freezes, press **Force close**. After a crash, Packyard reads the game's log and crash report, says in plain words what most likely went wrong, and offers a fix: switch a mod off, add one that is missing, reset settings a mod can't read, undo the last update, or give the game more memory. If the crash doesn't say which mod did it, Packyard tells you that too. You can turn this off in the settings.
 
 ## Finding the broken mod
 
@@ -196,7 +204,7 @@ Packyard is dark unless you choose the light theme, or let it follow Windows. Pi
 
 **Looks**
 - Normal, large or larger text, and a window that opens where you left it.
-- A skin library with ready-made skins, a 3D preview and a built-in editor. You add the finished skin in the official launcher. From the version after 0.9.1, if you're signed in, you can put it on with one click and change your cape.
+- A skin library with ready-made skins, a 3D preview and a built-in editor. Signed in, you put a skin on with one click and change your cape. If not, you add it in the official launcher.
 - 38 drawn landscapes for your packs, or your own picture.
 
 Packyard is only a launcher. In-game features such as a HUD come from the mods you install.

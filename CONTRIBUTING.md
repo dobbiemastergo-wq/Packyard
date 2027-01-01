@@ -46,7 +46,7 @@ These are updated once before each release, for everything that is new or looks 
 The website stays short, so a new feature doesn't get a section of its own:
 
 - Add it as one line of at most six words under **And all of this**, in the group where it fits. A group has at most seven lines. If it's full, join two lines or drop the least useful one.
-- The sections with a large picture are for the few things people choose Packyard for: updates, crashes, what a mod brings along, and sharing with friends. There are never more than four, and three small pictures below them. To add one, take another out, and ask first.
+- The sections with a large picture are for the few things people choose Packyard for: updates, crashes, what a mod brings along, sharing with friends, and signing in. There are never more than five, and three small pictures below them. To add one, take another out, and ask first.
 - The details go in the README. A small feature is a line under **Everything else** there too.
 
 To see the website, run `npx vite docs`.
