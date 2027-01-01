@@ -185,6 +185,57 @@ async fn finds_a_clash_among_a_large_pack() {
 }
 
 #[tokio::test]
+async fn switches_off_several_broken_mods_that_the_crashes_name_in_turn() {
+    let (found, starts) = among(&many(100), |game| {
+        [11, 40, 77]
+            .into_iter()
+            .find(|i| has(game, &format!("mods/mod{i:03}.jar")))
+            .map(|i| format!("Mixin apply for mod mod{i:03} failed"))
+    })
+    .await;
+    assert_eq!(found.report.outcome, TestOutcome::StartsWithChanges);
+    assert_eq!(
+        found.off,
+        ["mods/mod011.jar", "mods/mod040.jar", "mods/mod077.jar"]
+    );
+    assert!(starts <= 8, "{starts} starts");
+}
+
+#[tokio::test]
+async fn says_which_mods_the_crashes_named_when_nothing_helps() {
+    let (found, starts) = among(&many(20), |game| {
+        let first = has(game, "mods/mod004.jar");
+        let named = if first { 4 } else { 12 };
+        Some(format!(
+            "[12:00:00] [main/ERROR]: Mixin apply for mod mod{named:03} failed: java.lang.Exception"
+        ))
+    })
+    .await;
+    assert_eq!(found.report.outcome, TestOutcome::Crashes);
+    assert_eq!(found.report.tried, starts);
+    let titles: Vec<&str> = found.report.broke.iter().map(|b| &*b.title).collect();
+    assert_eq!(titles, ["MOD004", "MOD012"]);
+    assert!(
+        found.report.broke[0]
+            .reason
+            .starts_with("Mixin apply for mod mod004")
+    );
+}
+
+#[tokio::test]
+async fn switches_a_mod_back_on_when_it_did_not_matter() {
+    // The first crash names one that is only a bystander.
+    let (found, _) = among(&many(20), |game| {
+        has(game, "mods/mod009.jar").then(|| {
+            let named = if has(game, "mods/mod002.jar") { 2 } else { 9 };
+            format!("Mixin apply for mod mod{named:03} failed")
+        })
+    })
+    .await;
+    assert_eq!(found.off, ["mods/mod009.jar"]);
+}
+
+#[tokio::test]
 async fn switches_off_what_needs_the_culprit_too() {
     let mut mods = many(10);
     mods[7].1 = json!({ "depends": { "mod003": "*" } });
