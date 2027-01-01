@@ -44,6 +44,12 @@ impl Error {
         matches!(self, Self::Network(e) if e.is_connect() || e.is_timeout())
     }
 
+    /// Whether the server couldn't be reached, or is having trouble of its own.
+    pub(crate) fn is_down(&self) -> bool {
+        let trouble = |e: &reqwest::Error| e.status().is_some_and(|s| s.is_server_error());
+        self.is_offline() || matches!(self, Self::Network(e) if trouble(e))
+    }
+
     /// Whether the connection was lost after the server had begun to answer.
     pub(crate) fn is_cut_off(&self) -> bool {
         matches!(self, Self::Network(e) if cut_off(e))

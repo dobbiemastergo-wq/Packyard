@@ -46,6 +46,8 @@ export function ExportPack(props: {
   const [host, setHost] = useState(false);
   const [server, setServer] = useState<{ made: ServerPack; host: boolean } | null>(null);
   const [extras, setExtras] = useState<Extra[] | null>(null);
+  /** Ticks that were changed, which closing would forget. */
+  const [ticks, setTicks] = useState(false);
   const { onError } = props;
 
   useEffect(() => {
@@ -53,6 +55,7 @@ export function ExportPack(props: {
     let current = true;
     setExtras(null);
     setHost(false);
+    setTicks(false);
     exportExtras(pack.id).then(
       (found) => current && setExtras(found),
       (error) => current && onError(error),
@@ -62,11 +65,13 @@ export function ExportPack(props: {
     };
   }, [choosing, pack.id, onError]);
 
-  const flip = (name: string) =>
+  function flip(name: string) {
+    setTicks(true);
     setExtras(
       (all) =>
         all && all.map((e) => (e.name === name ? { ...e, included: !e.included } : e)),
     );
+  }
 
   const ticked = () => extras && extras.filter((e) => e.included).map((e) => e.name);
 
@@ -148,10 +153,17 @@ export function ExportPack(props: {
                 </button>
               </div>
               <label className="host">
-                <input type="checkbox" checked={host} onChange={() => setHost(!host)} />
+                <input
+                  type="checkbox"
+                  checked={host}
+                  onChange={() => {
+                    setHost(!host);
+                    setTicks(true);
+                  }}
+                />
                 Make the server pack ready to host on this PC
               </label>
-              <div className="buttons">
+              <div className="buttons" data-keep={ticks || undefined}>
                 <button onClick={() => setChoosing(false)}>Cancel</button>
               </div>
             </Dialog>
