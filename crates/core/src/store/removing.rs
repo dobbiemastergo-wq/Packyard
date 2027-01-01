@@ -20,10 +20,10 @@ use super::{
 use crate::{
     Error, Kind, Pack, PackFile, Result,
     jar::{self, Mod, Rule, RuleKind, Side},
-    loaders::quilt::same_mod,
     nbt::Nbt,
     paths::safe_relative,
     resolve::required,
+    resolve::satisfies,
 };
 
 /// What to know before a file is removed.
@@ -183,7 +183,7 @@ fn position(pack: &Pack, path: &str) -> Result<usize> {
 /// Whether Modrinth says that one file needs the other.
 fn needs(pack: &Pack, file: &PackFile, other: &PackFile) -> bool {
     let by_project = required(&file.dependencies).any(|d| {
-        let same = |(a, b): (&String, &String)| same_mod(pack.loader, a, b);
+        let same = |(a, b): (&String, &String)| satisfies(pack, b, a);
         d.project_id
             .as_ref()
             .zip(other.project_id.as_ref())

@@ -138,16 +138,16 @@ pub use store::{
     CollectionNews, ConfigChanged, ConfigFile, ConfigPage, ConfigUndo, Contents, CopyTarget, Cover,
     Crash, CrashMod, DataPack, Death, Faster, Fate, Following, FriendsMod, HeldBack, Imported,
     KeyClash, KeyUse, Keys, Land, LandChoice, LastRun, LauncherWorld, LeftOut, Listed, LogFile,
-    LogKind, LogText, Map, Missed, Missing, ModGroup, MoveReport, MovedMod, NewPack,
+    LogKind, LogText, Map, Missed, Missing, MissingMod, ModGroup, MoveReport, MovedMod, NewPack,
     NewPackSettings, NewerVersion, NewerVersions, Origin, OwnPicture, PackChange, PackInfo,
     PackList, PackScreenshot, PackSettingsPage, PackSharing, PackVersion, PlayBackups, PlayMoment,
-    PlayTime, PlayedWorld, Position, Problem, RecentServer, RecentWorld, Removal, Repaired, Risk,
-    RuleChange, RunState, Schematic, Screenshot, Search, SearchStep, SearchedMod, SeedWorld,
+    PlayTime, PlayedWorld, Port, Position, Problem, RecentServer, RecentWorld, Removal, Repaired,
+    Risk, RuleChange, RunState, Schematic, Screenshot, Search, SearchStep, SearchedMod, SeedWorld,
     Server, SettingsCopy, ShaderMod, ShareCode, SharedPack, SharingChoices, SharingReport, SlowMod,
-    Snapshot, Sorted, Source, SpeedRun, Standing, StartFrom, Started, Store, StoredBackup,
-    StoredPack, Suggestion, Suspect, Switched, Trial, Unchecked, Update, UpdateReport, Waiting,
-    Waypoint, WholeApplied, WholeChoices, WholeReport, Working, WorldBackup, WorldChanges,
-    WorldDetails, WorldInfo, WorldRule, WorldTile,
+    Snapshot, Sorted, Source, SpeedRun, StandIns, Standing, StartFrom, Started, Store,
+    StoredBackup, StoredPack, Suggestion, Suspect, Switched, Trial, Unchecked, Update,
+    UpdateReport, Waiting, Waypoint, WholeApplied, WholeChoices, WholeReport, Working, WorldBackup,
+    WorldChanges, WorldDetails, WorldInfo, WorldRule, WorldTile,
 };
 
 /// Called with (files finished, files in total) while downloads run.

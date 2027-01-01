@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::Origin;
@@ -110,6 +112,10 @@ pub struct Pack {
     /// Empty for [`Loader::Vanilla`].
     pub loader_version: String,
     pub files: Vec<PackFile>,
+    /// Community versions that the player chose to use for a mod that has no
+    /// version for this pack: the project that stands in, by the one it replaces.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stand_ins: BTreeMap<String, String>,
     /// Where it was installed from. Nothing if the player made it, or if that
     /// wasn't remembered yet when it was installed.
     #[serde(default, skip_serializing_if = "Option::is_none")]

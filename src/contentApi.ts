@@ -81,6 +81,23 @@ export const addContent = (
     withShaderMod,
     progress: reporting(onStep),
   });
+export interface StandIns {
+  missing: { id: string; title: string };
+  ports: {
+    id: string;
+    title: string;
+    author: string;
+    description: string;
+    downloads: number;
+    icon_url: string | null;
+  }[];
+}
+
+/** Community versions of the mod that kept something from being added, if any. */
+export const findStandIns = (id: string, kind: Kind, project: string, error: string) =>
+  invoke<StandIns | null>("find_stand_ins", { id, kind, project, error });
+export const useStandIn = (id: string, missing: string, port: string) =>
+  invoke<void>("use_stand_in", { id, missing, port });
 export const shaderMod = (id: string) => invoke<ShaderMod>("shader_mod", { id });
 export const switchFiles = (id: string, paths: string[], on: boolean) =>
   invoke<{ pack: Pack; also: string[] }>("switch_files", { id, paths, on });

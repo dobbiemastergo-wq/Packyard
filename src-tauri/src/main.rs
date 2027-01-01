@@ -336,6 +336,8 @@ fn main() {
             opened::import_opened,
             content::search_content,
             content::add_content,
+            content::find_stand_ins,
+            content::use_stand_in,
             content::shader_mod,
             content::switch_files,
             content::project_page,

@@ -9,8 +9,11 @@ use super::{
     Store, adding::is_shader_mod, backups::only_looks, read_pack, resource_packs, write_pack,
 };
 use crate::{
-    Error, Kind, Pack, PackFile, Result, kind::OFF, paths::safe_relative, playing,
-    resolve::required,
+    Error, Kind, Pack, PackFile, Result,
+    kind::OFF,
+    paths::safe_relative,
+    playing,
+    resolve::{required, satisfies},
 };
 
 #[derive(Debug, Serialize)]
@@ -115,7 +118,8 @@ fn needed_but(is_on: &dyn Fn(&PackFile) -> bool, pack: &Pack, start: &[&PackFile
     while let Some(file) = queue.pop() {
         for (i, other) in pack.files.iter().enumerate() {
             let is_needed = required(&file.dependencies).any(|d| {
-                (d.project_id.is_some() && d.project_id == other.project_id)
+                let ids = d.project_id.as_ref().zip(other.project_id.as_ref());
+                ids.is_some_and(|(needed, has)| satisfies(pack, has, needed))
                     || (d.version_id.is_some() && d.version_id == other.version_id)
             });
             if is_needed && !is_on(other) && !found.contains(&i) {

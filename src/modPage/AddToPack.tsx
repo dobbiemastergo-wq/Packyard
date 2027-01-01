@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loaderNames, type Pack } from "../api";
+import { loaderNames, type Pack, fileOf } from "../api";
 import { type Kind, kinds } from "../contentApi";
 import { type Item, whichFit } from "../favourites/api";
 import { lastPack } from "../lastPack";
@@ -41,7 +41,7 @@ export function AddToPack(props: {
       )}
       <ul className="which-pack">
         {ordered.map((pack) => {
-          const has = pack.files.some((f) => f.project_id === item.project_id);
+          const has = fileOf(pack, item.project_id) !== undefined;
           const unavailable = fits[target(pack)] === false;
           return (
             <li key={pack.id}>

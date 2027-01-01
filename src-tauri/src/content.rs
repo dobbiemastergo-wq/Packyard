@@ -2,7 +2,8 @@
 
 use modwright_core::{
     AddOutcome, Applied, DependencyMap, Error, Filter, Found, Kind, Loader, NewsItem, Pack,
-    ProjectPage, Result, SearchPage, ShaderMod, Store, Switched, Update, VersionChoice, Wanted,
+    ProjectPage, Result, SearchPage, ShaderMod, StandIns, Store, Switched, Update, VersionChoice,
+    Wanted,
 };
 use tauri::{AppHandle, Url, ipc::Channel};
 use tauri_plugin_opener::OpenerExt;
@@ -80,6 +81,25 @@ pub async fn add(
         }
     };
     app.downloads.run(&progress, work).await
+}
+
+/// Only reads the pack, so it doesn't keep the store locked while it waits.
+#[tauri::command]
+pub async fn find_stand_ins(
+    app: App<'_>,
+    id: String,
+    kind: Kind,
+    project: String,
+    error: String,
+) -> Result<Option<StandIns>> {
+    let store = app.store.lock().await.clone();
+    let wanted = Wanted::new(kind, &project);
+    store.find_stand_ins(&app.api, &id, wanted, &error).await
+}
+
+#[tauri::command]
+pub async fn use_stand_in(app: App<'_>, id: String, missing: String, port: String) -> Result<()> {
+    app.store.lock().await.use_stand_in(&id, &missing, &port)
 }
 
 /// Only reads the pack, so it doesn't keep the store locked while it waits.

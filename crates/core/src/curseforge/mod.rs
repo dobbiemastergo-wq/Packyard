@@ -118,6 +118,7 @@ pub async fn import(
     let folder = manifest.overrides.trim_matches('/');
     zip.unpack_folder(&format!("{root}{folder}/"), game)?;
     let mut pack = Pack {
+        stand_ins: Default::default(),
         id,
         name: manifest.name,
         version: manifest.version,

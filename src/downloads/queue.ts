@@ -196,6 +196,11 @@ export class Queue {
     this.run(job.task);
   }
 
+  /** Takes a failure out of the list once something else has made up for it. */
+  dismiss(id: number) {
+    if (this.#find(id)?.state === "failed") this.#remove(id);
+  }
+
   clearFinished() {
     this.#set(this.#jobs.filter(isActive));
   }

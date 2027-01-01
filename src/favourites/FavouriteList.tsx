@@ -1,5 +1,5 @@
 import type { Notice } from "../App";
-import { loaderNames, type Pack, type PackFile } from "../api";
+import { loaderNames, type Pack, type PackFile, fileOf } from "../api";
 import { ContentRow } from "../ContentRow";
 import * as content from "../contentApi";
 import type { Viewing } from "../modPage/ModPage";
@@ -64,7 +64,7 @@ function Group(
           .sort((a, b) => a.title.localeCompare(b.title))
           .map((item) => {
             const fits = fit?.has(item.project_id);
-            const inPack = pack.files.some((f) => f.project_id === item.project_id);
+            const inPack = fileOf(pack, item.project_id) !== undefined;
             return (
               <ContentRow
                 key={item.project_id}

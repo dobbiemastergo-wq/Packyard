@@ -10,8 +10,7 @@ use crate::{
     Api, Dependency, DependencyKind, Kind, Pack, PackFile, Project, Result, Version,
     inside::FileAt,
     jar::Inside,
-    loaders::quilt::same_mod,
-    resolve::{Wanted, pick},
+    resolve::{Wanted, pick, satisfies},
     store::SHADER_MODS,
 };
 
@@ -211,7 +210,7 @@ impl Api {
         };
         let same = |f: &&PackFile| {
             let ids = wanted.project.as_deref().zip(f.project_id.as_deref());
-            ids.is_some_and(|(a, b)| same_mod(pack.loader, a, b))
+            ids.is_some_and(|(a, b)| satisfies(pack, b, a))
         };
         if let Some(file) = pack.files.iter().find(same)
             && file.version_id.is_some()

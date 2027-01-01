@@ -417,6 +417,12 @@ impl Api {
         Ok(versions.into_iter().next())
     }
 
+    /// Every version of a project, for whatever it is.
+    pub(crate) async fn all_versions(&self, project: &str) -> Result<Vec<Version>> {
+        let url = self.modrinth(&format!("/project/{project}/version"));
+        self.get(url, &[]).await
+    }
+
     /// What Modrinth lists for a Minecraft version and these loader tags.
     pub(crate) async fn versions_for<T: DeserializeOwned>(
         &self,

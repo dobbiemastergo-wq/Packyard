@@ -28,12 +28,12 @@ use super::{
     write_pack,
 };
 use crate::{
-    Error, Loader, Pack, PackFile, Result,
+    Error, Pack, PackFile, Result,
     content::own_mod,
     halving::{Answer, Goal, Line, Next, Outcome, Try},
     jar::{self, Mod, RuleKind},
-    loaders::quilt::same_mod,
     resolve::required,
+    resolve::satisfies,
 };
 
 const SEARCH: &str = "search";
@@ -375,7 +375,7 @@ fn active_mods(pack: &Pack, game: &Path) -> Result<(Vec<SearchedMod>, Vec<Vec<us
     let mut needs = needs_in_files(&inside);
     for (i, file) in listed.iter().enumerate() {
         let Some(file) = file else { continue };
-        needs[i].extend(needs_on_modrinth(pack.loader, file, &listed));
+        needs[i].extend(needs_on_modrinth(pack, file, &listed));
     }
     for (i, needs) in needs.iter_mut().enumerate() {
         needs.retain(|n| *n != i);
@@ -386,7 +386,7 @@ fn active_mods(pack: &Pack, game: &Path) -> Result<(Vec<SearchedMod>, Vec<Vec<us
 }
 
 fn needs_on_modrinth<'a>(
-    loader: Loader,
+    pack: &'a Pack,
     file: &'a PackFile,
     listed: &'a [Option<&PackFile>],
 ) -> impl Iterator<Item = usize> + 'a {
@@ -394,7 +394,7 @@ fn needs_on_modrinth<'a>(
         listed.iter().position(|other| {
             let Some(other) = other else { return false };
             let project = need.project_id.as_deref().zip(other.project_id.as_deref());
-            project.is_some_and(|(a, b)| same_mod(loader, a, b))
+            project.is_some_and(|(a, b)| satisfies(pack, b, a))
                 || (need.version_id.is_some() && need.version_id == other.version_id)
         })
     })

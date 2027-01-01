@@ -1,3 +1,4 @@
+import { fileOf } from "./api";
 import type { ReactNode } from "react";
 import type { Pack, PackFile } from "./api";
 import { JobProgress } from "./downloads/DownloadList";
@@ -26,7 +27,7 @@ export function ContentRow(props: {
 }) {
   const { item, adding } = props;
   const { project_id: project, kind, title, icon_url } = item;
-  const file = props.pack.files.find((f) => f.project_id === project);
+  const file = fileOf(props.pack, project);
   return (
     <li>
       <Icon url={icon_url} title={title} />

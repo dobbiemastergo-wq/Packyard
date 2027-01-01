@@ -39,6 +39,14 @@ export interface Pack {
   loader: Loader;
   loader_version: string;
   files: PackFile[];
+  /** Community versions that the player chose: the project used, by the one it replaces. */
+  stand_ins?: Record<string, string>;
+}
+
+/** The file of a project in a pack, or of the one that stands in for it. */
+export function fileOf(pack: Pack, project: string) {
+  const find = (id?: string) => (id ? pack.files.find((f) => f.project_id === id) : undefined);
+  return find(project) ?? find(pack.stand_ins?.[project]);
 }
 
 /** Keeps what is the same in both, so that only what changed is drawn again. */

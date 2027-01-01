@@ -7,6 +7,7 @@ import { openLink } from "../modPage/api";
 import { Icon, Problem } from "../ui";
 import { useAddContent } from "../useAddContent";
 import { type CollectionNews, collectionNews, collectionSeen, type Item, stopFollowing } from "./api";
+import { fileOf } from "../api";
 import "./favourites.css";
 import { newsText, waitingText } from "./words";
 
@@ -40,7 +41,7 @@ export function useCollection(pack: Pack, onError: (error: unknown) => void) {
   const news = found?.id === pack.id ? found.news : null;
   const offers = (news?.items ?? []).filter(
     (item) =>
-      !skipped.has(item.project_id) && !pack.files.some((f) => f.project_id === item.project_id),
+      !skipped.has(item.project_id) && !fileOf(pack, item.project_id),
   );
 
   return {

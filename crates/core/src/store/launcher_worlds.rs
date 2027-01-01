@@ -106,6 +106,7 @@ impl Store {
             }
         };
         let pack = Pack {
+            stand_ins: Default::default(),
             id: Uuid::new_v4().to_string(),
             name: "My worlds".into(),
             version: "1.0.0".into(),

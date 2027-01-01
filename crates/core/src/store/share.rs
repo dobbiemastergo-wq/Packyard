@@ -210,6 +210,7 @@ pub(super) async fn unpack_code(
     // Pasted text can have more around the code.
     let code = share_code::write(&share_code::read(code)?)?;
     let mut pack = Pack {
+        stand_ins: Default::default(),
         id: Uuid::new_v4().to_string(),
         name: shared.name,
         version: "1.0.0".into(),
