@@ -35,6 +35,9 @@ pub struct ServerStatus {
     pub ping: u64,
     /// A PNG image as Base64.
     pub icon: Option<String>,
+    /// The message of the day as the server sends it: text with `§` codes, or the
+    /// game's own way of writing colored text.
+    pub description: Option<Value>,
 }
 
 /// Returns nothing if the server is off or doesn't answer.
@@ -149,6 +152,7 @@ fn read_status(text: &[u8]) -> Option<ServerStatus> {
             .map(|v| v.chars().take(MAX_TEXT).collect())
             .filter(|v: &String| !v.is_empty()),
         ping: 0,
+        description: Some(about["description"].clone()).filter(|d| !d.is_null()),
         icon: icon.filter(|i| !i.is_empty() && i.len() <= MAX_ICON && i.chars().all(base64)),
     })
 }
@@ -199,6 +203,7 @@ mod tests {
         assert_eq!(status.names, ["Lena_builds"]);
         assert_eq!(status.version.as_deref(), Some("Paper 1.21.1"));
         assert_eq!(status.icon.as_deref(), Some("aWNvbg=="));
+        assert_eq!(status.description, Some(json!("x".repeat(300))));
         assert!(status.ping > 0);
 
         let quiet = server_status(&serve(says(&json!({}))).await).await.unwrap();

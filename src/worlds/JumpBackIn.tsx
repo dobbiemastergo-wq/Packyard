@@ -27,6 +27,7 @@ function WorldRow(props: { pack: Pack; world: RecentWorld; about: string } & Mes
         <span>{props.about}</span>
       </div>
       <button
+        className="go"
         aria-label={`Play ${world.name}`}
         disabled={busy || change !== undefined}
         title={change?.task.label}

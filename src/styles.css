@@ -2,6 +2,18 @@
    when the player picks another one. */
 :root {
   color-scheme: dark;
+  /* The list of servers looks as the one in the game does, in both themes. */
+  --game-back: #101314;
+  --game-over: #151a1c;
+  --game-line: #2a3033;
+  --game-text: #aaaaaa;
+  --game-muted: #8b9496;
+  --game-unlit: #3f4749;
+  --game-lit: #55ff55;
+  --game-off: #aa0000;
+  --game-button: #23292b;
+  --game-button-over: #2f383b;
+  --game-button-text: #f2f5f5;
   --back: #0d1719;
   --surface: #142023;
   --raised: #203135;

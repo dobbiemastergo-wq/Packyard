@@ -1,2 +1,40 @@
 .server-tools { display: flex; justify-content: flex-end; margin-bottom: 14px; }
-.what .server-on { color: var(--safe); }
+
+/* As dark as the list in the game, in either theme, or the colors that servers
+   choose would be hard to read. */
+.list li.server-entry { background: var(--game-back); border-color: var(--game-line); color: var(--game-text); }
+.list li.server-entry:hover { background: var(--game-over); }
+.list li.server-entry .icon { width: 64px; height: 64px; image-rendering: pixelated; align-self: center; }
+.server-entry .what { display: grid; gap: 4px; }
+.server-entry .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.server-entry .top strong { flex: 1; min-width: 0; overflow: hidden; font-weight: 400; }
+.server-entry .game-text { display: block; max-width: 100%; white-space: pre; overflow: hidden; }
+.server-entry canvas.game-text { max-width: none; }
+.server-entry span.game-text { font: 15px/20px Consolas, monospace; }
+.server-entry span.game-text > span { display: block; min-height: 20px; }
+/* Always two lines high, so that nothing moves when the server answers. */
+.server-entry .motd { min-height: 40px; overflow: hidden; }
+.what .about { color: var(--game-muted); }
+.signal { display: flex; align-items: flex-end; gap: 2px; width: 20px; height: 16px; flex: none; }
+.signal img { width: 20px; height: 16px; image-rendering: pixelated; }
+.signal i { width: 2px; height: 6px; background: var(--game-unlit); }
+.signal i:nth-child(2) { height: 8px; }
+.signal i:nth-child(3) { height: 10px; }
+.signal i:nth-child(4) { height: 12px; }
+.signal i:nth-child(5) { height: 14px; }
+.signal i.lit { background: var(--game-lit); }
+.signal[aria-label="No connection"] i { background: var(--game-off); }
+.list li.server-entry > button:not(.go) { background: var(--game-button); color: var(--game-button-text); }
+.list li.server-entry > button.go { background: var(--game-button); color: var(--game-button-text); }
+.list li.server-entry > button.go:hover:not(:disabled) { background: var(--game-button-over); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .server-entry .motd > * { animation: answered 0.3s var(--glide) backwards; }
+  .signal[aria-label="Asking…"] i { animation: asking 1s ease-in-out infinite; }
+  .signal i:nth-child(2) { animation-delay: 0.1s; }
+  .signal i:nth-child(3) { animation-delay: 0.2s; }
+  .signal i:nth-child(4) { animation-delay: 0.3s; }
+  .signal i:nth-child(5) { animation-delay: 0.4s; }
+}
+@keyframes answered { from { opacity: 0; translate: -12px 0; } }
+@keyframes asking { 50% { background: var(--game-muted); } }

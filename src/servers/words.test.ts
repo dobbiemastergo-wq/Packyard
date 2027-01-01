@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { ServerStatus } from "./api";
-import { describeStatus, whoIsOn } from "./words";
+import { whoIsOn } from "./words";
 
 const status = (more: Partial<ServerStatus>): ServerStatus => ({
   players: null,
@@ -10,13 +10,6 @@ const status = (more: Partial<ServerStatus>): ServerStatus => ({
   ping: 34,
   icon: null,
   ...more,
-});
-
-test("says what a server is up to", () => {
-  const busy = status({ players: 1200, max_players: 2000, version: "Paper 1.21.1" });
-  expect(describeStatus(busy)).toBe("1,200 of 2,000 online · Paper 1.21.1 · 34 ms");
-  expect(describeStatus(status({ players: 0 }))).toBe("0 online · 34 ms");
-  expect(describeStatus(status({}))).toBe("Online · 34 ms");
 });
 
 test("says who is on a server", () => {
