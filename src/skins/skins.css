@@ -2,9 +2,24 @@
 
 .skins { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 24vw, 560px); gap: 20px; align-items: start; }
 .skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(150px, 9vw), 1fr)); gap: 14px; }
-.skin-grid .card { align-items: center; padding: 14px 8px 16px; border: 2px solid var(--edge); }
+.skin-grid .card { position: relative; align-items: center; padding: 38px 8px 16px; border: 2px solid var(--edge); }
 .skin-grid .card[aria-pressed="true"] { border-color: var(--mark); }
 .skin-grid .card strong { max-width: 100%; margin-top: 0; white-space: nowrap; }
+.skin-grid .wearing {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--small);
+  font-weight: 600;
+}
+.wearing svg { width: 14px; height: 14px; }
 .skin-picture { width: max(120px, 7vw); aspect-ratio: 3 / 4; }
 
 .capes { margin-bottom: 20px; }

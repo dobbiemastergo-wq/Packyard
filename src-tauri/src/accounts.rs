@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use modwright_core::{AccountList, Accounts, Arms, Error, Result};
+use modwright_core::{AccountList, Accounts, Arms, Error, Result, WornSkin};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
@@ -77,6 +77,12 @@ pub async fn refresh_account(accounts: State<'_, Accounts>) -> Result<AccountLis
 #[tauri::command]
 pub async fn look_at_account(accounts: State<'_, Accounts>, id: Uuid) -> Result<AccountList> {
     accounts.look(id).await
+}
+
+/// The skin of an account as it is now, or nothing if there is none to keep.
+#[tauri::command]
+pub async fn worn_skin(accounts: State<'_, Accounts>, id: Uuid) -> Result<Option<WornSkin>> {
+    accounts.worn_skin(id).await
 }
 
 #[tauri::command]
