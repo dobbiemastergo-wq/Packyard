@@ -85,7 +85,7 @@
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .tiles button { justify-content: flex-start; gap: 8px; min-height: 34px; padding: 0 8px; border: 1px solid var(--edge); background: none; color: var(--muted); font-size: var(--small); white-space: nowrap; }
 .tiles button[aria-pressed="true"] { border-color: var(--line); background: var(--raised); color: var(--text); }
-.tiles button[aria-pressed="false"] .art { opacity: 0.35; filter: grayscale(1); }
+.tiles button[aria-pressed="false"] .art { opacity: 0.35; }
 .seed-layout .filter { margin: 12px 0 8px; }
 .biomes { display: grid; gap: 2px; }
 .biomes button { justify-content: flex-start; gap: 10px; min-height: 34px; background: none; }

@@ -18,7 +18,8 @@
   --careful: #ffa566;
   --danger: #ff8791;
   --on-danger: #33060b;
-  --behind: rgb(8 8 12 / 0.65);
+  /* Shading is plain black: anything else shifts the colour of what is under it. */
+  --behind: rgb(0 0 0 / 0.5);
   /* The thin edge around panels, which is only felt. Fields and choices have --line. */
   --edge: rgb(255 255 255 / 0.065);
   --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
@@ -63,9 +64,9 @@
   --careful: #8f4300;
   --danger: #b02438;
   --on-danger: #ffffff;
-  --behind: rgb(18 40 44 / 0.45);
+  --behind: rgb(0 0 0 / 0.4);
   --edge: rgb(18 40 44 / 0.1);
-  --shadow: 0 12px 32px rgb(18 40 44 / 0.18);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.16);
   --hover: brightness(0.95);
 }
 

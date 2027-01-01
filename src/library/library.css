@@ -18,7 +18,7 @@
 .pack-card .card strong, .pack-card .card span:not(.has-updates) { padding: 0 4px; }
 .play-small { flex: none; width: 40px; min-height: 40px; padding: 0; }
 .play-small .glyph { width: 20px; }
-.play-small:disabled { opacity: 1; filter: saturate(0.4) brightness(0.8); }
+.play-small:disabled { opacity: 1; filter: brightness(0.7); }
 .pack-more { flex: none; width: 34px; min-height: 34px; padding: 0; }
 .buttons .pack-more { width: 40px; min-height: 40px; }
 .card .has-updates {
