@@ -9,7 +9,8 @@ import { isFinishing, stepText } from "./steps";
 
 /** The button at the top of the app, with the list that it opens. */
 export function Downloads(props: { packs: Pack[]; onOpen: (id: string) => void }) {
-  const [open, setOpen] = useState(false);
+  // Stays once it has been shown: taken away as it closes, the box would shrink to nothing first.
+  const [opened, setOpened] = useState(false);
   const jobs = useJobs().filter((job) => !job.hidden);
   const active = jobs.filter(isActive).length;
   const failed = jobs.some((job) => job.state === "failed");
@@ -33,9 +34,9 @@ export function Downloads(props: { packs: Pack[]; onOpen: (id: string) => void }
         popover="auto"
         className="downloads"
         aria-label="Downloads"
-        onToggle={(event) => setOpen(event.newState === "open")}
+        onToggle={(event) => event.newState === "open" && setOpened(true)}
       >
-        {open && (
+        {opened && (
           <>
             <div className="heading">
               <h2>Downloads</h2>

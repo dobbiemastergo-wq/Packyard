@@ -73,6 +73,10 @@ it("signs in, switches and signs out", async () => {
   expect(invoke).toHaveBeenCalledWith("cancel_sign_in");
   await act(async () => browser[3]!.fail("This was cancelled"));
   expect(box.querySelector('[role="alert"]')).toBeNull();
+  // It keeps what it shows while it closes, or it would shrink before it has slid away.
+  const closed = Object.assign(new Event("toggle"), { newState: "closed" });
+  await act(async () => void box.querySelector("section")!.dispatchEvent(closed));
+  expect(box.querySelector("section h2")).not.toBeNull();
   expect(onError).not.toHaveBeenCalled();
   act(() => root.unmount());
 });
