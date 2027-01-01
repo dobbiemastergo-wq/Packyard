@@ -115,7 +115,6 @@ async function serveStatus() {
   const about = {
     version: { name: "Test 1.21.1", protocol: 767 },
     players: { online: 2, max: 20, sample: [{ name: "Amy" }, { name: "Bob" }] },
-    description: "§6§lTest server §r§7- §aopen now",
   };
   const text = Buffer.from(JSON.stringify(about));
   const number = (value) => Buffer.from([(value & 0x7f) | 0x80, value >> 7]);
@@ -983,10 +982,8 @@ test("a new player can make, play, stop and keep a pack", LIMIT, async (t) => {
     await page.getByLabel("Address").fill(address);
     await page.getByLabel("Name", { exact: true }).fill("Friends");
     await button("Add").click();
-    // The game's letters are pictures, so what they say is their name.
-    await page.getByRole("img", { name: "2 of 20 online" }).or(page.getByText("2/20", { exact: true })).first().waitFor();
-    await page.getByTitle("Amy and Bob", { exact: true }).waitFor();
-    await page.getByText(/Test 1\.21\.1/).waitFor();
+    await page.getByText(/^2 of 20 online · Test 1\.21\.1/).waitFor();
+    await page.getByText("Amy and Bob", { exact: true }).waitFor();
     assert.ok(saved().includes(address) && saved().includes("Friends"));
     await page.screenshot({ path: join(screenshots, "server-status.png") });
     await button("Edit Friends").click();

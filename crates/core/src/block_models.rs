@@ -133,53 +133,6 @@ pub fn game_textures(folder: &Path, names: &[String]) -> Result<HashMap<String, 
     Ok(found)
 }
 
-/// A picture with rows of letters.
-#[derive(Debug, Serialize)]
-pub struct FontPage {
-    /// PNG.
-    pub picture: Vec<u8>,
-    /// The letters of each row. An empty place holds the character 0.
-    pub chars: Vec<String>,
-    /// How high a row is drawn, and how far its letters reach above the line.
-    pub height: i64,
-    pub ascent: i64,
-}
-
-/// The letters of the game's own font, for showing text the way the game does.
-/// Nothing without a game.
-pub fn game_font(folder: &Path) -> Result<Vec<FontPage>> {
-    let mut found = Vec::new();
-    let Some(jar) = newest_jar(&folder.join("versions")) else {
-        return Ok(found);
-    };
-    let mut zip = ZipArchive::new(File::open(jar)?)?;
-    // Newer games keep the list of pictures in a file of its own.
-    let list = ["font/include/default.json", "font/default.json"]
-        .iter()
-        .find_map(|name| read(&mut zip, &format!("{ASSETS}/{name}")))
-        .and_then(|data| serde_json::from_slice::<Value>(&data).ok())
-        .unwrap_or_default();
-    for provider in list["providers"].as_array().into_iter().flatten() {
-        let (Some("bitmap"), Some(file)) = (provider["type"].as_str(), provider["file"].as_str())
-        else {
-            continue;
-        };
-        let Some(picture) = read(&mut zip, &format!("{ASSETS}/textures/{}", plain(file))) else {
-            continue;
-        };
-        let rows = provider["chars"].as_array().into_iter().flatten();
-        found.push(FontPage {
-            picture,
-            chars: rows
-                .filter_map(|row| row.as_str().map(str::to_owned))
-                .collect(),
-            height: provider["height"].as_i64().unwrap_or(8),
-            ascent: provider["ascent"].as_i64().unwrap_or(7),
-        });
-    }
-    Ok(found)
-}
-
 fn plain(name: &str) -> String {
     name.strip_prefix("minecraft:").unwrap_or(name).to_owned()
 }
@@ -232,31 +185,6 @@ mod tests {
     use zip::{ZipWriter, write::SimpleFileOptions};
 
     use super::*;
-
-    #[test]
-    fn reads_the_letters_of_the_game() {
-        let folder = tempfile::tempdir().unwrap();
-        assert!(game_font(folder.path()).unwrap().is_empty());
-        let version = folder.path().join("versions/1.21.1");
-        std::fs::create_dir_all(&version).unwrap();
-        let mut zip = ZipWriter::new(File::create(version.join("1.21.1.jar")).unwrap());
-        let list = r#"{"providers":[{"type":"space"},
-            {"type":"bitmap","file":"minecraft:font/ascii.png","ascent":7,"chars":["AB"]}]}"#;
-        for (name, data) in [
-            ("font/include/default.json", list),
-            ("textures/font/ascii.png", "a picture"),
-        ] {
-            zip.start_file(format!("{ASSETS}/{name}"), SimpleFileOptions::default())
-                .unwrap();
-            zip.write_all(data.as_bytes()).unwrap();
-        }
-        zip.finish().unwrap();
-        let pages = game_font(folder.path()).unwrap();
-        assert_eq!(pages.len(), 1);
-        assert_eq!(pages[0].picture, b"a picture");
-        assert_eq!((pages[0].height, pages[0].ascent), (8, 7));
-        assert_eq!(pages[0].chars, ["AB"]);
-    }
 
     #[test]
     fn follows_a_block_to_its_pictures() {

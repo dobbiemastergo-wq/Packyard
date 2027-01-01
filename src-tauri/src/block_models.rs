@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, path::PathBuf};
 
-use modwright_core::{BlockModels, FontPage, Launcher, Result};
+use modwright_core::{BlockModels, Launcher, Result};
 use tokio::sync::Mutex;
 
 use crate::{App, servers::in_background};
@@ -30,11 +30,4 @@ pub async fn block_models(app: App<'_>, blocks: Vec<String>) -> Result<BlockMode
 pub async fn game_textures(app: App<'_>, names: Vec<String>) -> Result<HashMap<String, Vec<u8>>> {
     let folder = folder(&app).await?;
     in_background(move || modwright_core::game_textures(&folder, &names)).await
-}
-
-/// The letters of the game, for the list of servers.
-#[tauri::command]
-pub async fn game_font(app: App<'_>) -> Result<Vec<FontPage>> {
-    let folder = folder(&app).await?;
-    in_background(move || modwright_core::game_font(&folder)).await
 }

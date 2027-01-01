@@ -24,8 +24,6 @@ export interface ServerStatus {
   /** In milliseconds. */
   ping: number;
   icon: string | null;
-  /** The message of the day as the server sends it. */
-  description?: unknown;
 }
 
 export const listServers = (id: string) => invoke<Server[]>("list_servers", { id });
