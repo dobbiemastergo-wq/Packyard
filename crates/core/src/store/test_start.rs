@@ -37,6 +37,7 @@ const MOST_STARTS: usize = 24;
 const MOST_SUSPECTS: usize = 3;
 /// How many mods that a crash names one after another are switched off together.
 const MOST_KEPT: usize = 8;
+const MOST_NAMED_STARTS: usize = MOST_STARTS / 2;
 /// A large pack can take minutes to load.
 const LONGEST: Duration = Duration::from_secs(8 * 60);
 /// What goes wrong right after loading does so sooner than this.
@@ -428,7 +429,8 @@ pub(super) async fn search(
             .filter(|i| !kept.contains(i))
             .collect();
         for &suspect in open.iter().take(MOST_SUSPECTS) {
-            if copy.starts >= MOST_STARTS {
+            // The rest of the starts are for finding what no crash names.
+            if copy.starts >= MOST_NAMED_STARTS {
                 break 'moved;
             }
             let title = copy.titles[suspect].clone();
