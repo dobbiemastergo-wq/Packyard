@@ -56,7 +56,7 @@ Before a pack changes, Packyard checks what every new version says it needs and 
 
 <img src="docs/img/version.webp" width="640" alt="The pack Trains with Tom on Fabric 1.20.1: Create and Farmer's Delight have no version for it, and each has a community version to use instead. A test start can try the result.">
 
-Move a pack to a newer or older Minecraft, or another mod loader, with **Change version** in its ⋯ menu, and see first what comes along: mods, resource packs and shaders. For a mod without a version there, Packyard offers a community version if it finds one. A test start runs the game on a copy, out of sight and up to the main menu, and finds settings or mods that make it crash. Change the pack itself, which is backed up first, or make a copy. For a modpack, you can take its own version for that Minecraft.
+Move a pack to a newer or older Minecraft, or another mod loader, with **Change version** in its ⋯ menu, and see first what comes along: mods, resource packs and shaders. For a mod without a version there, Packyard offers a community version if it finds one, and says it is not the original. A test start runs the game on a copy, out of sight and up to the main menu, and finds settings or mods that make it crash. Change the pack itself, which is backed up first, or make a copy. For a modpack, you can take its own version for that Minecraft.
 
 ## What a mod brings along
 
