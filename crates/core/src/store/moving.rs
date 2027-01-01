@@ -40,6 +40,7 @@ use crate::{
 
 use super::following::FOLLOWING;
 use super::older::{forget_nan, goes_back};
+use super::settings::{forget_java, java_left_behind};
 
 const PLAN: &str = "plan.json";
 const MODS: &str = "mods";
@@ -89,6 +90,9 @@ pub struct MoveReport {
     pub also_adds: Vec<String>,
     /// The resource packs and shaders. They all come along.
     pub packs: Vec<MovedMod>,
+    /// The version of the pack's own Java, if the move stops using it because it
+    /// can't run the new Minecraft.
+    pub old_java: Option<u32>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -225,6 +229,7 @@ impl Store {
             mods,
             also_adds: extras.into_iter().map(|f| f.title.clone()).collect(),
             packs: packs.iter().map(OtherPack::outcome).collect(),
+            old_java: java_left_behind(&folder, &plan.before.minecraft, minecraft)?,
             minecraft: plan.after.minecraft,
             loader,
             loader_version: plan.after.loader_version,
@@ -269,9 +274,14 @@ impl Store {
         plan.fix(&staged)?;
         let reason = format!("Before changing to {}", target_name(&plan.after));
         let backup: Snapshot = create(&folder, &reason, false, plan.changes)?;
+        let (from, to) = (&plan.before.minecraft, &plan.after.minecraft);
+        let old_java = java_left_behind(&folder, from, to)?;
         if let Err(error) = swap.finish(&plan.after) {
             discard_snapshot(&folder, &backup);
             return Err(error);
+        }
+        if old_java.is_some() {
+            forget_java(&folder)?;
         }
         clean_up(&folder, self.kept_backups());
         let _ = fs::remove_dir_all(cache);
@@ -315,6 +325,9 @@ impl Store {
             if folder.join(name).is_file() {
                 fs::copy(folder.join(name), temp.path.join(name))?;
             }
+        }
+        if java_left_behind(&folder, &plan.before.minecraft, minecraft)?.is_some() {
+            forget_java(&temp.path)?;
         }
         origin::copy_records(&folder, &temp.path)?;
         write_pack(&temp.path, &pack)?;

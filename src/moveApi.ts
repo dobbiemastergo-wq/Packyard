@@ -27,6 +27,8 @@ export interface MoveReport {
   also_adds: string[];
   /** Resource packs and shaders, which all come along. */
   packs: MovedMod[];
+  /** The pack's own Java, if the move stops using it. */
+  old_java: number | null;
 }
 
 export interface TestReport {

@@ -18,6 +18,7 @@ use serde::Serialize;
 use tokio::sync::Mutex;
 use walkdir::WalkDir;
 
+use super::settings::java_left_behind;
 use super::{
     Store,
     culprit::{active_mods, copy_folder},
@@ -113,6 +114,9 @@ impl Store {
         plan.reset.clear();
         let mut options = self.launch_options(id)?;
         options.icon = None;
+        if java_left_behind(&folder, &plan.before.minecraft, minecraft)?.is_some() {
+            options.java = None;
+        }
 
         say("Making a copy to try".into());
         let temp = self.temp()?;
