@@ -290,6 +290,41 @@ async fn plays_without_internet_after_signing_in() {
 const CAPE: &str = "000000000000000000000000000000c1";
 
 /// The account's profile with a cape, worn or not.
+#[tokio::test]
+async fn gives_the_skin_that_is_worn_now() {
+    let w = World::new().await;
+    w.sign_in().await.unwrap();
+    let wears = async |file: &str| {
+        w.server.reset().await;
+        let url = format!("http://textures.minecraft.net/texture/{file}");
+        let skin = json!({ "state": "ACTIVE", "url": url, "variant": "SLIM" });
+        let profile = json!({ "id": ANN, "name": "Ann", "skins": [skin] });
+        w.on("/minecraft/profile/skins", 200, profile.clone()).await;
+        w.on("/minecraft/profile", 200, profile).await;
+        Mock::given(path("/textures/12ef"))
+            .respond_with(ResponseTemplate::new(200).set_body_string("elsewhere"))
+            .mount(&w.server)
+            .await;
+    };
+    let encode = |image: &[u8]| base64::Engine::encode(&base64::prelude::BASE64_STANDARD, image);
+    let png = encode(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x40\0\0\0\x40");
+
+    // Mojang's server doesn't have the image yet, but it is the one that was sent.
+    wears("aa").await;
+    let worn = w.accounts.wear_skin(id(ANN), &png, Arms::Slim).await;
+    assert_eq!(worn.unwrap().accounts[0].skin.as_deref(), Some(&*png));
+    let now = w.accounts.worn_skin(id(ANN)).await.unwrap().unwrap();
+    assert_eq!((now.png, now.arms), (png, Arms::Slim));
+
+    // Changed elsewhere since.
+    wears("12ef").await;
+    let now = w.accounts.worn_skin(id(ANN)).await.unwrap().unwrap();
+    assert_eq!(now.png, encode(b"elsewhere"));
+    wears("bb").await;
+    let missing = w.accounts.worn_skin(id(ANN)).await;
+    assert!(missing.is_err(), "an older one isn't given instead");
+}
+
 fn with_cape(state: &str) -> Value {
     json!({
         "id": ANN, "name": "Ann",

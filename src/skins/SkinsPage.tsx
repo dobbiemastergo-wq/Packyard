@@ -32,7 +32,6 @@ export default function SkinsPage(props: {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const files = useRef<HTMLInputElement>(null);
-  const wear = useWear(props);
 
   useEffect(() => {
     api.listSkins().then(
@@ -55,6 +54,15 @@ export default function SkinsPage(props: {
   const put = useCallback((skin: api.Skin) => {
     setSkins((all) => [...(all ?? []).filter((s) => s.id !== skin.id), skin].sort(byName));
   }, []);
+
+  const wear = useWear({
+    ...props,
+    onKept(skin) {
+      // Without this, the first of the list could become another one.
+      setChosenId((id) => id ?? chosen?.id ?? null);
+      put(skin);
+    },
+  });
 
   const chosen = skins?.find((s) => s.id === chosenId) ?? skins?.[0];
 

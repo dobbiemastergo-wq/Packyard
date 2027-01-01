@@ -398,6 +398,7 @@ fn main() {
             accounts::refresh_account,
             accounts::choose_account,
             accounts::look_at_account,
+            accounts::worn_skin,
             accounts::wear_skin,
             accounts::wear_cape,
             accounts::sign_out,

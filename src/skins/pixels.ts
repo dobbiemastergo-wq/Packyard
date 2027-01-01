@@ -42,6 +42,18 @@ export function complete(image: Uint8ClampedArray, width: number, height: number
   return { pixels, arms: shape };
 }
 
+/** Whether two skins look the same. Saving an image again can change it a tiny bit. */
+export function sameLook(a: Pixels, b: Pixels) {
+  for (let i = 0; i < a.length; i += 4) {
+    const [seen, other] = [a[i + 3], b[i + 3]];
+    if (Math.abs(seen - other) > 2) return false;
+    for (let c = i; c < i + 3; c++) {
+      if (Math.abs(a[c] * seen - b[c] * other) > 2 * 255) return false;
+    }
+  }
+  return true;
+}
+
 /** Slim skins leave the last two columns of the right arm's strip empty. */
 function guessArms(pixels: Pixels): Arms {
   return stripIsEmpty(pixels) ? "slim" : "classic";

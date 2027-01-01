@@ -20,7 +20,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{Arms, Error, Players, Result, friends::replace, skins::read_png};
+use crate::{Arms, Error, Players, Result, WornSkin, friends::replace, skins::read_png};
 pub use browser::Attempt;
 use service::{Failure, Profile, Service, SignedIn};
 
@@ -48,6 +48,9 @@ pub struct Account {
     pub arms: Arms,
     /// The image of the skin they wear, as base64, if there is one.
     pub skin: Option<String>,
+    /// Where that image is on Mojang's server, to know whether it is still the one.
+    #[serde(default)]
+    pub skin_at: Option<String>,
     /// The capes that the account owns.
     #[serde(default)]
     pub capes: Vec<Cape>,
@@ -274,6 +277,27 @@ impl Accounts {
         self.changed(id, &profile, None).await
     }
 
+    /// The skin that the account wears at this moment, to keep it before it is
+    /// replaced. Fails if it can't be loaded, sooner than giving an older one.
+    pub async fn worn_skin(&self, id: Uuid) -> Result<Option<WornSkin>> {
+        let session = self.session(id).await?;
+        let profile = self.service.look(&session.access_token).await?;
+        let Some(worn) = profile.skin() else {
+            return Ok(None);
+        };
+        let known = self.list()?.accounts.into_iter().find(|a| a.id == id);
+        let known = known.filter(|a| a.skin_at.as_ref() == Some(&worn.url));
+        let png = match known.and_then(|account| account.skin) {
+            Some(png) => png,
+            None => self.players.image(&worn.url).await?,
+        };
+        Ok(Some(WornSkin {
+            arms: worn.arms(),
+            name: profile.name,
+            png,
+        }))
+    }
+
     /// Puts this image, as base64, on the account as its skin.
     pub async fn wear_skin(&self, id: Uuid, png: &str, arms: Arms) -> Result<AccountList> {
         let image = read_png(png)?;
@@ -303,6 +327,7 @@ impl Accounts {
         // A new image can take a moment to appear on Mojang's server.
         if let (Some(before), Some(skin)) = (&mut before, skin) {
             before.skin = Some(skin.to_owned());
+            before.skin_at = profile.skin().map(|worn| worn.url.clone());
         }
         self.renew_account(profile, before.as_ref()).await
     }
@@ -360,12 +385,20 @@ impl Accounts {
     /// loaded leaves the one there was.
     async fn describe(&self, profile: &Profile, before: Option<&Account>) -> Account {
         let worn = profile.skin();
-        let skin = match worn {
+        let (skin, skin_at) = match worn {
             Some(worn) => {
-                let image = self.players.image(&worn.url).await.ok();
-                image.or_else(|| before?.skin.clone())
+                let old = before.map(|b| (b.skin.clone(), b.skin_at.clone()));
+                let old = old.unwrap_or_default();
+                if old.0.is_some() && old.1.as_ref() == Some(&worn.url) {
+                    old
+                } else {
+                    match self.players.image(&worn.url).await {
+                        Ok(image) => (Some(image), Some(worn.url.clone())),
+                        Err(_) => old,
+                    }
+                }
             }
-            None => None,
+            None => (None, None),
         };
         let mut capes = Vec::new();
         for cape in &profile.capes {
@@ -387,6 +420,7 @@ impl Accounts {
             name: profile.name.clone(),
             arms: worn.map_or(Arms::Classic, |worn| worn.arms()),
             skin,
+            skin_at,
             capes,
             problem: None,
         }

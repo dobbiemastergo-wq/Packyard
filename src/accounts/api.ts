@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Arms } from "../skins/api";
+import type { Arms, WornSkin } from "../skins/api";
 
 export interface Account {
   id: string;
@@ -36,6 +36,8 @@ export const refreshAccount = () => invoke<AccountList>("refresh_account");
 export const chooseAccount = (id: string) => invoke<AccountList>("choose_account", { id });
 /** Gets the skin and capes as they are now. */
 export const lookAtAccount = (id: string) => invoke<AccountList>("look_at_account", { id });
+/** The skin as it is now, or null if there is none. */
+export const wornSkin = (id: string) => invoke<WornSkin | null>("worn_skin", { id });
 export const wearSkin = (id: string, png: string, arms: Arms) =>
   invoke<AccountList>("wear_skin", { id, png, arms });
 /** Null wears none. */
