@@ -5,7 +5,7 @@ use wiremock::matchers::body_partial_json;
 use super::*;
 
 /// A mod file with these texts in it.
-pub(super) fn jar(files: &[(&str, &[u8])]) -> Vec<u8> {
+pub(in crate::store) fn jar(files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for (name, body) in files {
         zip.start_file(*name, zip::write::SimpleFileOptions::default())
@@ -16,7 +16,7 @@ pub(super) fn jar(files: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 /// A Fabric mod. `rules` is merged into its `fabric.mod.json`.
-pub(super) fn fabric(id: &str, version: &str, rules: Value) -> Vec<u8> {
+pub(in crate::store) fn fabric(id: &str, version: &str, rules: Value) -> Vec<u8> {
     let mut info = json!({ "schemaVersion": 1, "id": id, "version": version });
     let info_map = info.as_object_mut().unwrap();
     info_map.extend(rules.as_object().unwrap().clone());

@@ -392,6 +392,8 @@ fn main() {
             updates::restore_working,
             moving::check_move,
             moving::find_move_ports,
+            moving::can_test_start,
+            moving::test_move,
             moving::move_pack,
             moving::move_copy,
             content::news,

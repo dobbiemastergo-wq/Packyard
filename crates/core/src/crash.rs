@@ -13,7 +13,9 @@ pub enum Ending {
 
 /// What a log says about how the game went.
 pub fn ending(log: &str) -> Ending {
-    const CRASHED: [&str; 10] = [
+    const CRASHED: [&str; 11] = [
+        // Fabric stops before the game, such as over a broken settings file.
+        "net.fabricmc.loader.impl.FormattedException",
         "Crash report saved to",
         "crash report has been saved to",
         "Incompatible mods found!",
@@ -375,6 +377,8 @@ mod tests {
             Ending::Started
         );
         assert_eq!(ending("Loading 80 mods"), Ending::Unclear);
+        let early = "Error!\nnet.fabricmc.loader.impl.FormattedException: Failed to parse x.json";
+        assert_eq!(ending(early), Ending::Crashed);
         let crash = "Sound engine started\n#@!@# Game crashed! Crash report saved to: #@!@# x";
         assert_eq!(ending(crash), Ending::Crashed);
     }

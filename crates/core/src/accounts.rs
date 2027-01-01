@@ -87,9 +87,8 @@ pub struct Session {
     ends: SystemTime,
 }
 
-#[cfg(test)]
 impl Session {
-    /// For tests that don't sign in.
+    /// For what doesn't sign in: tests, and test starts.
     pub(crate) fn stand_in(name: &str, access_token: &str) -> Self {
         Self {
             id: Uuid::nil(),

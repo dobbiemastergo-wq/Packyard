@@ -22,6 +22,7 @@ use super::{
     own_picture::LOOKED,
     read_pack, resource_packs,
     settings::{COVER, ICON, PICTURE, SETTINGS},
+    switching::switched,
     updates::{CACHE, cached, installed, is_release},
     write_pack,
 };
@@ -86,18 +87,26 @@ pub struct MoveReport {
     pub mods: Vec<MovedMod>,
     /// Titles of mods that have to be added for the others.
     pub also_adds: Vec<String>,
+    /// The resource packs and shaders. They all come along.
+    pub packs: Vec<MovedMod>,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Plan {
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct Plan {
     /// The pack as it was when it was checked, and what was in its mods folder.
-    before: Pack,
+    pub(super) before: Pack,
     folder: BTreeSet<String>,
-    after: Pack,
+    pub(super) after: Pack,
     /// Paths of the files that go away.
     remove: Vec<String>,
     add: Vec<PackFile>,
     changes: Vec<Change>,
+    /// What a test start found: mods that have to be switched off, and settings
+    /// files that have to start over, both by their path in the game folder.
+    #[serde(default)]
+    pub(super) off: Vec<String>,
+    #[serde(default)]
+    pub(super) reset: Vec<String>,
 }
 
 /// A mod that is in the pack now.
@@ -180,7 +189,17 @@ impl Store {
         let seen = files_in(&game.join(MODS))?;
         let mut movers = find_versions(api, &before, &target, &game).await?;
         add_needed(api, &before, &mut target, &mut movers).await?;
-        let downloads = to_download(&movers);
+        let packs = find_packs(api, &target, &before, &game).await?;
+        let mut downloads = to_download(&movers);
+        downloads.extend(
+            packs
+                .iter()
+                .filter_map(|p| p.new.as_ref())
+                .map(|f| PackFile {
+                    path: cached(f),
+                    ..f.clone()
+                }),
+        );
         download_all(api, &downloads, &cache, progress).await?;
 
         let check = Check::new(&before, &target, &game, &cache, &movers);
@@ -191,7 +210,10 @@ impl Store {
         for (i, doubt) in verdict.doubts {
             movers[i].doubts.push(doubt);
         }
-        let plan = plan(before, target, seen, &movers);
+        let mut plan = plan(before, target, seen, &movers);
+        for pack in &packs {
+            plan.replace(pack);
+        }
         fs::write(cache.join(PLAN), serde_json::to_vec(&plan)?)?;
 
         let mut mods: Vec<MovedMod> = movers.iter().map(outcome).collect();
@@ -202,6 +224,7 @@ impl Store {
             worlds: folders_in(&game.join(WORLDS))?,
             mods,
             also_adds: extras.into_iter().map(|f| f.title.clone()).collect(),
+            packs: packs.iter().map(OtherPack::outcome).collect(),
             minecraft: plan.after.minecraft,
             loader,
             loader_version: plan.after.loader_version,
@@ -210,19 +233,40 @@ impl Store {
 
     /// Changes the pack in the way that was found by the last check, after making a
     /// backup. Either all of it is done or nothing changes.
-    pub fn move_pack(&self, id: &str, minecraft: &str, loader: Loader) -> Result<Applied> {
+    pub fn move_pack(
+        &self,
+        id: &str,
+        minecraft: &str,
+        loader: Loader,
+        fixes: bool,
+    ) -> Result<Applied> {
         let folder = self.ready(id)?;
-        let (plan, cache) = self.move_plan(id, &folder, minecraft, loader)?;
-        let mut swap = Swap::begin(&folder)?;
-        let mods = swap.stage(MODS)?;
-        link(&folder.join("files").join(MODS), &mods)?;
-        change_mods(&plan, &cache, &mods)?;
-        let config = folder.join("files").join(CONFIG);
-        if goes_back(&plan.before.minecraft, &plan.after.minecraft) && config.is_dir() {
-            let staged = swap.stage(CONFIG)?;
-            link(&config, &staged)?;
-            forget_nan(&staged)?;
+        let (mut plan, cache) = self.move_plan(id, &folder, minecraft, loader)?;
+        if !fixes {
+            plan.off.clear();
+            plan.reset.clear();
         }
+        let game = folder.join("files");
+        let mut swap = Swap::begin(&folder)?;
+        let mut staged = PathBuf::new();
+        for name in plan.folders() {
+            let target = swap.stage(name)?;
+            if game.join(name).is_dir() {
+                link(&game.join(name), &target)?;
+            }
+            staged = target.with_file_name("");
+        }
+        let config = game.join(CONFIG);
+        let older = goes_back(&plan.before.minecraft, &plan.after.minecraft);
+        if (older || !plan.reset.is_empty()) && config.is_dir() {
+            let target = swap.stage(CONFIG)?;
+            link(&config, &target)?;
+            if older {
+                forget_nan(&target)?;
+            }
+        }
+        change_files(&plan, &cache, &staged)?;
+        plan.fix(&staged)?;
         let reason = format!("Before changing to {}", target_name(&plan.after));
         let backup: Snapshot = create(&folder, &reason, false, plan.changes)?;
         if let Err(error) = swap.finish(&plan.after) {
@@ -245,6 +289,7 @@ impl Store {
         (minecraft, loader): (&str, Loader),
         name: &str,
         worlds: bool,
+        fixes: bool,
         progress: Progress<'_>,
     ) -> Result<Pack> {
         let name = name.trim();
@@ -252,25 +297,20 @@ impl Store {
             return Err(Error::msg("Give the copy a name"));
         }
         let folder = self.ready(id)?;
-        let (plan, cache) = self.move_plan(id, &folder, minecraft, loader)?;
+        let (mut plan, cache) = self.move_plan(id, &folder, minecraft, loader)?;
+        if !fixes {
+            plan.off.clear();
+            plan.reset.clear();
+        }
+        let temp = self.temp()?;
+        let game = temp.path.join("files");
+        self.make_changed(&folder, &mut plan, &cache, &game, worlds, progress)
+            .await?;
         let pack = Pack {
             id: Uuid::new_v4().to_string(),
             name: name.to_owned(),
             ..plan.after.clone()
         };
-        let mut skip = LEFT_BEHIND.to_vec();
-        if !worlds {
-            skip.push(WORLDS);
-        }
-        let temp = self.temp()?;
-        let game = temp.path.join("files");
-        copy_game(&folder.join("files"), &game, &skip, progress).await?;
-        let mods = game.join(MODS);
-        fs::create_dir_all(&mods)?;
-        change_mods(&plan, &cache, &mods)?;
-        if goes_back(&plan.before.minecraft, &plan.after.minecraft) {
-            forget_nan(&game.join(CONFIG))?;
-        }
         for name in BESIDE {
             if folder.join(name).is_file() {
                 fs::copy(folder.join(name), temp.path.join(name))?;
@@ -285,12 +325,36 @@ impl Store {
         Ok(pack)
     }
 
+    /// Writes the game folder that the pack would have to `game`, which doesn't
+    /// exist yet.
+    pub(super) async fn make_changed(
+        &self,
+        folder: &Path,
+        plan: &mut Plan,
+        cache: &Path,
+        game: &Path,
+        worlds: bool,
+        progress: Progress<'_>,
+    ) -> Result<()> {
+        let mut skip = LEFT_BEHIND.to_vec();
+        if !worlds {
+            skip.push(WORLDS);
+        }
+        copy_game(&folder.join("files"), game, &skip, progress).await?;
+        fs::create_dir_all(game.join(MODS))?;
+        change_files(plan, cache, game)?;
+        if goes_back(&plan.before.minecraft, &plan.after.minecraft) {
+            forget_nan(&game.join(CONFIG))?;
+        }
+        plan.fix(game)
+    }
+
     fn move_cache(&self, id: &str) -> PathBuf {
         self.root.join(CACHE).join(format!("{id}-move"))
     }
 
     /// What the last check found, if that is still right and was for this target.
-    fn move_plan(
+    pub(super) fn move_plan(
         &self,
         id: &str,
         folder: &Path,
@@ -308,6 +372,12 @@ impl Store {
         }
         Ok((plan, cache))
     }
+
+    /// Keeps what a test start found with the last check.
+    pub(super) fn keep_fixes(&self, cache: &Path, plan: &Plan) -> Result<()> {
+        fs::write(cache.join(PLAN), serde_json::to_vec(plan)?)?;
+        Ok(())
+    }
 }
 
 fn target_name(pack: &Pack) -> String {
@@ -324,13 +394,74 @@ fn files_in(folder: &Path) -> Result<BTreeSet<String>> {
     Ok(names)
 }
 
-/// Changes a copy of the mods folder.
-fn change_mods(plan: &Plan, cache: &Path, mods: &Path) -> Result<()> {
+impl Plan {
+    /// The folders of the game whose files change.
+    fn folders(&self) -> BTreeSet<&'static str> {
+        let paths = self.add.iter().map(|f| f.path.as_str());
+        let paths = paths.chain(self.remove.iter().map(String::as_str));
+        let mut folders: BTreeSet<&str> = [MODS].into();
+        folders.extend(paths.filter_map(|p| {
+            let (first, _) = p.split_once('/')?;
+            Kind::ALL
+                .into_iter()
+                .map(Kind::folder)
+                .find(|f| *f == first)
+        }));
+        folders
+    }
+
+    /// A newer resource pack or shader takes the place of the old one.
+    fn replace(&mut self, pack: &OtherPack) {
+        let Some(new) = &pack.new else { return };
+        for file in self
+            .after
+            .files
+            .iter_mut()
+            .filter(|f| f.path == pack.old.path)
+        {
+            *file = new.clone();
+        }
+        self.changes.push(Change {
+            path: Some(new.path.clone()),
+            title: new.title.clone(),
+            from: Some(pack.old.version_number.clone().unwrap_or_default()),
+            to: new.version_number.clone().unwrap_or_default(),
+        });
+        self.remove.push(pack.old.path.clone());
+        self.add.push(new.clone());
+    }
+
+    /// Does to the game folder at `game` what a test start found.
+    fn fix(&mut self, game: &Path) -> Result<()> {
+        for path in &self.off {
+            let to = switched(path, false);
+            let from = game.join(safe_relative(path)?);
+            if from.is_file() {
+                fs::rename(from, game.join(safe_relative(&to)?))?;
+            }
+            for file in self.after.files.iter_mut().filter(|f| f.path == *path) {
+                file.path = to.clone();
+            }
+        }
+        for path in &self.reset {
+            let file = game.join(safe_relative(path)?);
+            if path.starts_with("config/") && file.is_file() {
+                fs::remove_file(file)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Changes a copy of the game folder, or of the folders of it that change.
+fn change_files(plan: &Plan, cache: &Path, game: &Path) -> Result<()> {
     let place = |path: &str| -> Result<PathBuf> {
         let path = safe_relative(path)?;
-        let inside = path.strip_prefix(MODS);
-        let inside = inside.map_err(|_| Error::msg("That file isn't a mod"))?;
-        Ok(mods.join(inside))
+        let known = Kind::ALL.into_iter().any(|k| path.starts_with(k.folder()));
+        if !known {
+            return Err(Error::msg("That file isn't a mod"));
+        }
+        Ok(game.join(path))
     };
     for path in &plan.remove {
         let old = place(path)?;
@@ -355,6 +486,90 @@ fn change_mods(plan: &Plan, cache: &Path, mods: &Path) -> Result<()> {
         fs::copy(source, target)?;
     }
     Ok(())
+}
+
+/// A resource pack or shader, and a newer file for the target if there is one.
+struct OtherPack {
+    old: PackFile,
+    new: Option<PackFile>,
+    /// What deserves attention.
+    doubt: Option<String>,
+}
+
+impl OtherPack {
+    fn outcome(&self) -> MovedMod {
+        let new = self.new.as_ref().unwrap_or(&self.old);
+        MovedMod {
+            title: self.old.title.clone(),
+            icon_url: self.old.icon_url.clone(),
+            missing: None,
+            from: self.old.version_number.clone(),
+            to: Some(new.version_number.clone().unwrap_or_default()),
+            fate: match self.doubt {
+                Some(_) => Fate::NeedsALook,
+                None => Fate::Works,
+            },
+            reasons: self.doubt.clone().into_iter().collect(),
+        }
+    }
+}
+
+/// Looks for the resource packs and shaders of the pack on Modrinth.
+async fn find_packs(
+    api: &Api,
+    target: &Pack,
+    before: &Pack,
+    game: &Path,
+) -> Result<Vec<OtherPack>> {
+    let mut found = Vec::new();
+    for kind in [Kind::ResourcePack, Kind::Shader] {
+        let listed = before.files.iter().filter(|f| Kind::of(f) == Some(kind));
+        let mut files = Vec::new();
+        for file in listed {
+            let path = game.join(safe_relative(&file.path)?);
+            if path.is_file() {
+                files.push((file.clone(), hash_file(&path)?.1));
+            }
+        }
+        if files.is_empty() {
+            continue;
+        }
+        let tags = kind.accepted_tags(target.loader);
+        let hashes: Vec<String> = files.iter().map(|(_, hash)| hash.clone()).collect();
+        let current = api.versions_by_hash(&hashes).await?;
+        let newest = api
+            .newest_versions(&hashes, &target.minecraft, tags, false)
+            .await?;
+        for (old, hash) in files {
+            let fits = |v: &&Version| v.fits(&target.minecraft, tags) && v.main_file().is_some();
+            let now = current.get(&hash);
+            // What fits already stays, unless there is something newer for it.
+            let next = newest.get(&hash).filter(fits).filter(|next| {
+                !now.filter(fits)
+                    .is_some_and(|now| now.date_published >= next.date_published)
+            });
+            let mut doubt = None;
+            let new = match next {
+                Some(next) => Some(PackFile {
+                    path: old.path.clone(),
+                    ..new_file(&old, next)?
+                }),
+                None => {
+                    if now.is_none() {
+                        doubt = Some("It isn't on Modrinth, so it wasn't checked.".into());
+                    } else if !now.is_some_and(|n| fits(&n)) {
+                        let (name, target) = (kind.name(), &target.minecraft);
+                        doubt = Some(format!(
+                            "It has no version for Minecraft {target}. The {name} comes along as it is."
+                        ));
+                    }
+                    None
+                }
+            };
+            found.push(OtherPack { old, new, doubt });
+        }
+    }
+    Ok(found)
 }
 
 /// Lists the mods of the pack, each with the version it would have.
@@ -512,6 +727,7 @@ async fn find_versions(api: &Api, before: &Pack, target: &Pack, game: &Path) -> 
     Ok(movers)
 }
 
+/// The file of a version, in the place of an old one. A mod gets its new name.
 fn new_file(old: &PackFile, version: &Version) -> Result<PackFile> {
     let file = version
         .main_file()
@@ -839,5 +1055,7 @@ fn plan(before: Pack, target: Pack, folder: BTreeSet<String>, movers: &[Mover]) 
         remove,
         add,
         changes,
+        off: Vec::new(),
+        reset: Vec::new(),
     }
 }

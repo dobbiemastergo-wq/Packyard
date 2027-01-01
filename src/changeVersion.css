@@ -22,3 +22,13 @@ dialog form > p.world-warning { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .fates .ports > * { transition: none; } }
 form > .with-worlds { display: flex; align-items: center; gap: 12px; font-weight: 400; }
 .with-worlds input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0; }
+.test-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 12px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: var(--round-m); }
+p.test-start { color: var(--muted); font-size: var(--small); }
+.test-start > p { flex: 1 1 260px; margin: 0; }
+.test-start > .progress, .test-start > .error { flex: 1 1 260px; }
+.test-found { display: grid; gap: 8px; width: 100%; max-height: 24vh; overflow-y: auto; }
+.test-found ul { padding-left: 20px; }
+.test-found pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-size: var(--small); }
+.test-start .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; flex: 1 1 100%; margin: 0; }
+.test-found .with-worlds { display: flex; align-items: center; gap: 12px; font-weight: 400; }
+dialog:has(.test-found) .fates { max-height: 28vh; }

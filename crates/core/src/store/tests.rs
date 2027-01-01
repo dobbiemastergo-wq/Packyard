@@ -56,7 +56,7 @@ mod shared_versions;
 mod starting;
 mod storage;
 mod trying;
-mod updates;
+pub(super) mod updates;
 mod whole;
 mod working;
 mod world_safety;
