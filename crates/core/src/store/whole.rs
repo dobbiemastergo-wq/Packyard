@@ -24,6 +24,7 @@ use super::{
     older::{forget_nan, goes_back},
     origin::Record,
     read_pack,
+    settings::{forget_java, java_left_behind},
     share::unpack_code,
     updates::{CACHE, is_mod},
 };
@@ -100,6 +101,9 @@ pub struct WholeReport {
     pub settings_kept: usize,
     /// How many files of the code are no longer on Modrinth.
     pub missing: usize,
+    /// The version of the pack's own Java, if the update stops using it because it
+    /// can't run the new Minecraft.
+    pub old_java: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
@@ -365,7 +369,9 @@ impl Store {
             loader: pack.loader,
             loader_version: pack.loader_version.clone(),
         };
+        let old_java = java_left_behind(&folder, &plan.pack.minecraft, &plan.next.minecraft)?;
         Ok(WholeReport {
+            old_java,
             name: plan.next.name.clone(),
             from: basics(&plan.pack),
             to: Basics {
@@ -473,9 +479,13 @@ impl Store {
         let more = touched.iter().filter(|n| !SHARED_FOLDERS.contains(n));
         let more: Vec<String> = more.map(|n| (*n).to_owned()).collect();
         let backup = create_with(&folder, &reason, false, changes, &more)?;
+        let old_java = java_left_behind(&folder, &plan.pack.minecraft, &pack.minecraft)?;
         if let Err(error) = swap.finish(&pack) {
             discard_snapshot(&folder, &backup);
             return Err(error);
+        }
+        if old_java.is_some() {
+            forget_java(&folder)?;
         }
         clean_up(&folder, self.kept_backups());
         let _ = fs::remove_dir_all(work);

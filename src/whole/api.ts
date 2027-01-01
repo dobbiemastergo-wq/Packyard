@@ -49,6 +49,8 @@ export interface Report {
   settings_kept: number;
   /** How many files of the code are no longer on Modrinth. */
   missing: number;
+  /** The pack's own Java, if it stops being used because it can't run the new Minecraft. */
+  old_java: number | null;
 }
 
 export interface LeftOut {
