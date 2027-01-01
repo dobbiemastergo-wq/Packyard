@@ -8,7 +8,14 @@
 .pack-card { position: relative; display: grid; }
 .pack-card .pack-more { position: absolute; top: 10px; right: 10px; background: color-mix(in srgb, var(--back) 72%, transparent); }
 /* Half over the picture, where it stays clear of the name below it. */
-.pack-card .play-small { position: absolute; top: calc(max(120px, 7vw) - 30px); right: 12px; box-shadow: var(--shadow); }
+.pack-card .play-small { position: absolute; top: calc(max(132px, 7vw) - 40px); right: 12px; box-shadow: var(--shadow); }
+/* A pack is its landscape, with the name on the page below it. */
+.pack-card .card { padding: 0 0 8px; border: 0; border-radius: var(--round-m); background: none; box-shadow: none; }
+.pack-card .card:hover { filter: none; box-shadow: none; }
+.pack-card .card .cover { height: max(132px, 7vw); border-radius: var(--round-m) var(--round-m) 0 0; background: var(--back); }
+.pack-card .card .cover .front { fill: var(--back); stroke: var(--back); }
+.pack-card .card:hover .cover { filter: var(--hover); }
+.pack-card .card strong, .pack-card .card span:not(.has-updates) { padding: 0 4px; }
 .play-small { flex: none; width: 40px; min-height: 40px; padding: 0; }
 .play-small .glyph { width: 20px; }
 .play-small:disabled { opacity: 1; filter: saturate(0.4) brightness(0.8); }
