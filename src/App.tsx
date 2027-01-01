@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { Broken } from "./Broken";
 import { noteError } from "./noteError";
 import { AccountButton } from "./accounts/AccountButton";
+import { noLauncher } from "./accounts/noLauncher";
 import * as api from "./api";
 import { AppUpdate } from "./AppUpdate";
 import { CreatePack } from "./CreatePack";
@@ -86,7 +87,12 @@ export function App() {
 
   const fail = useCallback((error: unknown) => {
     noteError(error);
-    setNotice({ text: String(error), bad: true });
+    const text = String(error);
+    const offer = noLauncher(text, {
+      notice: setNotice,
+      setting: () => showAppSetting("minecraft", "Minecraft Launcher"),
+    });
+    setNotice(offer ?? { text, bad: true });
   }, []);
 
   const reload = useCallback(async () => {

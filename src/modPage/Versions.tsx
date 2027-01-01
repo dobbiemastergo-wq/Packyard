@@ -80,11 +80,12 @@ function Changelog(props: {
   source: string | null | undefined;
   onLink: (link: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  // Stays once it has been shown: taken away as it closes, the box would shrink to nothing first.
+  const [opened, setOpened] = useState(false);
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary>What changed</summary>
-      {open && <RichText text={props.text} source={props.source} onLink={props.onLink} />}
+      {opened && <RichText text={props.text} source={props.source} onLink={props.onLink} />}
     </details>
   );
 }
