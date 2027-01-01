@@ -522,6 +522,7 @@ fn main() {
             crashed::dismiss_crash,
             crashed::missing_mod,
             crashed::give_memory,
+            crashed::reset_mod_settings,
             crashed::explains_crashes,
             crashed::explain_crashes,
             culprit::current_search,

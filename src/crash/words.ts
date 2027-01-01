@@ -3,7 +3,7 @@ import type { Crash, CrashMod } from "./api";
 export type Fix =
   | { do: "undo" | "add" | "updates" | "find" | "settings" }
   | { do: "memory"; memory: number }
-  | { do: "on" | "off"; mod: CrashMod };
+  | { do: "on" | "off" | "reset"; mod: CrashMod };
 
 const list = (type: Intl.ListFormatType, titles: string[]) =>
   new Intl.ListFormat("en-GB", { type }).format(titles);
@@ -18,7 +18,10 @@ export const movedVersion = ({ undo }: Crash) =>
   undo?.changes.some((c) => c.path === null && c.title === "Minecraft") ?? false;
 
 export function explanation(crash: Crash): string {
-  const { cause } = crash;
+  const { cause, reset } = crash;
+  if (reset) {
+    return `${reset.title} couldn't read its settings. Resetting them should help, and they are backed up first.`;
+  }
   switch (cause.kind) {
     case "memory":
       return `It ran out of memory. This pack may use ${cause.now} GB.${
@@ -57,7 +60,12 @@ export function explanation(crash: Crash): string {
 }
 
 /** What the player can do about it, the best first. */
-export function fixes({ cause, undo }: Crash): Fix[] {
+export function fixes(crash: Crash): Fix[] {
+  const rest = others(crash);
+  return crash.reset ? [{ do: "reset", mod: crash.reset }, ...rest] : rest;
+}
+
+function others({ cause, undo }: Crash): Fix[] {
   const undoing: Fix[] = undo ? [{ do: "undo" }] : [];
   switch (cause.kind) {
     case "memory":

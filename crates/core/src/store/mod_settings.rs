@@ -10,7 +10,9 @@ use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
 
 use super::{
-    Store, read_pack,
+    Store,
+    backups::{clean_up, create},
+    read_pack,
     settings::{read, write},
 };
 use crate::{
@@ -21,6 +23,10 @@ use crate::{
 };
 
 pub(super) const CONFIG: &str = "config";
+/// Where some modpacks keep the settings that a missing file is made from.
+const DEFAULTS: &str = "modpack_defaults/config/";
+/// How the backup that comes before a reset is called.
+pub(super) const BEFORE_RESET: &str = "Before resetting";
 /// In the pack's folder: what was changed, oldest first.
 const CHANGES: &str = "mod-settings.json";
 const KEEP: usize = 50;
@@ -112,6 +118,27 @@ impl Store {
         }
         let undo = changes(&folder).last().map(undo_of);
         Ok(ConfigPage { files, undo })
+    }
+
+    /// Takes away the settings of the mod with this file, after a backup, so that
+    /// it starts with its own again.
+    pub fn reset_mod_settings(&self, id: &str, file: &str) -> Result<()> {
+        let folder = self.ready(id)?;
+        let pack = read_pack(&folder)?;
+        let game = folder.join("files");
+        let files = settings_of(&pack, &game, file);
+        if files.is_empty() {
+            return Err(Error::msg("That mod has no settings to reset"));
+        }
+        let title = pack.files.iter().find(|f| f.path == file);
+        let title = title.map_or("a mod", |f| f.title.as_str());
+        let reason = format!("{BEFORE_RESET} {title}'s settings");
+        create(&folder, &reason, false, Vec::new())?;
+        for path in files {
+            fs::remove_file(path)?;
+        }
+        clean_up(&folder, self.kept_backups());
+        Ok(())
     }
 
     pub fn mod_settings_text(&self, id: &str, path: &str) -> Result<String> {
@@ -317,6 +344,26 @@ fn undo_of(change: &Change) -> ConfigUndo {
         path: change.path.clone(),
         name: change.name.clone(),
     }
+}
+
+/// The settings files of the mod with this file in the pack, also the copies
+/// that they would be made from again.
+pub(super) fn settings_of(pack: &Pack, game: &Path, file: &str) -> Vec<PathBuf> {
+    let owners = Owners::of(pack, game);
+    let config = game.join(CONFIG);
+    let all = WalkDir::new(&config).into_iter().flatten();
+    all.filter(|entry| entry.file_type().is_file())
+        .filter(|entry| {
+            let Ok(relative) = entry.path().strip_prefix(&config) else {
+                return false;
+            };
+            let path = relative.to_string_lossy().replace('\\', "/");
+            let path = path.strip_prefix(DEFAULTS).unwrap_or(&path);
+            let owner = owners.find(path).map(|i| pack.files[i].path.as_str());
+            Format::of(path).is_some() && owner == Some(file)
+        })
+        .map(walkdir::DirEntry::into_path)
+        .collect()
 }
 
 /// Tells which mod a file is from by its name, because nothing else says so.

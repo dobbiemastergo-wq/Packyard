@@ -12,6 +12,7 @@ const undo = { id: "1", changes: [] as Backup["changes"] } as Backup;
 const crash = (cause: Cause, some: Partial<Crash> = {}): Crash => ({
   at: 1,
   reached_menu: false,
+  reset: null,
   cause,
   details: "",
   undo: null,
@@ -70,6 +71,13 @@ test("looks for updates when mods don't fit together", () => {
   const texts = ["A needs B 2.0. This pack has 1.0."];
   expect(best(crash({ kind: "misfit", texts, off: mod("A") }))).toEqual(["updates", "off"]);
   expect(explanation(crash({ kind: "misfit", texts: [], off: null }))).toContain("The error says");
+});
+
+test("offers a reset first when a mod can't read its settings", () => {
+  const cause = { kind: "mods" as const, mods: [mod("A")] };
+  const broken = crash(cause, { reset: mod("A") });
+  expect(explanation(broken)).toMatch("A couldn't read its settings.");
+  expect(best(broken)).toEqual(["reset", "off", "find"]);
 });
 
 test("calls it a version change when that came last", () => {

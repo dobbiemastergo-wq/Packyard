@@ -15,6 +15,7 @@ use super::{
     last_run::{
         MAX_SUSPECTS, blamed, changed_in, how_it_ended, java_crash_details, newest, read_text, tail,
     },
+    mod_settings::settings_of,
     read_pack,
     settings::{SETTINGS, read, write},
     updates::mods_in,
@@ -107,6 +108,8 @@ pub struct Crash {
     pub details: String,
     /// Going back to this backup undoes the last update.
     pub undo: Option<Snapshot>,
+    /// The mod that couldn't read its settings, which can be reset.
+    pub reset: Option<CrashMod>,
 }
 
 impl Store {
@@ -171,6 +174,7 @@ impl Store {
             cause: Cause::Unknown,
             details: String::new(),
             undo,
+            reset: None,
         };
         if let Some(java) = java.filter(|_| !crashed) {
             // Java stopped so suddenly that the game couldn't write anything itself.
@@ -215,6 +219,12 @@ impl Store {
             }
             None => about.mods(&text)?,
         };
+        if let Cause::Mods { mods } | Cause::Unsure { mods } = &crash.cause
+            && unreadable_settings(&text)
+        {
+            let has = |m: &&CrashMod| !settings_of(&pack, &game, &m.path).is_empty();
+            crash.reset = mods.first().filter(has).cloned();
+        }
         let outdated = match crash.cause {
             Cause::Memory { .. } | Cause::PcMemory | Cause::Java | Cause::Graphics => {
                 pack_changed || settings_changed
@@ -266,6 +276,18 @@ impl Store {
         let related = api.find_project(&name).await?;
         Ok(related.filter(|r| !has(&r.id)))
     }
+}
+
+/// Whether the error is about a settings file that a mod can't make sense of.
+fn unreadable_settings(text: &str) -> bool {
+    let has = |all: &[&str]| all.iter().any(|t| text.contains(t));
+    let parsing = has(&["JsonSyntaxException", "MalformedJsonException"]);
+    has(&[
+        "ConfigSerializer",
+        "Invalid value on line",
+        "nightconfig.core.io.ParsingException",
+        "ConfigLoadingException",
+    ]) || (parsing && text.to_lowercase().contains("config"))
 }
 
 /// `cloth-config` and `Cloth Config` are the same.

@@ -11,7 +11,8 @@ use std::{
 use serde::Serialize;
 
 use super::{
-    Change, Snapshot, Store, culprit::SAME_CRASH_SECONDS, read_pack, storage::newest_deleted,
+    Change, Snapshot, Store, culprit::SAME_CRASH_SECONDS, mod_settings::BEFORE_RESET, read_pack,
+    storage::newest_deleted,
 };
 use crate::{
     Pack, PackFile, Result,
@@ -117,7 +118,8 @@ impl Store {
     /// The backup that undoes the last update, if that was the last thing that
     /// happened to the pack.
     pub(super) fn before_last_update(&self, id: &str, folder: &Path) -> Result<Option<Snapshot>> {
-        let automatic = self.backups(id)?.into_iter().find(|b| !b.by_hand);
+        let mut all = self.backups(id)?.into_iter();
+        let automatic = all.find(|b| !b.by_hand && !b.reason.starts_with(BEFORE_RESET));
         Ok(automatic.filter(|b| !b.changes.is_empty() && b.created > newest_deleted(folder)))
     }
 }

@@ -130,6 +130,16 @@ export function CrashReport(props: {
       props.onNotice({ text: `${pack.name} may now use ${memory} GB. Press Play to try again.` });
     });
 
+  const reset = (mod: api.CrashMod) =>
+    run(async () => {
+      await api.resetModSettings(pack.id, mod.path);
+      await api.dismissCrash(pack.id, crash.at);
+      await refresh();
+      props.onNotice({
+        text: `${mod.title} starts with fresh settings. Press Play to try again.`,
+      });
+    });
+
   const hide = () =>
     run(async () => {
       await api.dismissCrash(pack.id, crash.at);
@@ -163,6 +173,8 @@ export function CrashReport(props: {
         return { text: "Open pack settings", onClick: props.onSettings };
       case "memory":
         return { text: `Give it ${fix.memory} GB`, onClick: () => void give(fix.memory) };
+      case "reset":
+        return { text: `Reset ${fix.mod.title}'s settings`, onClick: () => void reset(fix.mod) };
       case "on":
         return { text: `Switch ${fix.mod.title} on`, onClick: () => void flip(fix.mod, true) };
       case "off":
