@@ -572,11 +572,12 @@ input.colour-hue {
   dialog.leaving[popover] { display: block; animation: close 0.2s ease-in forwards !important; }
   dialog.leaving::backdrop { background: var(--behind); animation: fade 0.2s ease-in reverse forwards; }
 
-  /* Menus stay on the page when closed, so they can move both ways by themselves. */
-  .pack-menu, .colour-picker, .downloads { clip-path: inset(-60px); transition: translate 0.35s var(--glide), clip-path 0.25s var(--glide), overlay 0.25s allow-discrete, display 0.25s allow-discrete; }
-  :is(.pack-menu, .colour-picker, .downloads):not(:popover-open) { translate: 0 -100%; clip-path: inset(100% -60px -60px); }
+  /* Menus stay on the page when closed, so they can move both ways by themselves. A short way,
+     while they fade: a longer slide needs a line to come out of, which cuts them off. */
+  .pack-menu, .colour-picker, .downloads { transition: translate 0.25s var(--glide), opacity 0.25s ease, overlay 0.25s allow-discrete, display 0.25s allow-discrete; }
+  :is(.pack-menu, .colour-picker, .downloads):not(:popover-open) { translate: 0 -16px; opacity: 0; }
   @starting-style {
-    :is(.pack-menu, .colour-picker, .downloads):popover-open { translate: 0 -100%; clip-path: inset(100% -60px -60px); }
+    :is(.pack-menu, .colour-picker, .downloads):popover-open { translate: 0 -16px; opacity: 0; }
   }
 
   /* Text that folds away. */
@@ -588,10 +589,10 @@ input.colour-hue {
 
   /* The lists to choose from. */
   @supports (appearance: base-select) {
-    ::picker(select) { translate: 0 -100%; clip-path: inset(100% 0 0); transition: translate 0.22s var(--glide), clip-path 0.22s var(--glide), overlay 0.22s allow-discrete, display 0.22s allow-discrete; }
-    select:open::picker(select) { translate: 0; clip-path: inset(-40px); }
+    ::picker(select) { translate: 0 -12px; opacity: 0; transition: translate 0.22s var(--glide), opacity 0.22s ease, overlay 0.22s allow-discrete, display 0.22s allow-discrete; }
+    select:open::picker(select) { translate: 0; opacity: 1; }
     @starting-style {
-      select:open::picker(select) { translate: 0 -100%; clip-path: inset(100% 0 0); }
+      select:open::picker(select) { translate: 0 -12px; opacity: 0; }
     }
   }
 
