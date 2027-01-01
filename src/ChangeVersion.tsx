@@ -314,6 +314,8 @@ function Report(props: {
 
   const test = useTestStart(pack, report);
   const [fixes, setFixes] = useState(true);
+  // Only what is on the screen is done.
+  const shown = fixes && !!test.found;
 
   const of = (fate: api.MovedMod["fate"]) =>
     report.mods.filter((m) => m.fate === fate);
@@ -334,7 +336,7 @@ function Report(props: {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          props.onCopy(report, title, worlds, fixes);
+          props.onCopy(report, title, worlds, shown);
         }}
       >
         <label>
@@ -394,7 +396,7 @@ function Report(props: {
           <button onClick={() => setStep("look")}>Back</button>
           <button
             className={older ? "danger" : "primary"}
-            onClick={() => props.onChange(report, fixes)}
+            onClick={() => props.onChange(report, shown)}
           >
             Change {pack.name}
           </button>

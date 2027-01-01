@@ -3,7 +3,10 @@ use std::{fs, path::Path};
 use serde_json::{Value, json};
 
 use super::*;
-use crate::{PackFile, store::tests::updates::fabric};
+use crate::{
+    PackFile,
+    store::tests::updates::{fabric, jar},
+};
 
 /// A game that crashes when its rule says so, going by the files that are there.
 struct Fake<F: Fn(&Path) -> Option<String>> {
@@ -319,11 +322,23 @@ async fn live_test_a_move() {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, text).unwrap();
     }
+    // A mod that was put there by hand, and stops the game as it starts.
+    if std::env::var_os("PACKYARD_BROKEN_MOD").is_some() {
+        let info = json!({ "schemaVersion": 1, "id": "broken", "version": "1",
+            "entrypoints": { "client": ["no.such.Class"] } });
+        let jar = jar(&[("fabric.mod.json", info.to_string().as_bytes())]);
+        let mods = store.game_folder(&pack.id).unwrap().join("mods");
+        fs::create_dir_all(&mods).unwrap();
+        fs::write(mods.join("broken.jar"), jar).unwrap();
+    }
+    // Another mod loader, if the move changes that too.
+    let loader = std::env::var("PACKYARD_TO_LOADER");
+    let loader = loader.map_or(pack.loader, |l| serde_json::from_value(json!(l)).unwrap());
     let report = store
         .check_move(
             &api,
             &pack.id,
-            (to, pack.loader),
+            (to, loader),
             None,
             Default::default(),
             &quiet,
@@ -342,15 +357,7 @@ async fn live_test_a_move() {
     let turn = Mutex::new(());
     let begun = Instant::now();
     let test = store
-        .test_move(
-            &api,
-            &pack.id,
-            (to, pack.loader),
-            &launcher,
-            &turn,
-            &say,
-            &quiet,
-        )
+        .test_move(&api, &pack.id, (to, loader), &launcher, &turn, &say, &quiet)
         .await
         .unwrap();
     println!("RESULT after {}s: {test:?}", begun.elapsed().as_secs());
