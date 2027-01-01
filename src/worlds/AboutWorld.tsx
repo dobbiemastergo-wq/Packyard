@@ -209,7 +209,7 @@ export function AboutWorld(props: {
             </details>
           )}
           {isChanged && (
-            <div className="world-save">
+            <div className="world-save" data-keep>
               <span>A backup of the world is made first.</span>
               <button
                 onClick={() => {

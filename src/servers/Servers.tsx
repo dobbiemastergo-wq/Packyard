@@ -211,7 +211,7 @@ function EditServer(props: {
           <Problem text={error} />
         </p>
       )}
-      <div className="buttons">
+      <div className="buttons" data-keep={busy || undefined}>
         {server && (
           <button
             className="quiet"

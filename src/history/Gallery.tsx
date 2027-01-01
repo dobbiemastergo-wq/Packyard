@@ -96,7 +96,7 @@ export function Gallery(props: {
       )}
       {open && at >= 0 && (
         <div className="wide-dialog">
-          <Dialog title={title(open)} closeBeside={!deleting} onClose={close}>
+          <Dialog title={title(open)} onClose={close}>
             <Picture
               load={() => api.readScreenshot(open.pack, open.name)}
               of={key(open)}
@@ -105,7 +105,7 @@ export function Gallery(props: {
               <p>This screenshot can't be shown.</p>
             </Picture>
             {deleting ? (
-              <div className="buttons">
+              <div className="buttons" data-keep>
                 <p>Move this screenshot to the Recycle Bin?</p>
                 <button onClick={() => setDeleting(false)}>Cancel</button>
                 <button className="danger" onClick={() => void remove(open)}>

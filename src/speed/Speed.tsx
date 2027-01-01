@@ -126,7 +126,7 @@ function SpeedDialog({ pack, onClose }: { pack: Pack; onClose: () => void }) {
             </p>
           </>
         )}
-        <div className="buttons">
+        <div className="buttons" data-keep={measuring || undefined}>
           <button onClick={close}>{measuring ? "Stop" : "Close"}</button>
           <button className="primary" disabled={!playing || measuring} onClick={() => void measure()}>
             <Glyph name="play" />

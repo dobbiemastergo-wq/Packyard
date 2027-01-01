@@ -90,7 +90,7 @@ export function SharePack({ pack, onClose }: { pack: Pack; onClose: () => void }
           <Problem text={error} />
         </p>
       )}
-      <div className="buttons">
+      <div className="buttons" data-keep={saving === "busy" || undefined}>
         <button onClick={onClose}>Close</button>
         {shared && (
           <button className="primary" onClick={() => void copy(shared.code)}>

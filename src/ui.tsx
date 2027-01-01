@@ -52,22 +52,40 @@ export function RowProgress({ label, step }: { label: string; step: Step | null 
   );
 }
 
-/** A native dialog: it traps the keyboard focus and closes with Escape. */
+/** Whether a field holds something the user typed, which closing would throw away. */
+const typed = (fields: Map<HTMLInputElement | HTMLTextAreaElement, string>) =>
+  [...fields].some(([field, was]) => field.isConnected && field.value !== was && field.value !== "");
+
+/** A native dialog: it traps the keyboard focus, and closes with Escape or a click beside it.
+    A click beside it does nothing while something the user typed would be lost, or while
+    anything inside it has `data-keep`: for work that is running or choices not saved yet. */
 export function Dialog(props: {
   title: string;
   onClose: () => void;
-  /** Also closes with a click beside it. Not for a dialog that asks something. */
-  closeBeside?: boolean;
+  /** For a click beside it, where that should do less than `onClose`. */
+  onBeside?: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedBeside = useRef(false);
+  /** What each field said before the user first typed in it. */
+  const fields = useRef(new Map<HTMLInputElement | HTMLTextAreaElement, string>());
   function isBeside({ clientX: x, clientY: y }: MouseEvent) {
     const { left, right, top, bottom } = ref.current!.getBoundingClientRect();
     return x < left || x > right || y < top || y > bottom;
   }
   useEffect(() => {
-    ref.current?.showModal();
+    const dialog = ref.current!;
+    // Before the change, and so also before a paste or a deletion. A search isn't work.
+    const remember = ({ target }: Event) => {
+      const field =
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLInputElement && target.type !== "search");
+      if (field && !fields.current.has(target)) fields.current.set(target, target.value);
+    };
+    dialog.addEventListener("beforeinput", remember);
+    dialog.showModal();
+    return () => dialog.removeEventListener("beforeinput", remember);
   }, []);
   return (
     <dialog
@@ -78,12 +96,17 @@ export function Dialog(props: {
         props.onClose();
       }}
       onMouseDown={(e) => {
-        pressedBeside.current = isBeside(e);
+        // With a list open in it, a click beside it only closes that list.
+        const list = [...ref.current!.querySelectorAll("select, [popover]")].some((part) =>
+          part.matches(part.localName === "select" ? ":open" : ":popover-open"),
+        );
+        pressedBeside.current = !list && isBeside(e);
       }}
       onClick={(e) => {
         // Not when the mouse was dragged out of it. The keyboard clicks at 0, 0.
         const beside = e.target === ref.current && pressedBeside.current && isBeside(e);
-        if (props.closeBeside && beside) props.onClose();
+        if (!beside || ref.current!.querySelector("[data-keep]") || typed(fields.current)) return;
+        (props.onBeside ?? props.onClose)();
       }}
     >
       <h2>{props.title}</h2>

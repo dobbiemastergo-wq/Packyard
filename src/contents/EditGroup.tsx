@@ -20,6 +20,8 @@ export function EditGroup(props: {
   const [name, setName] = useState(group?.name ?? "");
   const [chosen, setChosen] = useState(new Set(group?.paths ?? props.initial));
   const [text, setText] = useState("");
+  /** Ticks that aren't saved yet. */
+  const [ticked, setTicked] = useState(false);
   const [error, setError] = useState("");
   const mods = arrange(
     pack.files.filter((f) => kindOf(f) === "mod"),
@@ -33,6 +35,7 @@ export function EditGroup(props: {
     const next = new Set(chosen);
     if (!next.delete(path)) next.add(path);
     setChosen(next);
+    setTicked(true);
   }
 
   async function save(paths: string[]) {
@@ -103,7 +106,7 @@ export function EditGroup(props: {
             <Problem text={error} />
           </p>
         )}
-        <div className="buttons">
+        <div className="buttons" data-keep={ticked || undefined}>
           {group && (
             <button type="button" className="quiet" onClick={() => void save([])}>
               Ungroup

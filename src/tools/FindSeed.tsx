@@ -111,7 +111,7 @@ export function FindSeed(props: {
           {busy && <p role="status">Searching… {tried.toLocaleString("en")} seeds tried. Rare things can take long.</p>}
         </>
       )}
-      <div className="buttons">
+      <div className="buttons" data-keep={busy || wants.length > 0 || undefined}>
         <button onClick={busy ? stop : props.onClose}>{busy ? "Stop" : "Close"}</button>
         {info !== null && (
           <button className="primary" disabled={busy || !wants.length} onClick={() => void search()}>
