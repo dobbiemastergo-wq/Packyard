@@ -7,7 +7,7 @@ import { Status } from "../ui";
 import { useAddContent } from "../useAddContent";
 import * as api from "./api";
 import "./crash.css";
-import { explanation, type Fix, fixes, headline } from "./words";
+import { explanation, type Fix, fixes, headline, movedVersion } from "./words";
 
 /** The page hears this when a game that it was showing has stopped. */
 export const GAME_ENDED = "game-ended";
@@ -130,6 +130,16 @@ export function CrashReport(props: {
       props.onNotice({ text: `${pack.name} may now use ${memory} GB. Press Play to try again.` });
     });
 
+  const reset = (mod: api.CrashMod) =>
+    run(async () => {
+      await api.resetModSettings(pack.id, mod.path);
+      await api.dismissCrash(pack.id, crash.at);
+      await refresh();
+      props.onNotice({
+        text: `${mod.title} starts with fresh settings. Press Play to try again.`,
+      });
+    });
+
   const hide = () =>
     run(async () => {
       await api.dismissCrash(pack.id, crash.at);
@@ -139,7 +149,10 @@ export function CrashReport(props: {
   function button(fix: Fix): { text: string; onClick: () => void; waiting?: boolean } {
     switch (fix.do) {
       case "undo":
-        return { text: "Undo last update", onClick: () => crash?.undo && props.onUndo(crash.undo) };
+        return {
+          text: crash && movedVersion(crash) ? "Undo version change" : "Undo last update",
+          onClick: () => crash?.undo && props.onUndo(crash.undo),
+        };
       case "add": {
         if (!missing) {
           const waiting = missing === undefined;
@@ -160,6 +173,8 @@ export function CrashReport(props: {
         return { text: "Open pack settings", onClick: props.onSettings };
       case "memory":
         return { text: `Give it ${fix.memory} GB`, onClick: () => void give(fix.memory) };
+      case "reset":
+        return { text: `Reset ${fix.mod.title}'s settings`, onClick: () => void reset(fix.mod) };
       case "on":
         return { text: `Switch ${fix.mod.title} on`, onClick: () => void flip(fix.mod, true) };
       case "off":

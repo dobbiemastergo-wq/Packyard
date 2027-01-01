@@ -341,3 +341,35 @@ async fn a_report_counts_when_the_log_stops_short() {
     s.w.store.note_working(&pack.id).unwrap();
     assert!(s.w.store.last_working(&pack.id).unwrap().is_none());
 }
+
+#[tokio::test]
+async fn offers_to_reset_settings_that_a_mod_cant_read() {
+    let mut s = Shop::new(Loader::Fabric).await;
+    // One letter is too short to tell whose a file is.
+    let body = fabric("alpha", "1.0", json!({}));
+    s.sell("alpha", 1, body, json!([])).await;
+    let pack = s.pack_with(&["alpha"]).await;
+    let store = &s.w.store;
+    let files = [
+        "config/alpha.toml",
+        "config/modpack_defaults/config/alpha.toml",
+        "config/b.toml",
+    ];
+    for file in files {
+        s.write(&pack, file, "x = nan");
+    }
+    let blames = BLAMES_A.replace("'a'", "'alpha'");
+    s.crash(&pack, &blames);
+    assert_eq!(s.explain(&pack).unwrap().reset, None);
+
+    let unreadable = format!("{blames}\nCaused by: x: Invalid value on line 1: x = nan");
+    s.crash(&pack, &unreadable);
+    assert_eq!(s.explain(&pack).unwrap().reset, Some(one("alpha")));
+
+    store
+        .reset_mod_settings(&pack.id, "mods/alpha-1.jar")
+        .unwrap();
+    let left = files.map(|f| s.w.file(&pack, f).exists());
+    assert_eq!(left, [false, false, true]);
+    assert_eq!(store.backups(&pack.id).unwrap().len(), 1);
+}

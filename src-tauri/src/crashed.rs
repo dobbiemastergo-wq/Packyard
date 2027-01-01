@@ -28,6 +28,12 @@ pub async fn missing_mod(
 }
 
 #[tauri::command]
+pub async fn reset_mod_settings(app: App<'_>, id: String, file: String) -> Result<()> {
+    let store = app.store.lock().await.claim(&id)?;
+    store.reset_mod_settings(&id, &file)
+}
+
+#[tauri::command]
 pub async fn give_memory(app: App<'_>, id: String, memory: u32) -> Result<()> {
     app.store.lock().await.give_memory(&id, memory)
 }

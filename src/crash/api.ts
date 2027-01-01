@@ -30,6 +30,8 @@ export interface Crash {
   details: string;
   /** Going back to this backup undoes the last update. */
   undo: Backup | null;
+  /** The mod that couldn't read its settings, which can be reset. */
+  reset: CrashMod | null;
 }
 
 /** Null when the last game went fine, or when the player doesn't want to know. */
@@ -38,6 +40,8 @@ export const dismissCrash = (id: string, at: number) =>
   invoke<void>("dismiss_crash", { id, at });
 export const missingMod = (id: string, by: string, missing: string) =>
   invoke<Related | null>("missing_mod", { id, by, missing });
+export const resetModSettings = (id: string, file: string) =>
+  invoke<void>("reset_mod_settings", { id, file });
 export const giveMemory = (id: string, memory: number) =>
   invoke<void>("give_memory", { id, memory });
 export const explainsCrashes = () => invoke<boolean>("explains_crashes");

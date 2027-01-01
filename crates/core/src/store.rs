@@ -46,6 +46,7 @@ mod mod_settings;
 mod modpacks;
 mod moving;
 mod new_world;
+mod older;
 pub use waypoints::Waypoint;
 pub use working::Working;
 mod once;

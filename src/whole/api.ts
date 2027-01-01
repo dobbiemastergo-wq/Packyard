@@ -63,6 +63,9 @@ export type From =
 
 /** Null if the pack didn't come from Modrinth. */
 export const newerVersions = (id: string) => invoke<NewerVersions | null>("newer_versions", { id });
+/** The modpack's own version for another Minecraft. Null if it has none. */
+export const packEdition = (id: string, minecraft: string, loader: Loader) =>
+  invoke<PackVersion | null>("pack_edition", { id, minecraft, loader });
 /** Null when the player closes the file picker. */
 export const checkWhole = (id: string, from: From, onStep: (step: Step) => void) =>
   invoke<Report | null>("check_whole", { id, from, progress: reporting(onStep) });

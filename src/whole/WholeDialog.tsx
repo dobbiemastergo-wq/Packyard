@@ -7,7 +7,8 @@ import { Dialog, Icon, Problem, Progress } from "../ui";
 import * as api from "./api";
 
 export type Task =
-  | { kind: "modrinth"; version: string; test: boolean }
+  /** `change` is for a version of the modpack that is picked for its Minecraft. */
+  | { kind: "modrinth"; version: string; test: boolean; change?: boolean }
   | { kind: "friend" }
   | { kind: "compare" };
 
@@ -24,12 +25,13 @@ export function WholeDialog(props: {
 }) {
   const { pack, task } = props;
   const comparing = task.kind === "compare";
+  const changing = task.kind === "modrinth" && task.change === true;
   const [code, setCode] = useState("");
   const [report, setReport] = useState<api.Report | null>(null);
   const job = useJob(KEY, pack.id);
   const [error, setError] = useState("");
   const [keepExtra, setKeepExtra] = useState(false);
-  const [packSettings, setPackSettings] = useState(false);
+  const [packSettings, setPackSettings] = useState(changing);
 
   const label = comparing ? "Comparing the mods" : "Checking the new version";
   // The answer is only of use in this window.
@@ -56,13 +58,21 @@ export function WholeDialog(props: {
   function apply() {
     const choices = { keep_extra: keepExtra, pack_settings: packSettings };
     downloads.run({
-      label: comparing ? "Matching with a friend" : `Updating ${pack.name}`,
+      label: comparing
+        ? "Matching with a friend"
+        : `${changing ? "Changing" : "Updating"} ${pack.name}`,
       pack,
       work: (onStep) => api.applyWhole(pack.id, choices, onStep),
       done: (done) => {
         const left = done.left_out.map((m) => m.title).join(", ");
         props.onDone(done.pack, {
-          text: `${comparing ? "Your mods now match" : `${pack.name} was updated`}.${
+          text: `${
+            comparing
+              ? "Your mods now match"
+              : changing
+                ? `${pack.name} is now on Minecraft ${done.pack.minecraft}`
+                : `${pack.name} was updated`
+          }.${
             left && ` Left out: ${left}.`
           } You can undo it under Backups.`,
           stay: true,
@@ -81,7 +91,7 @@ export function WholeDialog(props: {
     ? "Compare with a friend"
     : task.kind === "friend"
       ? "Update from a friend"
-      : `Update ${pack.name}`;
+      : `${changing ? "Change" : "Update"} ${pack.name}`;
   const same =
     report !== null &&
     report.changes.length + report.left_out.length + report.settings + report.settings_kept === 0 &&
@@ -182,7 +192,7 @@ export function WholeDialog(props: {
         )}
         {report && !done && (
           <button className="primary" disabled={job !== null} onClick={apply}>
-            {comparing ? "Match my mods" : "Update pack"}
+            {comparing ? "Match my mods" : changing ? "Change pack" : "Update pack"}
           </button>
         )}
       </div>

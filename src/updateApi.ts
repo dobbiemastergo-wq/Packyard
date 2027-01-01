@@ -44,7 +44,8 @@ export interface Backup {
   worlds: string[];
   /** Null for older backups. */
   minecraft: string | null;
-  changes: { title: string; from: string | null; to: string }[];
+  /** `path` is null for the Minecraft and loader versions. */
+  changes: { path: string | null; title: string; from: string | null; to: string }[];
 }
 
 export interface LastRun {
