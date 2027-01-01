@@ -13,7 +13,12 @@ const titles = (mods: CrashMod[]) => mods.map((m) => m.title);
 export const headline = (crash: Crash) =>
   crash.reached_menu ? "Minecraft crashed" : "Minecraft couldn't start";
 
-export function explanation({ cause }: Crash): string {
+/** Whether the change before this crash was one of the Minecraft version. */
+export const movedVersion = ({ undo }: Crash) =>
+  undo?.changes.some((c) => c.path === null && c.title === "Minecraft") ?? false;
+
+export function explanation(crash: Crash): string {
+  const { cause } = crash;
   switch (cause.kind) {
     case "memory":
       return `It ran out of memory. This pack may use ${cause.now} GB.${
@@ -37,7 +42,8 @@ export function explanation({ cause }: Crash): string {
       return cause.texts.join(" ") || "Some mods don't fit together. The error says which.";
     case "mods": {
       const [first, ...others] = cause.mods;
-      const updated = first.updated ? ", which was part of the last update" : "";
+      const change = movedVersion(crash) ? "version change" : "last update";
+      const updated = first.updated ? `, which was part of the ${change}` : "";
       const more = others.length ? ` It could also be ${list("disjunction", titles(others))}.` : "";
       return `The most likely cause is ${first.title}${updated}.${more}`;
     }

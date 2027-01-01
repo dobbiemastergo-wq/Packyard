@@ -8,7 +8,7 @@ const mod = (title: string, updated = false): CrashMod => ({
   title,
   updated,
 });
-const undo = { id: "1" } as Backup;
+const undo = { id: "1", changes: [] as Backup["changes"] } as Backup;
 const crash = (cause: Cause, some: Partial<Crash> = {}): Crash => ({
   at: 1,
   reached_menu: false,
@@ -70,4 +70,12 @@ test("looks for updates when mods don't fit together", () => {
   const texts = ["A needs B 2.0. This pack has 1.0."];
   expect(best(crash({ kind: "misfit", texts, off: mod("A") }))).toEqual(["updates", "off"]);
   expect(explanation(crash({ kind: "misfit", texts: [], off: null }))).toContain("The error says");
+});
+
+test("calls it a version change when that came last", () => {
+  const moved = { ...undo, changes: [{ path: null, title: "Minecraft", from: "26.3", to: "1.21.1" }] };
+  const updated = crash({ kind: "mods", mods: [mod("A", true)] }, { undo: moved });
+  expect(explanation(updated)).toBe(
+    "The most likely cause is A, which was part of the version change.",
+  );
 });

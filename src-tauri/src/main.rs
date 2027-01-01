@@ -572,6 +572,7 @@ fn main() {
             friends::add_friend,
             friends::remove_friend,
             whole::newer_versions,
+            whole::pack_edition,
             whole::check_whole,
             whole::compare_pack,
             whole::apply_whole,

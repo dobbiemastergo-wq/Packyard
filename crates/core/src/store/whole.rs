@@ -21,13 +21,14 @@ use super::{
     importing::unpack,
     merge::{Before, Item, Merge, Merged, PackChange, Target, bare},
     modpacks::fetch_pack_file,
+    older::{forget_nan, goes_back},
     origin::Record,
     read_pack,
     share::unpack_code,
     updates::{CACHE, is_mod},
 };
 use crate::{
-    Api, Error, Pack, PackFile, Progress, Result, Version,
+    Api, Error, Loader, Pack, PackFile, Progress, Result, Version,
     api::hash_file,
     archive::Archive,
     content::{hash_content, is_content, list_rest},
@@ -76,7 +77,7 @@ pub struct NewerVersions {
 pub struct Basics {
     pub version: String,
     pub minecraft: String,
-    pub loader: crate::Loader,
+    pub loader: Loader,
     pub loader_version: String,
 }
 
@@ -188,6 +189,47 @@ impl Store {
                     is_release: is_release(v),
                 })
                 .collect(),
+        }))
+    }
+
+    /// The modpack's own version for another Minecraft, if it has one. Its mods
+    /// and settings were put together for that, which is more than can be said
+    /// for the pack's mods moved one by one.
+    pub async fn own_edition(
+        &self,
+        api: &Api,
+        id: &str,
+        (minecraft, loader): (&str, Loader),
+    ) -> Result<Option<PackVersion>> {
+        let pack = self.get(id)?;
+        if pack.minecraft == minecraft {
+            return Ok(None);
+        }
+        let Some((project, _)) = on_modrinth(api, &pack).await? else {
+            return Ok(None);
+        };
+        let url = api.modrinth(&format!("/project/{project}/version"));
+        let all: Vec<Version> = match api.get(url, &[]).await {
+            Ok(all) => all,
+            Err(error) if error.is_not_found() => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        let fits = |v: &&Version| {
+            v.game_versions.iter().any(|g| g == minecraft)
+                && v.loaders
+                    .iter()
+                    .any(|l| l.eq_ignore_ascii_case(loader.name()))
+                && pack_file(v).is_some()
+        };
+        let best = all
+            .iter()
+            .filter(fits)
+            .max_by_key(|v| (v.version_type == "release", &v.date_published));
+        Ok(best.map(|v| PackVersion {
+            id: v.id.clone(),
+            number: v.version_number.clone(),
+            minecraft: v.game_versions.clone(),
+            is_release: v.version_type == "release",
         }))
     }
 
@@ -383,7 +425,13 @@ impl Store {
         let pack = plan.outcome(&merged, &settings, &folder, &work)?;
         let changes = plan.changes(&merged, &pack);
         let touched = delete.iter().chain(put.iter().map(|(_, to)| to));
-        let touched: BTreeSet<&str> = touched.filter_map(|p| Some(p.split_once('/')?.0)).collect();
+        let mut touched: BTreeSet<&str> =
+            touched.filter_map(|p| Some(p.split_once('/')?.0)).collect();
+        // Settings that the game wrote stay, and an older mod may not read them.
+        let older = goes_back(&plan.pack.minecraft, &pack.minecraft);
+        if older && game.join("config").is_dir() {
+            touched.insert("config");
+        }
         let mut swap = Swap::begin(&folder)?;
         let mut staged = BTreeMap::new();
         for name in &touched {
@@ -412,6 +460,9 @@ impl Store {
             }
             fs::create_dir_all(target.parent().unwrap_or(&game))?;
             fs::copy(from, target)?;
+        }
+        if let Some(config) = staged.get("config").filter(|_| older) {
+            forget_nan(config)?;
         }
 
         let reason = if plan.matching {

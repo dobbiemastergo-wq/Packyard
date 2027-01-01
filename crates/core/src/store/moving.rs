@@ -31,7 +31,6 @@ use crate::{
     content::{hash_content, recognise, unknown},
     jar::{self, Mod},
     kind::{Kind, OFF},
-    minecraft::is_older,
     paths::{safe_file_name, safe_relative},
     resolve::{self, Wanted, plan_all, required},
     rules::{Installed, Problem, ProblemId, Setup},
@@ -39,9 +38,11 @@ use crate::{
 };
 
 use super::following::FOLLOWING;
+use super::older::{forget_nan, goes_back};
 
 const PLAN: &str = "plan.json";
 const MODS: &str = "mods";
+const CONFIG: &str = "config";
 /// What a copy takes along from beside the game folder: how the pack looks, how
 /// it is started, the groups of its mods and the collection it follows.
 pub(super) const BESIDE: [&str; 7] = [
@@ -197,8 +198,7 @@ impl Store {
         mods.sort_by_key(|m| m.title.to_lowercase());
         let extras = extras(movers.iter().filter(|m| m.out.is_none()));
         Ok(MoveReport {
-            older: is_older(&plan.after.minecraft, &plan.before.minecraft)
-                .unwrap_or_else(|| is_newer(&plan.before.minecraft, &plan.after.minecraft)),
+            older: goes_back(&plan.before.minecraft, &plan.after.minecraft),
             worlds: folders_in(&game.join(WORLDS))?,
             mods,
             also_adds: extras.into_iter().map(|f| f.title.clone()).collect(),
@@ -217,6 +217,12 @@ impl Store {
         let mods = swap.stage(MODS)?;
         link(&folder.join("files").join(MODS), &mods)?;
         change_mods(&plan, &cache, &mods)?;
+        let config = folder.join("files").join(CONFIG);
+        if goes_back(&plan.before.minecraft, &plan.after.minecraft) && config.is_dir() {
+            let staged = swap.stage(CONFIG)?;
+            link(&config, &staged)?;
+            forget_nan(&staged)?;
+        }
         let reason = format!("Before changing to {}", target_name(&plan.after));
         let backup: Snapshot = create(&folder, &reason, false, plan.changes)?;
         if let Err(error) = swap.finish(&plan.after) {
@@ -262,6 +268,9 @@ impl Store {
         let mods = game.join(MODS);
         fs::create_dir_all(&mods)?;
         change_mods(&plan, &cache, &mods)?;
+        if goes_back(&plan.before.minecraft, &plan.after.minecraft) {
+            forget_nan(&game.join(CONFIG))?;
+        }
         for name in BESIDE {
             if folder.join(name).is_file() {
                 fs::copy(folder.join(name), temp.path.join(name))?;

@@ -1,7 +1,8 @@
 //! Updating a whole modpack, and matching a pack with a friend's.
 
 use modwright_core::{
-    NewPack, NewerVersions, Result, Store, WholeApplied, WholeChoices, WholeReport,
+    Loader, NewPack, NewerVersions, PackVersion, Result, Store, WholeApplied, WholeChoices,
+    WholeReport,
 };
 use serde::Deserialize;
 use tauri::{AppHandle, ipc::Channel};
@@ -21,6 +22,19 @@ pub enum From {
 pub async fn newer_versions(app: App<'_>, id: String) -> Result<Option<NewerVersions>> {
     let store = app.store.lock().await.clone();
     store.newer_versions(&app.api, &id).await
+}
+
+/// The modpack's own version for the Minecraft the player picked.
+#[tauri::command]
+pub async fn pack_edition(
+    app: App<'_>,
+    id: String,
+    minecraft: String,
+    loader: Loader,
+) -> Result<Option<PackVersion>> {
+    let store = app.store.lock().await.clone();
+    let target = (minecraft.as_str(), loader);
+    store.own_edition(&app.api, &id, target).await
 }
 
 /// Changes nothing in the pack.

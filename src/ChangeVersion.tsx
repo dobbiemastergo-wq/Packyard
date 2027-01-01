@@ -7,6 +7,8 @@ import { downloads, useJob, waitingFor } from "./downloads/downloads";
 import { Glyph } from "./icons";
 import { useLoaderVersion } from "./LoaderVersion";
 import * as api from "./moveApi";
+import { packEdition, type PackVersion } from "./whole/api";
+import { WholeDialog } from "./whole/WholeDialog";
 import { Dialog, Icon, Problem, Progress, Status } from "./ui";
 import "./changeVersion.css";
 
@@ -63,6 +65,17 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
   const [report, setReport] = useState<api.MoveReport | null>(null);
   const job = useJob(KEY, pack.id);
   const [error, setError] = useState("");
+  /** The modpack's own version for the picked Minecraft, once one was found. */
+  const [edition, setEdition] = useState<PackVersion | null>(null);
+  const [useEdition, setUseEdition] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   /** Community versions that were chosen: by the project they replace. */
   const [standIns, setStandIns] = useState<Record<string, string>>({});
 
@@ -86,6 +99,21 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
       done: setReport,
       failed: (e) => setError(String(e)),
     });
+  }
+
+  /** A modpack's own version for that Minecraft is offered before moving mods. */
+  async function next() {
+    const target = { minecraft, loader, loaderVersion: loaderVersion || undefined };
+    if (minecraft !== pack.minecraft) {
+      setError("");
+      setFinding(true);
+      // Without an answer the mods can still be moved one by one.
+      const found = await packEdition(pack.id, minecraft, loader).catch(() => null);
+      if (!open.current) return;
+      setFinding(false);
+      if (found) return setEdition(found);
+    }
+    check(target, {});
   }
 
   function change(target: api.MoveReport) {
@@ -117,6 +145,19 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
   }
 
   const same = unchanged && (loader === "vanilla" || loaderVersion === pack.loader_version);
+  if (edition && useEdition) {
+    return (
+      <WholeDialog
+        pack={pack}
+        task={{ kind: "modrinth", version: edition.id, test: !edition.is_release, change: true }}
+        onClose={onClose}
+        onDone={(changedPack, notice) => {
+          props.onChange(changedPack);
+          props.onNotice(notice);
+        }}
+      />
+    );
+  }
   return (
     <Dialog
       title={report ? `${pack.name} on ${changed(pack, report)}` : "Change version"}
@@ -148,11 +189,34 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
           onChange={change}
           onCopy={copy}
         />
+      ) : edition ? (
+        <div className="edition">
+          <p>
+            {pack.name} has its own version for Minecraft {minecraft}: <b>{edition.number}</b>. Its
+            mods and settings were put together for it, so this is the safest choice.
+          </p>
+          <div className="buttons">
+            <button className="quiet" onClick={() => setEdition(null)}>
+              Back
+            </button>
+            <button
+              onClick={() => {
+                setEdition(null);
+                check({ minecraft, loader, loaderVersion: loaderVersion || undefined }, {});
+              }}
+            >
+              Keep my current mods
+            </button>
+            <button className="primary" onClick={() => setUseEdition(true)}>
+              Use {edition.number}
+            </button>
+          </div>
+        </div>
       ) : (
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            check({ minecraft, loader, loaderVersion: loaderVersion || undefined }, {});
+            void next();
           }}
         >
           <VersionFields
@@ -172,8 +236,8 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
             <button type="button" onClick={onClose}>
               Cancel
             </button>
-            <button className="primary" disabled={same || looking}>
-              {looking ? "Checking loaders…" : "Check mods"}
+            <button className="primary" disabled={same || looking || finding}>
+              {looking ? "Checking loaders…" : finding ? "Looking…" : "Check mods"}
             </button>
           </div>
         </form>

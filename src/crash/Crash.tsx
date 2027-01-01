@@ -7,7 +7,7 @@ import { Status } from "../ui";
 import { useAddContent } from "../useAddContent";
 import * as api from "./api";
 import "./crash.css";
-import { explanation, type Fix, fixes, headline } from "./words";
+import { explanation, type Fix, fixes, headline, movedVersion } from "./words";
 
 /** The page hears this when a game that it was showing has stopped. */
 export const GAME_ENDED = "game-ended";
@@ -139,7 +139,10 @@ export function CrashReport(props: {
   function button(fix: Fix): { text: string; onClick: () => void; waiting?: boolean } {
     switch (fix.do) {
       case "undo":
-        return { text: "Undo last update", onClick: () => crash?.undo && props.onUndo(crash.undo) };
+        return {
+          text: crash && movedVersion(crash) ? "Undo version change" : "Undo last update",
+          onClick: () => crash?.undo && props.onUndo(crash.undo),
+        };
       case "add": {
         if (!missing) {
           const waiting = missing === undefined;
