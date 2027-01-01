@@ -144,7 +144,7 @@ pub use worlds::{RecentWorld, WorldBackup, WorldInfo};
 pub(crate) use worlds::{played_after, save_elsewhere};
 pub(crate) use zipping::{ABOUT, preview as preview_own};
 
-const PARALLEL_DOWNLOADS: usize = 12;
+const PARALLEL_DOWNLOADS: usize = 24;
 /// Unfinished work lives in folders with this prefix, so that a crash never
 /// leaves a half-made pack in the list.
 const TEMP_PREFIX: &str = ".tmp-";

@@ -28,7 +28,7 @@ use crate::{
     paths::{safe_file_name, safe_relative},
 };
 
-const PARALLEL_DOWNLOADS: usize = 16;
+const PARALLEL_DOWNLOADS: usize = 32;
 /// A Java that can't start the game says so sooner than this.
 const EARLY: Duration = Duration::from_secs(3);
 /// How much is kept of what it says.
