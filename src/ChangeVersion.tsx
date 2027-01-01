@@ -204,7 +204,7 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
       {job ? (
         <>
           <Progress label={waitingFor(job) ?? CHECKING} step={job.step} />
-          <div className="buttons">
+          <div className="buttons" data-keep>
             <button onClick={onClose}>Cancel</button>
           </div>
         </>
@@ -212,6 +212,7 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
         <Report
           pack={pack}
           report={report}
+          chosen={Object.keys(standIns).length > 0}
           onBack={() => setReport(null)}
           onPort={(missing, port) =>
             check(
@@ -294,6 +295,8 @@ export function ChangeDialog(props: Props & { onClose: () => void }) {
 function Report(props: {
   pack: Pack;
   report: api.MoveReport;
+  /** Whether community versions were picked, which closing would forget. */
+  chosen: boolean;
   onBack: () => void;
   onPort: (missing: string, port: string) => void;
   onChange: (target: api.MoveReport, fixes: boolean) => void;
@@ -407,7 +410,7 @@ function Report(props: {
 
   return (
     <>
-      <p className="verdict">
+      <p className="verdict" data-keep={props.chosen || undefined}>
         {total === 0
           ? "This pack has no mods to check."
           : out.length === 0
@@ -441,7 +444,7 @@ function Report(props: {
           </details>
         )}
       </div>
-      <TestStart test={test} fixes={fixes} onFixes={setFixes} />
+      <TestStart test={test} pack={pack} fixes={fixes} onFixes={setFixes} />
       <div className="buttons">
         <button className="quiet" onClick={props.onBack}>
           Back
@@ -498,6 +501,7 @@ function useTestStart(pack: Pack, report: api.MoveReport) {
 
 function TestStart(props: {
   test: ReturnType<typeof useTestStart>;
+  pack: Pack;
   fixes: boolean;
   onFixes: (fixes: boolean) => void;
 }) {
@@ -513,7 +517,8 @@ function TestStart(props: {
   const downloading =
     job?.step && job.step.done < job.step.total ? job.step : null;
   return (
-    <div className="test-start" data-keep={job ? true : undefined}>
+    // A finished test took minutes, so a click beside doesn't throw it away.
+    <div className="test-start" data-keep={job || found ? true : undefined}>
       {error && (
         <p className="error" role="alert">
           <Problem text={error} />
@@ -527,7 +532,12 @@ function TestStart(props: {
           </button>
         </>
       ) : found ? (
-        <TestResult found={found} fixes={props.fixes} onFixes={props.onFixes} />
+        <TestResult
+          found={found}
+          pack={props.pack}
+          fixes={props.fixes}
+          onFixes={props.onFixes}
+        />
       ) : (
         <>
           <p>
@@ -543,10 +553,11 @@ function TestStart(props: {
 
 function TestResult(props: {
   found: api.TestReport;
+  pack: Pack;
   fixes: boolean;
   onFixes: (fixes: boolean) => void;
 }) {
-  const { found } = props;
+  const { found, pack } = props;
   if (found.outcome === "starts") {
     return (
       <p className="verdict">
@@ -584,18 +595,46 @@ function TestResult(props: {
       </div>
     );
   }
+  const unclear = found.outcome === "unclear";
+  const starts =
+    found.tried === 1 ? "1 test start" : `${found.tried} test starts`;
+  const stay = `Your pack hasn't changed, and it can stay on ${loaderNames[pack.loader]} ${pack.minecraft}.`;
   return (
-    <div className="test-found">
+    <div className="test-found failed">
       <p className="verdict">
-        <Status
-          kind="bad"
-          text={found.outcome === "unclear" ? "Unclear" : "Still crashes"}
-        />{" "}
-        {found.outcome === "unclear"
-          ? "The game didn't finish loading."
-          : "The game crashes, and Packyard found nothing that helps."}
+        <Status kind="bad" text={unclear ? "Unclear" : "Still crashes"} />{" "}
+        {unclear
+          ? "The game didn't finish loading, so there is no telling whether it works."
+          : `The game still crashes. Packyard did ${starts} and found no change that helps.`}
       </p>
-      {found.details && <pre>{found.details}</pre>}
+      {found.broke.length > 0 ? (
+        <>
+          <p>
+            {stay} To get further, switch off the mods below on the pack's page,
+            or pick other versions of them, and check again.
+          </p>
+          <p>These mods showed up in the crashes:</p>
+          <ul>
+            {found.broke.map((mod) => (
+              <li key={mod.title}>
+                <b>{mod.title}</b>
+                <span className="reason">{mod.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p>
+          {!unclear && "The crash doesn't name a mod. "}
+          {stay}
+        </p>
+      )}
+      {found.details && (
+        <details open={found.broke.length === 0}>
+          <summary>What the game said</summary>
+          <pre>{found.details}</pre>
+        </details>
+      )}
     </div>
   );
 }
