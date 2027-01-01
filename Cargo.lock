@@ -2878,7 +2878,7 @@ dependencies = [
 
 [[package]]
 name = "packyard-seeds"
-version = "0.9.1"
+version = "1.0.0"
 dependencies = [
  "cc",
 ]
