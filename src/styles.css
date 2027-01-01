@@ -394,6 +394,7 @@ main > .heading:first-child { margin-top: 4px; }
 .what .description { color: var(--text); }
 /* Enough of the description to tell one community version from another. */
 .stand-ins { margin-top: 16px; }
+dialog p.port-warning { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--careful); border-radius: var(--round); background: var(--raised); color: var(--text); }
 .stand-ins .what .description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 .status { display: inline-flex; align-items: center; gap: 8px; color: var(--tone); font-weight: 600; white-space: nowrap; }
 .status .glyph { box-sizing: border-box; width: 24px; padding: 3px; border-radius: var(--round-s); background: var(--tone); color: var(--back); stroke-width: 3; }

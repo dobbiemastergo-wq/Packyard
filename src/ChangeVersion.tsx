@@ -10,6 +10,7 @@ import * as api from "./moveApi";
 import { packEdition, type PackVersion } from "./whole/api";
 import { WholeDialog } from "./whole/WholeDialog";
 import { Dialog, Icon, Problem, Progress, Status } from "./ui";
+import { PortWarning } from "./StandInQuestion";
 import "./changeVersion.css";
 
 const mods = (n: number) => (n === 1 ? "1 mod" : `${n} mods`);
@@ -706,6 +707,9 @@ function Mods(props: {
             <div className="ports">
               {!ports[m.missing] && (
                 <span>Looking for a community version…</span>
+              )}
+              {!!ports[m.missing]?.length && (
+                <PortWarning original={m.title} ports={ports[m.missing]!} />
               )}
               {ports[m.missing]?.map((port) => (
                 <div key={port.id}>
