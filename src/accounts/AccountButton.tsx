@@ -19,7 +19,8 @@ export function Face({ skin }: { skin: string | null }) {
 
 /** The button at the top of the app, with the accounts that it opens. */
 export function AccountButton({ onError }: { onError: (error: unknown) => void }) {
-  const [open, setOpen] = useState(false);
+  // Stays once it has been shown: taken away as it closes, the box would shrink to nothing first.
+  const [opened, setOpened] = useState(false);
   const all = useAccounts();
   const account = inUse(all);
   useEffect(() => {
@@ -42,9 +43,9 @@ export function AccountButton({ onError }: { onError: (error: unknown) => void }
         popover="auto"
         className="downloads accounts"
         aria-label="Accounts"
-        onToggle={(event) => setOpen(event.newState === "open")}
+        onToggle={(event) => event.newState === "open" && setOpened(true)}
       >
-        {open && (
+        {opened && (
           <>
             <div className="heading">
               <h2>Accounts</h2>
