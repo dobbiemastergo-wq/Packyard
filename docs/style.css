@@ -18,7 +18,7 @@
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: 32px; }
 body { margin: 0; background: var(--back); color: var(--text); font: 17px/1.6 Rubik, "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
-img, video { display: block; max-width: 100%; height: auto; }
+img { display: block; max-width: 100%; height: auto; }
 a { color: var(--accent); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }

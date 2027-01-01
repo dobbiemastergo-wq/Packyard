@@ -3,17 +3,12 @@
 //
 //   npm run pictures              all of them
 //   npm run pictures updates      only docs/img/updates.webp
-//   npm run pictures clip         the clip at the top of the website, which needs ffmpeg
 //
 // Nothing here is installed or changed. It answers the interface's questions to the
 // app itself, and gets names and icons from Modrinth. If it says that a question has
 // no answer, add one to `answers`.
-import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
@@ -769,200 +764,10 @@ async function takeSocial() {
   await tab.close();
 }
 
-/**
- * The clip at the top of the website: an update, a crash, and the way back. It is the app's own
- * interface with example packs, like the pictures. The mod that breaks is made up, so that no
- * real one is blamed. Needs ffmpeg.
- */
-function breaks({ lantern }) {
-  const app = window.__TAURI_INTERNALS__;
-  const answer = app.invoke;
-  const copy = (value) => JSON.parse(JSON.stringify(value));
-  let pack, before, backup, crash;
-  let running = [];
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  app.invoke = async (command, args) => {
-    if (command === "list_packs") {
-      const all = copy(await answer(command, args));
-      pack ??= all.packs[0];
-      all.packs[0] = pack;
-      return all;
-    }
-    if (command === "playing") return running;
-    if (command === "play") return void setTimeout(() => (running = ["valley"]), 900);
-    if (command === "last_crash") return crash ?? null;
-    if (command === "list_backups") return backup ? [backup] : [];
-    if (command === "last_run") return null;
-    if (command === "apply_updates") {
-      await wait(900);
-      before = pack;
-      const to = (await answer("check_updates")).updates;
-      const changes = to.map(({ title, from, to }) => ({ title, from, to }));
-      backup = { id: "3", created: Math.floor(Date.now() / 1000), reason: `Before updating ${to.length} mods`, name: null, worlds: ["Riverside", "Sky garden"], minecraft: "1.21.1", changes };
-      pack = { ...pack, files: pack.files.map((f) => ({ ...f, version_number: to.find((u) => u.title === f.title)?.to ?? f.version_number })) };
-      return { pack, backup };
-    }
-    if (command === "restore_backup") {
-      await wait(900);
-      pack = { ...before };
-      crash = null;
-      return pack;
-    }
-    return answer(command, args);
-  };
-  // The game stops, as it does when a mod breaks it.
-  window.crashNow = () => {
-    running = [];
-    crash = {
-      at: Date.now(),
-      reached_menu: false,
-      cause: { kind: "mods", mods: [{ path: lantern, title: "Lantern Lights", updated: true }] },
-      details: "java.lang.NullPointerException: Cannot invoke \"LightLevel.get()\" because \"level\" is null\n\tat com.example.lanternlights.LanternRenderer.render(LanternRenderer.java:42)",
-      undo: backup,
-    };
-  };
-
-  // A pointer and captions, which a screen recording would not have by itself.
-  addEventListener("DOMContentLoaded", () => {
-    const style = document.createElement("style");
-    style.textContent = `
-      #pointer { position: fixed; inset: 0 auto auto 0; margin: 0; padding: 0; border: 0; background: none; overflow: visible; width: 26px; translate: 640px 560px; transition: translate .7s cubic-bezier(.3,.7,.2,1), scale .12s; pointer-events: none; z-index: 99; filter: drop-shadow(0 2px 3px #0008); }
-      #pointer svg { display: block; }
-      #caption { position: fixed; left: 50%; translate: -50% 0; z-index: 98; padding: 12px 26px; border-radius: 999px; background: #fff; color: #10201f; font: 650 22px/1.3 "Rubik Variable", Rubik, sans-serif; white-space: nowrap; box-shadow: 0 10px 34px #000a; pointer-events: none; margin: 0; border: 0; inset: auto auto 96px 50%; overflow: visible; }
-      #caption.new { animation: caption .35s ease-out; }
-      @keyframes caption { from { opacity: 0; transform: translateY(16px); } }`;
-    document.head.append(style);
-    document.body.insertAdjacentHTML("beforeend", `<div id="pointer" popover="manual"><svg viewBox="0 0 20 28"><path d="M2 2v21l5-5 3.5 8 4-1.8-3.500-7.700H18Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg></div><p id="caption" popover="manual"></p>`);
-  });
-  // Captions sit above dialogs too, so they are a popover that is opened again each time.
-  window.say = (text) => {
-    const caption = document.getElementById("caption");
-    caption.textContent = text;
-    raise(caption);
-    caption.classList.remove("new");
-    void caption.offsetWidth;
-    caption.classList.add("new");
-  };
-  /** Puts one on top of a dialog that has opened since. */
-  const raise = (element) => {
-    if (element.matches(":popover-open")) element.hidePopover();
-    element.showPopover();
-    void element.getBoundingClientRect();
-  };
-  window.point = (x, y) => {
-    if (document.querySelector("dialog[open]")) raise(document.getElementById("caption"));
-    const pointer = document.getElementById("pointer");
-    raise(pointer);
-    pointer.style.translate = `${x}px ${y}px`;
-  };
-}
-
-async function takeClip() {
-  const size = { width: 1120, height: 760 };
-  const tab = await browser.newPage({ viewport: size, deviceScaleFactor: 1.5 });
-  tab.setDefaultTimeout(8000);
-  const problems = [];
-  tab.on("pageerror", (error) => problems.push(error.message));
-  tab.on("console", (message) => message.text().startsWith("no answer") && problems.push(message.text()));
-
-  const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#2b3a55"/><path d="M26 10h12v6H26zM20 18h24l-4 6H24zM24 26h16v22H24zM20 50h24v5H20z" fill="#cfd6e4"/><path d="M28 29h8v16h-8z" fill="#ffc94d"/></svg>')}`;
-  const lantern = { title: "Lantern Lights", icon_url: picture, path: "mods/lantern-lights.jar", version_number: "1.4.0", project_id: "lantern", version_id: "lantern", size: 1024 * 1024, automatic: false, dependencies: [] };
-  const updates = [
-    { ...update("sodium", "0.6.13", "safe") },
-    { title: lantern.title, icon_url: picture, key: "lantern", from: "1.4.0", to: "1.5.0", risk: "safe", reasons: [], also_adds: [], newer: null },
-    update("lithium", "0.15.4", "safe"),
-    update("jade", "15.11.1", "safe"),
-  ];
-  const own = [{ ...packs[0], files: [...packs[0].files, lantern] }, ...packs.slice(1)];
-  await tab.addInitScript(pretend, {
-    answers: { ...answers, list_packs: { packs: own, unreadable: [] }, waiting_updates: null, check_updates: { updates, held_back: [], already_broken: [], unchecked: [] }, can_close_launcher: false },
-    looks,
-    waiting,
-    worldLooks,
-  });
-  await tab.addInitScript(breaks, { lantern: lantern.path });
-  await tab.goto("http://localhost:1430", { waitUntil: "networkidle" });
-  await button(tab, "Open pack").click();
-  await tab.getByRole("button", { name: "Updates", exact: true }).click();
-  await button(tab, /^Update 4/).waitFor();
-  await tab.evaluate(() => document.fonts.ready);
-  await tab.mouse.move(2, 2);
-  await tab.waitForTimeout(1500);
-
-  const frames = [];
-  const recorder = await tab.context().newCDPSession(tab);
-  recorder.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
-    frames.push({ data, at: metadata.timestamp });
-    recorder.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
-  });
-  const pause = (ms) => tab.waitForTimeout(ms);
-  const say = (text) => tab.evaluate((t) => window.say(t), text);
-  const press = async (target) => {
-    await target.waitFor();
-    await pause(150);
-    const box = await target.boundingBox();
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    await tab.evaluate(([x, y]) => window.point(x, y), [x, y]);
-    await pause(850);
-    await tab.mouse.click(x, y);
-  };
-  const play = tab.getByRole("button", { name: "Play", exact: true });
-
-  await say("Update your modpack");
-  await tab.evaluate(() => window.point(640, 560));
-  await recorder.send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1 });
-  await pause(600);
-  await press(button(tab, /^Update 4/));
-  await tab.getByText("If it crashes, you can undo it here").waitFor();
-  await pause(900);
-  await say("Press Play…");
-  await press(play);
-  await tab.getByRole("status").filter({ hasText: /^Playing$/ }).waitFor();
-  await pause(900);
-  await say("…and now it crashes");
-  await tab.evaluate(() => window.crashNow());
-  await tab.getByRole("region", { name: "Crash" }).waitFor();
-  await pause(1100);
-  await say("Packyard names the most likely mod");
-  await pause(2200);
-  await say("One button undoes the update");
-  await press(button(tab, "Undo last update"));
-  await pause(500);
-  await press(tab.getByRole("button", { name: "Go back", exact: true }));
-  await tab.getByText("is back to how it was").waitFor();
-  await pause(1100);
-  await say("And it starts again");
-  await press(play);
-  await tab.getByRole("status").filter({ hasText: /^Playing$/ }).waitFor();
-  await pause(1800);
-  const end = Date.now() / 1000;
-  await recorder.send("Page.stopScreencast");
-  await tab.close();
-  if (problems.length) throw new Error(problems.join("\n"));
-
-  const work = await mkdtemp(join(tmpdir(), "packyard-clip-"));
-  const list = [];
-  for (const [i, frame] of frames.entries()) {
-    await writeFile(join(work, `${i}.jpg`), frame.data, "base64");
-    const seconds = (frames[i + 1]?.at ?? end) - frame.at;
-    list.push(`file '${i}.jpg'`, `duration ${Math.max(seconds, 0.001).toFixed(3)}`);
-  }
-  list.push(`file '${frames.length - 1}.jpg'`);
-  await writeFile(join(work, "list.txt"), list.join("\n"));
-  const ffmpeg = (...args) => promisify(execFile)("ffmpeg", ["-y", "-loglevel", "error", ...args]);
-  const video = fileURLToPath(new URL("update-undo.mp4", out));
-  await ffmpeg("-f", "concat", "-i", join(work, "list.txt"), "-vf", "fps=30,scale=1400:-2:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "24", "-preset", "veryslow", "-movflags", "+faststart", "-an", "-t", (end - frames[0].at).toFixed(3), video);
-  // What shows before it plays, and instead of it for who wants no animations.
-  const poster = fileURLToPath(new URL("update-undo.webp", out));
-  await ffmpeg("-ss", "9.5", "-i", video, "-frames:v", "1", "-quality", "88", poster);
-  await rm(work, { recursive: true });
-  console.log(`update-undo.mp4, ${(end - frames[0].at).toFixed(1)} s, ${frames.length} frames`);
-}
-
 const wanted = process.argv.slice(2);
-const unknown = wanted.filter((name) => name !== "social" && name !== "clip" && !(name in pictures));
+const unknown = wanted.filter((name) => name !== "social" && !(name in pictures));
 if (unknown.length) {
-  throw new Error(`There is no ${unknown.join(", ")}. There is: ${Object.keys(pictures).join(", ")}, social, clip`);
+  throw new Error(`There is no ${unknown.join(", ")}. There is: ${Object.keys(pictures).join(", ")}, social`);
 }
 
 const vite = await createServer({ root: fileURLToPath(root), server: { port: 1430 }, logLevel: "error" });
@@ -1018,7 +823,7 @@ try {
   await mkdir(out, { recursive: true });
   // Goes on after a problem, so that one run shows all of them.
   const results = await Promise.allSettled((wanted.length ? wanted : [...Object.keys(pictures), "social"]).map((name) =>
-      name === "social" ? takeSocial() : name === "clip" ? takeClip() : take(name),
+      name === "social" ? takeSocial() : take(name),
     ),
   );
   for (const { reason } of results) {
