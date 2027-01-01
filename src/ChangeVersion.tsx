@@ -3,6 +3,7 @@ import type { ExpectPack, Notice } from "./App";
 import { type Loader, loaderNames, type Pack } from "./api";
 import { loaderChoices } from "./useLoaders";
 import { downloads, useJob, waitingFor } from "./downloads/downloads";
+import { Glyph } from "./icons";
 import { LoaderVersion, useLoaderVersion } from "./LoaderVersion";
 import { MinecraftVersion } from "./MinecraftVersion";
 import * as api from "./moveApi";
@@ -40,8 +41,42 @@ export function ChangeVersion(props: Props) {
   );
 }
 
-function ChangeDialog(props: Props & { onClose: () => void }) {
+/** What the ⋯ menu of a pack can change: Minecraft, or only the mod loader. */
+export type VersionChange = "minecraft" | "loader";
+
+/** The entries of a pack's ⋯ menu that open a `ChangeDialog`. */
+export function VersionChoices(props: {
+  pack: Pack;
+  menu: string;
+  onPick: (change: VersionChange) => void;
+}) {
+  const choice = (change: VersionChange) => ({
+    popoverTarget: props.menu,
+    popoverTargetAction: "hide" as const,
+    onClick: () => props.onPick(change),
+  });
+  return (
+    <>
+      <button {...choice("minecraft")}>
+        <Glyph name="swap" />
+        Change Minecraft version
+      </button>
+      {props.pack.loader !== "vanilla" && (
+        <button {...choice("loader")}>
+          <Glyph name="lift" />
+          Change {loaderNames[props.pack.loader]} version
+        </button>
+      )}
+    </>
+  );
+}
+
+/** `only` leaves Minecraft and the kind of loader as they are. */
+export function ChangeDialog(
+  props: Props & { only?: VersionChange; onClose: () => void },
+) {
   const { pack, onClose } = props;
+  const onlyLoader = props.only === "loader";
   const [minecraft, setMinecraft] = useState(pack.minecraft);
   const [loader, setLoader] = useState<Loader>(pack.loader);
   const unchanged = minecraft === pack.minecraft && loader === pack.loader;
@@ -105,7 +140,13 @@ function ChangeDialog(props: Props & { onClose: () => void }) {
   const same = unchanged && (loader === "vanilla" || loaderVersion === pack.loader_version);
   return (
     <Dialog
-      title={report ? `${pack.name} on ${changed(pack, report)}` : "Change version"}
+      title={
+        report
+          ? `${pack.name} on ${changed(pack, report)}`
+          : onlyLoader
+            ? `Change ${loaderNames[pack.loader]} version`
+            : "Change version"
+      }
       onClose={onClose}
     >
       {error && (
@@ -130,30 +171,34 @@ function ChangeDialog(props: Props & { onClose: () => void }) {
         />
       ) : (
         <form onSubmit={check}>
-          <MinecraftVersion
-            value={minecraft}
-            current={pack.minecraft}
-            autoFocus
-            onChange={setMinecraft}
-            onError={(e) => setError(String(e))}
-          />
-          <fieldset>
-            <legend>Mod loader</legend>
-            <div className="choices">
-              {loaderChoices.map((c) => (
-                <label key={c.loader} className="choice">
-                  <input
-                    type="radio"
-                    name="loader"
-                    checked={loader === c.loader}
-                    onChange={() => setLoader(c.loader)}
-                  />
-                  <strong>{loaderNames[c.loader]}</strong>
-                  <span>{c.hint}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          {!onlyLoader && (
+            <>
+              <MinecraftVersion
+                value={minecraft}
+                current={pack.minecraft}
+                autoFocus
+                onChange={setMinecraft}
+                onError={(e) => setError(String(e))}
+              />
+              <fieldset>
+                <legend>Mod loader</legend>
+                <div className="choices">
+                  {loaderChoices.map((c) => (
+                    <label key={c.loader} className="choice">
+                      <input
+                        type="radio"
+                        name="loader"
+                        checked={loader === c.loader}
+                        onChange={() => setLoader(c.loader)}
+                      />
+                      <strong>{loaderNames[c.loader]}</strong>
+                      <span>{c.hint}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          )}
           <LoaderVersion
             minecraft={minecraft}
             loader={loader}

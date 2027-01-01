@@ -139,8 +139,9 @@ impl Store {
         let before = read_pack(&folder)?;
         let chosen = chosen.filter(|v| !v.is_empty());
         let same = before.minecraft == minecraft && before.loader == loader;
-        if same && chosen.is_none_or(|v| v == before.loader_version) {
-            return Err(Error::msg("The pack already uses these"));
+        let unchanged = || Error::msg("The pack already uses these");
+        if same && chosen == Some(before.loader_version.as_str()) {
+            return Err(unchanged());
         }
         if !self.missing(id)?.is_empty() {
             return Err(Error::msg(
@@ -152,6 +153,10 @@ impl Store {
         let newer = is_newer(&before.loader_version, &loader_version);
         if chosen.is_none() && loader == Loader::Fabric && before.loader == loader && newer {
             loader_version = before.loader_version.clone();
+        }
+        // The recommended one can be what the pack has.
+        if same && loader_version == before.loader_version {
+            return Err(unchanged());
         }
         let mut target = Pack {
             minecraft: minecraft.to_owned(),

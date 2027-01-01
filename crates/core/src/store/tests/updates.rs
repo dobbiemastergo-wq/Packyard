@@ -720,7 +720,7 @@ async fn adds_what_a_new_version_needs() {
 }
 
 #[tokio::test]
-async fn updates_the_loader_when_a_mod_needs_it() {
+async fn leaves_the_mod_loader_to_be_changed_on_its_own() {
     let mut s = Shop::new(Loader::Fabric).await;
     let needs_loader = json!({ "depends": { "fabricloader": ">=0.16.10" } });
     s.sell("a", 1, fabric("a", "1.0", json!({})), json!([]))
@@ -733,14 +733,12 @@ async fn updates_the_loader_when_a_mod_needs_it() {
     s.open().await;
 
     let report = s.check(&pack).await;
-    assert_eq!(risks(&report), [("A", Risk::Safe), ("Fabric", Risk::Safe)]);
+    assert_eq!(risks(&report), [("A", Risk::WouldBreak)], "{report:#?}");
     let error = s.apply(&pack, &["mods/a-1.jar"]).unwrap_err().to_string();
     assert!(
         error.contains("needs Fabric Loader 0.16.10 or newer"),
         "{error}"
     );
-    let applied = s.apply(&pack, &["mods/a-1.jar", "loader"]).unwrap();
-    assert_eq!(applied.pack.loader_version, "0.16.14");
 }
 
 #[tokio::test]
@@ -833,7 +831,9 @@ async fn checks_neoforge_mods_and_the_mods_inside_them() {
         (rule("missing", "optional", "[1.0,)"), None),
         (
             rule("neoforge", "required", "[21.1.90,)"),
-            Some("B needs NeoForge 21.1.90 or newer. This pack would have 21.1.77."),
+            Some(
+                "B needs NeoForge 21.1.90 or newer. This pack would have 21.1.77. You can change it in the pack's ⋯ menu.",
+            ),
         ),
         (
             rule("a", "optional", "[3.0,)"),

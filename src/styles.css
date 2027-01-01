@@ -295,7 +295,7 @@ main > .heading:first-child { margin-top: 4px; }
 /* Starts a little way up the hill, and grows downward with a long name. */
 .hero .feature-body { position: relative; margin-top: -22px; padding: 0; }
 .hero h1 { font-size: var(--huge); }
-.hero h2 { color: var(--muted); font-size: var(--small); }
+.hero h2:not(dialog h2) { color: var(--muted); font-size: var(--small); }
 .hero .buttons { flex-wrap: wrap; }
 .hero button.big, .hero[data-pack] button.primary, .hero .buttons .pack-more { min-height: 46px; }
 .hero .buttons .pack-more { width: 46px; }

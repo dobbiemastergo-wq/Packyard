@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha512};
 
 use super::{CACHE, Risk, downloaded, find_newer};
-use crate::{Api, Error, Kind, Pack, PackFile, Result, Store, Version};
+use crate::{Api, Kind, Pack, PackFile, Result, Store, Version};
 
 /// In the folder of the pack.
 const COUNT: &str = "waiting.json";
@@ -48,16 +48,12 @@ impl Store {
         let files: Vec<&PackFile> = pack.files.iter().filter(may).collect();
         let newer = find_newer(api, &pack, &files).await?;
         let newer: Vec<Version> = newer.into_iter().filter_map(|n| n.next).collect();
-        let loader = match api.loader_version(pack.loader, &pack.minecraft).await {
-            Err(Error::Message(_)) => String::new(),
-            found => found?,
-        };
-        if newer.is_empty() && loader == pack.loader_version {
+        if newer.is_empty() {
             return Ok(Waiting::default());
         }
 
         let place = self.folder(id)?.join(COUNT);
-        let of = summary(&pack, &newer, &loader)?;
+        let of = summary(&pack, &newer)?;
         let known = fs::read(&place).ok();
         let known = known.and_then(|text| serde_json::from_slice::<Count>(&text).ok());
         let files = match known {
@@ -97,9 +93,9 @@ impl Store {
     }
 }
 
-fn summary(pack: &Pack, newer: &[Version], loader: &str) -> Result<String> {
+fn summary(pack: &Pack, newer: &[Version]) -> Result<String> {
     let newer: Vec<&String> = newer.iter().map(|v| &v.id).collect();
     // The app's version, because a newer one can judge differently.
-    let all = serde_json::to_vec(&(pack, newer, loader, env!("CARGO_PKG_VERSION")))?;
+    let all = serde_json::to_vec(&(pack, newer, env!("CARGO_PKG_VERSION")))?;
     Ok(hex::encode(Sha512::digest(all)))
 }

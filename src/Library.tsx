@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import type { Notice } from "./App";
+import type { ExpectPack, Notice } from "./App";
 import { loaderNames, type Pack } from "./api";
 import { kindOf } from "./contentApi";
 import { CrashNote } from "./crash/Crash";
@@ -63,6 +63,7 @@ export function Library(props: {
   onChange: (pack: Pack) => void;
   onNotice: (notice: Notice) => void;
   onError: (error: unknown) => void;
+  expectPack: ExpectPack;
 }) {
   const { packs, onError } = props;
   const [found, setInfo] = useState(lastShown.info);
@@ -121,6 +122,9 @@ export function Library(props: {
       onGrouped={() => void refresh()}
       onDeleted={() => props.onDeleted(pack)}
       onError={onError}
+      onChange={props.onChange}
+      onNotice={props.onNotice}
+      expectPack={props.expectPack}
     />
   );
 

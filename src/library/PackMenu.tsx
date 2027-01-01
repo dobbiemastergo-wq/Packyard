@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
+import type { ExpectPack, Notice } from "../App";
 import type { Pack } from "../api";
+import { ChangeDialog, type VersionChange, VersionChoices } from "../ChangeVersion";
 import { downloads } from "../downloads/downloads";
 import { Glyph } from "../icons";
 import { Dialog, Problem } from "../ui";
@@ -18,9 +20,12 @@ interface Props {
   onGrouped: () => void;
   onDeleted: () => void;
   onError: (error: unknown) => void;
+  onChange: (pack: Pack) => void;
+  onNotice: (notice: Notice) => void;
+  expectPack: ExpectPack;
 }
 
-type Task = "copy" | "group" | "delete";
+type Task = "copy" | "group" | "delete" | VersionChange;
 
 /** What can be done with a pack without opening it. */
 export function PackMenu(props: Props) {
@@ -53,6 +58,7 @@ export function PackMenu(props: Props) {
             {props.info?.pinned ? "Unpin" : "Pin to the top"}
           </button>
         )}
+        <VersionChoices pack={pack} menu={menu} onPick={setTask} />
         <button {...choice("copy")}>
           <Glyph name="copy" />
           Make a copy
@@ -66,6 +72,9 @@ export function PackMenu(props: Props) {
           Delete
         </button>
       </div>
+      {(task === "minecraft" || task === "loader") && (
+        <ChangeDialog {...props} only={task} onClose={close} />
+      )}
       {task === "copy" && <CopyPack {...props} onClose={close} />}
       {task === "group" && <ChooseGroup {...props} onClose={close} />}
       {task === "delete" && <DeletePack {...props} onClose={close} />}
