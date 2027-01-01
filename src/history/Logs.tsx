@@ -173,7 +173,7 @@ function LogDialog(props: {
         {(link === "ask" || link === "uploading") && (
           <div className="log-link" role="group" aria-label="Make a link">
             <span>This puts the log on mclo.gs, where anyone with the link can read it.</span>
-            <button disabled={link === "uploading"} onClick={() => void upload()}>
+            <button data-keep={link === "uploading" || undefined} disabled={link === "uploading"} onClick={() => void upload()}>
               {link === "uploading" ? "Uploading…" : "Upload"}
             </button>
           </div>

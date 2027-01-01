@@ -146,7 +146,7 @@ function CopyDialog(props: { pack: Pack; others: Pack[]; onClose: () => void }) 
           <Problem text={error} />
         </p>
       )}
-      <div className="buttons">
+      <div className="buttons" data-keep={busy || undefined}>
         <button onClick={props.onClose}>Cancel</button>
         <button
           className="primary"

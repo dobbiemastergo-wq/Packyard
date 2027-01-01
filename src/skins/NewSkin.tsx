@@ -73,7 +73,7 @@ export function NewSkin(props: {
             </div>
           ))}
         </div>
-        <div className="buttons">
+        <div className="buttons" data-keep={busy || undefined}>
           <button type="button" className="quiet" onClick={() => setLook(shuffled())}>
             Shuffle colours
           </button>

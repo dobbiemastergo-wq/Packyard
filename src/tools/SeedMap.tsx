@@ -376,6 +376,7 @@ function Explorer(props: {
         markers={markers}
         onPoint={(at, biome) => setPointed({ at, biome })}
         onPick={(at) => (setPicked(undefined), setSpot(at))}
+        onAway={() => (setPicked(undefined), setSpot(undefined))}
       >
         <div className="float dims">
           {dimensions.map(([key, name]) => (

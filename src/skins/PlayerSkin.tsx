@@ -42,7 +42,7 @@ export function PlayerSkin(props: {
             <Problem text={error} />
           </p>
         )}
-        <div className="buttons">
+        <div className="buttons" data-keep={busy || undefined}>
           <button type="button" onClick={props.onClose}>
             Cancel
           </button>

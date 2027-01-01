@@ -75,7 +75,7 @@ export function NewWorld(props: { view: View; onClose: () => void; onError: (err
           </label>
         </form>
       )}
-      <div className="buttons">
+      <div className="buttons" data-keep={busy || undefined}>
         <button onClick={props.onClose}>{made ? "Done" : "Cancel"}</button>
         {!made && !!packs?.length && (
           <button className="primary" disabled={busy || !pack || !name.trim()} onClick={() => void make()}>

@@ -35,7 +35,7 @@ export function AddToPack(props: {
   const recent = lastPack();
   const ordered = [...packs].sort((a, b) => Number(b.id === recent) - Number(a.id === recent));
   return (
-    <Dialog title={`Add ${item.title} to which pack?`} closeBeside onClose={props.onClose}>
+    <Dialog title={`Add ${item.title} to which pack?`} onClose={props.onClose}>
       {packs.length === 0 && (
         <p>You have no packs yet. Make one first, and then add this {one(item.kind)} to it.</p>
       )}

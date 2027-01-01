@@ -282,7 +282,12 @@ export function WorldMapPage(props: { onBack: () => void; onError: (error: unkno
               if (held) setMiddle([held.from[0] - (e.clientX - held.x) * bpp, held.from[1] - (e.clientY - held.y) * bpp]);
               else point(e.clientX, e.clientY);
             }}
-            onPointerUp={() => (drag.current = undefined)}
+            onPointerUp={(e) => {
+              const held = drag.current;
+              drag.current = undefined;
+              // A click that didn't drag the map puts away what was open on it.
+              if (held && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 4) setSpot(undefined);
+            }}
           >
             <canvas ref={canvas} />
             {grave && (

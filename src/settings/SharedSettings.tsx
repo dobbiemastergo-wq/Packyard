@@ -41,7 +41,7 @@ function StartDialog(props: {
           <Problem text={error} />
         </p>
       )}
-      <div className="buttons">
+      <div className="buttons" data-keep={busy || undefined}>
         <button onClick={props.onClose}>Cancel</button>
         <button className="primary" disabled={busy || !from} onClick={() => void share()}>
           {busy ? "Sharing…" : "Share"}
@@ -87,7 +87,12 @@ export function SharingQuestion(props: { packs: Pack[]; onError: (error: unknown
   }
 
   return (
-    <Dialog title="The same keys and options in all your packs?" onClose={later}>
+    <Dialog
+      title="The same keys and options in all your packs?"
+      onClose={later}
+      // A stray click only puts the question away: it isn't a "no" that is remembered.
+      onBeside={() => setOffer([])}
+    >
       <p>Change them in one pack, and the others get it too. Take them from:</p>
       <select className="start-from" aria-label="Start with the options of" value={chosen} onChange={(e) => setFrom(e.target.value)}>
         {offered.map((pack) => (
@@ -244,7 +249,7 @@ export function PackShared(props: { pack: Pack; onError: (error: unknown) => voi
         />
       )}
       {state.replaced && (
-        <div className="buttons">
+        <div className="buttons" data-keep={busy || undefined}>
           <button
             disabled={busy}
             onClick={() => void run(() => api.putBackOwnSettings(pack.id))}

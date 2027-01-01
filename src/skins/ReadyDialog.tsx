@@ -42,7 +42,7 @@ export function ReadyMade(props: {
           </button>
         ))}
       </div>
-      <div className="buttons">
+      <div className="buttons" data-keep={busy || undefined}>
         <button onClick={props.onClose}>Close</button>
       </div>
     </Dialog>

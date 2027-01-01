@@ -39,6 +39,8 @@ interface Props {
   onPoint: (at: Point, biome: number | undefined) => void;
   /** A point that was right-clicked. */
   onPick: (at: Point) => void;
+  /** A click on the map, beside anything open on it. */
+  onAway: () => void;
   children: ReactNode;
 }
 
@@ -237,7 +239,12 @@ export function SeedMapCanvas(props: Props) {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, y: e.clientY, camera };
         }}
-        onPointerUp={() => (drag.current = undefined)}
+        onPointerUp={(e) => {
+          const from = drag.current;
+          drag.current = undefined;
+          // A click that didn't drag the map puts away what was open on it.
+          if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 4) props.onAway();
+        }}
         onPointerMove={(e) => {
           const from = drag.current;
           if (from) {

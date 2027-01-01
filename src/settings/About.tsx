@@ -56,7 +56,7 @@ export function About(props: { onError: (error: unknown) => void }) {
         <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
       </div>
       {reading && (
-        <Dialog title="What's new in Packyard" closeBeside onClose={() => setReading(false)}>
+        <Dialog title="What's new in Packyard" onClose={() => setReading(false)}>
           <div className="all-notes">
             {notes.map((release) => (
               <section key={release.version}>
