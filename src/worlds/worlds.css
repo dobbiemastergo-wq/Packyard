@@ -63,11 +63,8 @@
 .friends li { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 2px 16px; }
 .with-friends .friends li + li { margin: 0; }
 
-/* Worlds beside each other, so that the packs below stay in sight. A server takes a
-   whole row, as it says more. */
-.list.jump-list { display: flex; flex-wrap: wrap; }
-.list.jump-list li { flex: 1 1 330px; min-width: 0; }
-.list.jump-list li.server-entry { flex-basis: 100%; }
+/* Beside each other, so that the packs below stay in sight. */
+.list.jump-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
 /* Only the symbol, so that there is room for when it was played. Wide, so that it is
    easy to hit. */
 .list.jump-list li > button { gap: 0; width: 72px; min-width: 0; min-height: 36px; padding: 0; font-size: 0; }
